@@ -60,6 +60,29 @@ itself once the records resolve, usually within an hour.
 - **To sign in, once the API is live:** run `first-run` with `SETUP_ADMIN_EMAIL`. Then enter that email at
   admin.quintaraapp.com, then the emailed code, then set up an authenticator app.
 
+**API on Render, database on Supabase (set up 1 December 2026).**
+- **Database:** Supabase project `quintara-production` (ref `gefiyjllkhddhaywgmph`), Frankfurt (eu-central-1).
+  - Roles: `quintara_owner` owns the 88 tables and runs migrations; `quintara_app` is the API's restricted role
+    (app-role).
+  - Supabase's automatic data API (`anon`, `authenticated`) has no access to the `public` schema. Every access goes
+    through the Quintara API.
+  - The organisation is on the free plan: no daily backups, and paused after a week without use. Move to Pro before
+    real members' data goes in.
+- **API:** Render web service `quintara-api` (Starter, Frankfurt), built from `apps/api/Dockerfile` on
+  `claude/gifted-wright-qapo61`. Automatic deploys are off. Health check `/ready`.
+  - **Database connection:** Supabase's session pooler, `aws-0-eu-central-1.pooler.supabase.com:5432` (Render cannot
+    reach the IPv6-only direct address). The user is `quintara_app.gefiyjllkhddhaywgmph`.
+  - **Encryption:** verified against the Supabase Root 2021 CA (`DATABASE_CA_CERT`; SHA-256 fingerprint
+    `80:70:25:AD:…:CA:FA`, valid until 2031). Compare it with the certificate under Supabase > Database settings >
+    SSL.
+  - **Pre-deploy command:** runs `migrate` and `app-role` as the owner, from `SETUP_OWNER_PASSWORD`. Remove both once
+    first-run is done; afterwards migrations run from the release workflow with `MIGRATION_DATABASE_URL`.
+  - **Secrets:** they live only in Render's environment, never in the repository.
+- **Address:** `api.quintaraapp.com`. In GoDaddy, add `CNAME api` → `quintara-api.onrender.com`.
+- **Still missing before it starts:**
+  - `RESEND_API_KEY` (preflight refuses to start without email);
+  - `first-run` with the first Super Administrator's email.
+
 **Email, for when the API goes live:** sign-in codes and notifications will be sent from `connect@quintaraapp.com`
 (`EMAIL_FROM=Quintara <connect@quintaraapp.com>`). Add `quintaraapp.com` as a domain in Resend. Resend then shows
 three records to add in GoDaddy:
