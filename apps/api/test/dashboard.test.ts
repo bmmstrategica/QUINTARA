@@ -27,7 +27,7 @@ test('the overview is counted from the database and moves when members act', asy
     // A member asks the concierge for something and books a seat: the overview shows both at once.
     const member = s.client();
     await member.signIn({ email: 'thandi@example.com' });
-    await member.createConciergeRequest({ category: 'travel', subject: 'Airport transfer', details: 'Two passengers arriving on Friday at 14:20.', neededBy: '2026-12-09' });
+    await member.createConciergeRequest({ category: 'travel', subject: 'Airport transfer', details: 'Two passengers arriving on Friday at 14:20.', neededBy: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10) });
     const yacht = (await member.listExperiences()).find((e) => e.title === 'The Executive Yacht Club')!;
     await member.bookExperience(yacht.id, 2);
     const after = (await admin('GET', '/admin/v1/dashboard')).body;

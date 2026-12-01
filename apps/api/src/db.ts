@@ -20,8 +20,23 @@ export interface Db extends Queryable {
   close(): Promise<void>;
 }
 
+/**
+ * Connection settings. With DATABASE_CA_CERT (the PEM certificate of the authority that signs the database's
+ * certificate, as hosted databases such as Supabase publish), the connection is encrypted and the server is verified
+ * against that authority alone. An sslmode in the address is then dropped, because pg would let it override these
+ * settings. Without it, the address decides, as before.
+ */
+export function postgresConfig(connectionString: string, env: Record<string, string | undefined> = process.env): pg.PoolConfig {
+  const ca = env.DATABASE_CA_CERT?.trim().replace(/\\n/g, '\n');
+  if (!ca) return { connectionString, max: 10 };
+  if (!ca.includes('-----BEGIN CERTIFICATE-----')) throw new Error('DATABASE_CA_CERT must be a PEM certificate (-----BEGIN CERTIFICATE----- ...).');
+  const url = new URL(connectionString);
+  for (const key of ['sslmode', 'ssl', 'sslrootcert', 'sslcert', 'sslkey']) url.searchParams.delete(key);
+  return { connectionString: url.toString(), max: 10, ssl: { ca, rejectUnauthorized: true } };
+}
+
 export function createPostgresDb(connectionString: string): Db {
-  const pool = new pg.Pool({ connectionString, max: 10 });
+  const pool = new pg.Pool(postgresConfig(connectionString));
   // A connection that drops while idle (the database restarting, failing over, or an administrator ending it) is
   // reported here. Unhandled, it would end the whole process; the pool replaces the connection on the next query.
   pool.on('error', (error) => { console.error(`PostgreSQL connection lost: ${error.message}`); });

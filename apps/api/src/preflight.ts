@@ -20,6 +20,9 @@ export function checkDeployment(env: Record<string, string | undefined>): Findin
 
   if (get('NODE_ENV') !== 'production') error('Set NODE_ENV=production.');
   if (!get('DATABASE_URL')) error('Set DATABASE_URL, connecting as the restricted role (see app-role), not the owner.');
+  else if (!get('DATABASE_CA_CERT') && !/[?&]sslmode=(require|verify-ca|verify-full)\b/.test(get('DATABASE_URL')) && !isLocal(get('DATABASE_URL').replace(/^postgres(ql)?:/, 'http:'))) {
+    warn('The database connection is not encrypted: set DATABASE_CA_CERT (the database host\'s certificate authority) or add sslmode=verify-full to DATABASE_URL.');
+  }
   if (get('AUTH_MODE') !== 'code') error('Set AUTH_MODE=code: production signs in with codes sent by email.');
   if (!get('RESEND_API_KEY') || !get('EMAIL_FROM')) error('Set RESEND_API_KEY and EMAIL_FROM: sign-in codes and notifications are sent by email.');
 

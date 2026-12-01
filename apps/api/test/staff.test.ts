@@ -109,8 +109,9 @@ test('the concierge can run experiences but cannot decide memberships or manage 
 });
 
 test('staff publish an experience, release a seat, confirm the waitlist and check a guest in', async () => {
+  // Thirty days ahead, whenever the test runs: a fixed date would pass and the booking would be refused.
   const desk = await server.staff('desk@example.com');
-  const created = await desk('POST', '/admin/v1/experiences', { title: 'Harvest Supper', category: 'Dining', startsAt: '2026-11-20T17:00:00+02:00', timezone: 'Africa/Johannesburg', capacity: 2, currency: 'ZAR', admission: 'members_only', maxSeatsPerBooking: 2, status: 'published' });
+  const created = await desk('POST', '/admin/v1/experiences', { title: 'Harvest Supper', category: 'Dining', startsAt: new Date(Date.now() + 30 * 86_400_000).toISOString(), timezone: 'Africa/Johannesburg', capacity: 2, currency: 'ZAR', admission: 'members_only', maxSeatsPerBooking: 2, status: 'published' });
   assert.equal(created.status, 200);
   assert.equal((await desk('POST', '/admin/v1/experiences', { title: 'x' })).status, 422);
 
