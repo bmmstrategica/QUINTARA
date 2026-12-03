@@ -75,13 +75,18 @@ itself once the records resolve, usually within an hour.
   - **Encryption:** verified against the Supabase Root 2021 CA (`DATABASE_CA_CERT`; SHA-256 fingerprint
     `80:70:25:AD:…:CA:FA`, valid until 2031). Compare it with the certificate under Supabase > Database settings >
     SSL.
-  - **Pre-deploy command:** runs `migrate` and `app-role` as the owner, from `SETUP_OWNER_PASSWORD`. Remove both once
-    first-run is done; afterwards migrations run from the release workflow with `MIGRATION_DATABASE_URL`.
-  - **Secrets:** they live only in Render's environment, never in the repository.
+  - **Pre-deploy command:** runs `migrate` as the owner, from `SETUP_OWNER_PASSWORD`, before each version starts.
+    The first deployment also ran `app-role` and `first-run`.
+  - **Do not re-run `app-role` on every deployment.** It sets the password again, and Supabase's pooler can then
+    refuse the restricted role for a few seconds (its cached login details change).
+- **Secrets:** they live only in Render's environment, never in the repository.
 - **Address:** `api.quintaraapp.com`. In GoDaddy, add `CNAME api` → `quintara-api.onrender.com`.
-- **Still missing before it starts:**
-  - `RESEND_API_KEY` (preflight refuses to start without email);
-  - `first-run` with the first Super Administrator's email.
+- **Live since 3 December 2026.**
+  - `/ready` reports the database ok, and sign-in is by emailed code (Resend, from connect@quintaraapp.com).
+  - The first Super Administrator is management@quintaralifestyle.com, and Cape Town is open.
+  - The API accepts browser requests from quintaraapp.com and admin.quintaraapp.com only.
+- **Web app on the live API:** in Vercel, project `quintara-web` > Settings > Environment Variables, remove
+  `QUINTARA_DEMO_BUILD` and add `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com`, then redeploy.
 
 **Email, for when the API goes live:** sign-in codes and notifications will be sent from `connect@quintaraapp.com`
 (`EMAIL_FROM=Quintara <connect@quintaraapp.com>`). Add `quintaraapp.com` as a domain in Resend. Resend then shows
