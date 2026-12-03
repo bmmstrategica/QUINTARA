@@ -20,7 +20,7 @@ They are deployed separately and share the one API. The architecture was not cha
 Suggested addresses: `api.quintaraapp.com`, `quintaraapp.com`, `admin.quintaraapp.com`,
 `maison.quintaraapp.com`. All HTTPS; the hosts above issue certificates automatically once DNS points at them.
 
-## Web app preview on Vercel (quintaraapp.com), before the API is hosted
+## Web app preview on Vercel (quintaraapp.com), before the API is hosted (ended 3 December 2026)
 
 Approved by Quintara on 19 November 2026: the web app goes live at `quintaraapp.com` before the API, as a preview.
 Without an API address, the build runs on sample data kept in each visitor's browser, and search engines are
@@ -85,8 +85,13 @@ itself once the records resolve, usually within an hour.
   - `/ready` reports the database ok, and sign-in is by emailed code (Resend, from connect@quintaraapp.com).
   - The first Super Administrator is management@quintaralifestyle.com, and Cape Town is open.
   - The API accepts browser requests from quintaraapp.com and admin.quintaraapp.com only.
-- **Web app on the live API:** in Vercel, project `quintara-web` > Settings > Environment Variables, remove
-  `QUINTARA_DEMO_BUILD` and add `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com`, then redeploy.
+- **Web app on the live API (done 3 December 2026):** `quintara-web` has
+  `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and no `QUINTARA_DEMO_BUILD`. It was redeployed and checked:
+  - the page's connection rule allows only the API;
+  - search-engine indexing is on;
+  - sign-in offers "Send me a code";
+  - phone-width pages fit.
+  Change the variable again only with a redeploy, because the address is built into the pages.
 
 **Email, for when the API goes live:** sign-in codes and notifications will be sent from `connect@quintaraapp.com`
 (`EMAIL_FROM=Quintara <connect@quintaraapp.com>`). Add `quintaraapp.com` as a domain in Resend. Resend then shows
