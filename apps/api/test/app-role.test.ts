@@ -71,3 +71,29 @@ test('the API runs as the restricted role, and through it the audit log cannot b
     await admin.close();
   }
 });
+
+test('a hosted database\'s owner (no superuser, as on Supabase) can create the role and run the step again', { skip }, async () => {
+  const base = new URL(process.env.TEST_DATABASE_URL!);
+  const id = Date.now().toString(36), ownerRole = `qown_${id}`, role = `qapp2_${id}`, password = `pw-${crypto.randomUUID()}-${crypto.randomUUID()}`;
+  const admin = createPostgresDb(base.toString());
+  const name = `quintara_hosted_${id}`;
+  await admin.exec(`CREATE ROLE ${ownerRole} LOGIN CREATEROLE PASSWORD '${password}'`);
+  await admin.exec(`CREATE DATABASE ${name} OWNER ${ownerRole}`);
+  const ownerUrl = new URL(base); ownerUrl.username = ownerRole; ownerUrl.password = password; ownerUrl.pathname = `/${name}`;
+  const owner = createPostgresDb(ownerUrl.toString());
+  try {
+    await migrate(owner);
+    await grantAppRole(owner, role, password);
+    await grantAppRole(owner, role, `${password}-rotated`);   // a new password, by the same non-superuser owner
+    const r = (await admin.query<{ wide: boolean }>(`SELECT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls) AS wide FROM pg_roles WHERE rolname = $1`, [role]))[0]!;
+    assert.equal(r.wide, false);
+    // A role with more than data access is refused, not silently left as it is.
+    await admin.exec(`ALTER ROLE ${role} CREATEDB`);
+    await assert.rejects(grantAppRole(owner, role, password), /more than data access/);
+  } finally {
+    await owner.close();
+    await admin.exec(`DROP DATABASE IF EXISTS ${name}`).catch(() => undefined);
+    for (const r of [role, ownerRole]) await admin.exec(`DROP ROLE IF EXISTS ${r}`).catch(() => undefined);
+    await admin.close();
+  }
+});

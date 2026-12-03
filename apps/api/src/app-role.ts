@@ -16,10 +16,15 @@ export async function grantAppRole(db: Queryable, role: string, password: string
   if (password.length < 24) throw new Error('Use a password of at least 24 random characters.');
   const exists = (await db.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [role])).length > 0;
   // Identifiers and the password are quoted by PostgreSQL itself (format %I and %L), never pasted into the SQL.
+  // An existing role gets a new password only. Re-stating NOREPLICATION and NOBYPASSRLS needs privileges a hosted
+  // database's owner does not have (PostgreSQL 16 and later), so the restrictions are checked below instead.
   const make = (await db.query<{ sql: string }>(
-    exists ? `SELECT format('ALTER ROLE %I LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS', $1::text, $2::text) AS sql`
+    exists ? `SELECT format('ALTER ROLE %I LOGIN PASSWORD %L', $1::text, $2::text) AS sql`
            : `SELECT format('CREATE ROLE %I LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS', $1::text, $2::text) AS sql`, [role, password]))[0]!.sql;
   await db.query(make);
+  const attributes = (await db.query<{ wide: boolean }>(
+    'SELECT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls) AS wide FROM pg_roles WHERE rolname = $1', [role]))[0]!;
+  if (attributes.wide) throw new Error(`Role ${role} has more than data access (superuser, create database or role, replication or bypass RLS). Remove those first.`);
   const statements = await db.query<{ sql: string }>(`
     SELECT unnest(ARRAY[
       format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), $1::text),
