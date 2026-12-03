@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useResource, useSession } from '@quintara/app-core';
 import { ServiceItem } from '@/components/lifestyle-services';
 import { ResourceView } from '@/components/states';
+import { Gallery, PhotoCover } from '@/components/media';
 import { useSection } from '@/components/section-copy';
 
 export default function ServicePage() {
@@ -19,14 +20,15 @@ export default function ServicePage() {
       <ResourceView resource={service}>
         {(x) => (
           <>
-            <div className="cover">
+            <PhotoCover photos={x.photos}>
               <div className="row"><span className="tag">Service</span><span className="tag">{x.category}</span>{x.area ? <span className="tag">{x.area}</span> : null}</div>
               <h1>{x.name}</h1>
               {x.summary ? <p className="lede" style={{ margin: 0 }}>{x.summary}</p> : null}
-            </div>
+            </PhotoCover>
             <div className="detail">
               <div>
                 {x.description ? <p>{x.description}</p> : null}
+                <Gallery photos={x.photos} />
                 <h3>Packages</h3>
                 <p className="muted" style={{ margin: '0.6rem 0 0' }}>{intro.description}</p>
                 <ServiceItem service={x} isMember={Boolean(session)} onRequested={service.reload} detail />

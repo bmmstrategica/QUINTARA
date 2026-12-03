@@ -38,7 +38,10 @@ function Detail({ experience: e, guests, members, onChanged }: { experience: Sta
     <>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div><h1>{e.title}</h1><p className="lede">{fmtDate(e.startsAt, e.timezone)}. {e.venueName}{e.area ? `, ${e.area}` : ''}. {ADMISSION_LABEL[e.admission]}{e.openToGuests ? ', open to guests' : ', members only'}. {fmtMoney(e.memberPriceMinor, e.currency)}.</p></div>
-        <span className={`chip ${e.status === 'published' ? 'ok' : 'gold'}`}>{e.status[0]?.toUpperCase() + e.status.slice(1)}</span>
+        <div className="row">
+          {canEdit ? <Link className="btn ghost" href={`/photography?area=experience&subject=${e.id}`}>Photographs</Link> : null}
+          <span className={`chip ${e.status === 'published' ? 'ok' : 'gold'}`}>{e.status[0]?.toUpperCase() + e.status.slice(1)}</span>
+        </div>
       </div>
       {error ? <p className="error" role="alert">{error}</p> : null}
       {!canEdit ? <p className="note">{e.seatsTaken} of {e.capacity} seats taken.</p> : null}

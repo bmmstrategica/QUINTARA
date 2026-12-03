@@ -346,6 +346,23 @@ shared; otherwise each process counts on its own. The API stops cleanly on SIGTE
 (up to 25 seconds) before exiting, so rolling deploys do not cut requests off. Health checks: `/health` for liveness,
 `/ready` for readiness.
 
+**Photographs and storage.** Staff add photographs in the console's **Photography** section, for experiences, partners
+and services; the first photograph of each is its cover. The section also has a library for photographs kept for later.
+The web and mobile apps show them with the item, so a photograph is only seen by people who can see what it shows.
+Who manages which photographs:
+- experiences: the Experiences and Content Managers;
+- partners and services: whoever manages providers (the Concierge and Content Managers);
+- the library: any of them.
+
+Each upload keeps a master copy of up to 8000 px (4096 px by default) and up to six WebP copies for screens. A photograph
+takes about 2 to 8 MB in all. Without `MEDIA_S3_*` the files are kept in the database: the Supabase free plan's 500 MB
+then holds only about a hundred photographs. Before uploading in bulk, set up the bucket:
+1. In Supabase, open Storage and create a private bucket, for example `quintara-media`.
+2. Under Storage settings, S3 connection, create an access key.
+3. On Render, set `MEDIA_S3_BUCKET`, `MEDIA_S3_REGION` (`eu-central-1`) and `MEDIA_S3_ENDPOINT` (the S3 endpoint
+   shown there). Also set `MEDIA_S3_PATH_STYLE=true` and the two key variables.
+4. Run `pnpm --filter @quintara/api media:to-objects` once, to move photographs already in the database.
+
 ## Monitoring
 
 - Uptime checks on `/ready` (API) and the three web addresses.

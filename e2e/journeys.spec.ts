@@ -424,3 +424,44 @@ test('a guest buys in the Maison Quintara shop; staff move the order along in th
   await expect(progress).toContainText(`TCG${stamp}`);
   await expect(progress.locator('li[aria-current="step"]')).toContainText(/Delivered|Received/);
 });
+
+test('a photograph added in the Photography section becomes the cover of the experience on the web', async ({ browser }) => {
+  // A 1800 × 1200 JPEG, made here so the test needs no picture file.
+  const { createRequire } = await import('node:module');
+  const sharp = createRequire(`${process.cwd()}/apps/api/package.json`)('sharp') as typeof import('sharp');
+  const buffer = await sharp({ create: { width: 1800, height: 1200, channels: 3, background: { r: 160, g: 120, b: 80 } } }).jpeg({ quality: 90 }).toBuffer();
+  const visitor = await browser.newPage();
+  const experience = ((await (await visitor.request.get('http://localhost:4000/v1/experiences')).json()) as { id: string; title: string }[])[0]!;
+  const description = `Candlelit tables ${Date.now().toString(36)}`;
+
+  const admin = await browser.newPage();
+  await adminSignIn(admin, 'content@example.com');
+  await admin.locator('aside nav').getByRole('link', { name: 'Photography' }).click();
+  await expect(admin.getByRole('heading', { name: 'Photography', level: 1 })).toBeVisible();
+  const add = admin.getByRole('region', { name: 'Add a photograph' });
+  await add.getByLabel('Where it is used').selectOption('experience');
+  await add.getByLabel('For experience').selectOption(experience.id);
+  await add.getByLabel(/^Description/).fill(description);
+  await add.locator('input[type=file]').setInputFiles({ name: 'table.jpg', mimeType: 'image/jpeg', buffer });
+  await add.getByRole('button', { name: 'Add photograph' }).click();
+  const card = admin.getByRole('article', { name: description });
+  await expect(card).toBeVisible();
+  await expect(card.getByText(experience.title)).toBeVisible();
+
+  await visitor.goto(`${WEB}/experiences/${experience.id}`);
+  const cover = visitor.locator('.cover.with-photo img');
+  await expect(cover).toHaveAttribute('alt', description);
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  await expect(visitor.getByRole('heading', { name: experience.title, level: 1 })).toBeVisible();
+  // Visible again on the calendar row.
+  await visitor.goto(`${WEB}/experiences`);
+  await expect(visitor.locator(`img.row-photo[alt="${description}"]`)).toBeVisible();
+
+  // Removed in the console: the experience goes back to its plain cover.
+  admin.once('dialog', (dialog) => void dialog.accept());
+  await card.getByRole('button', { name: 'Remove' }).click();
+  await expect(card).toHaveCount(0);
+  await visitor.goto(`${WEB}/experiences/${experience.id}`);
+  await expect(visitor.getByRole('heading', { name: experience.title, level: 1 })).toBeVisible();
+  await expect(visitor.locator('.cover.with-photo')).toHaveCount(0);
+});

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ADMISSION_LABEL, BOOKING_STATUS_LABEL, formatDateTime } from '@quintara/domain';
 import type { BookingStatus, Experience } from '@quintara/domain';
+import { Photo } from './media';
 
 /** The date as a block. Guests and visitors are not sent dates, so they see that it is shared with members. */
 export function DateBlock({ iso, timezone }: { iso: string | null; timezone: string }) {
@@ -29,6 +30,7 @@ export function ExperienceRow({ experience, status }: { experience: Experience; 
     <article className="item-row">
       <DateBlock iso={experience.startsAt} timezone={experience.timezone} />
       <div>
+        {experience.photos?.[0] ? <Photo path={experience.photos[0].src} alt={experience.photos[0].alt} sizes="(max-width: 640px) 90vw, 320px" className="row-photo" /> : null}
         <h3>{experience.title}</h3>
         <p>{experience.summary}</p>
         <div className="facts row">

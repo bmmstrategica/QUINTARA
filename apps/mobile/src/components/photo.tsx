@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Image, PixelRatio, useWindowDimensions } from 'react-native';
+import { Image, PixelRatio, ScrollView, View, useWindowDimensions } from 'react-native';
 import type { ImageStyle, StyleProp } from 'react-native';
 import { photoUrl } from '@quintara/domain';
+import type { SitePhoto } from '@quintara/domain';
+import { Muted } from '@/components/ui';
+import { useTheme } from '@/theme';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 
@@ -27,5 +30,32 @@ export function Photo({ path, style, label, fraction = 1 }: { path: string; styl
       fadeDuration={200}
       style={style}
     />
+  );
+}
+
+/**
+ * The photographs of an experience, partner or service, added in the console's Photography section: the cover full
+ * width, the others in a strip to swipe through, with captions and credits. Renders nothing when there are none.
+ */
+export function PhotoStrip({ photos }: { photos?: SitePhoto[] }) {
+  const { color, radius, space } = useTheme();
+  if (!photos?.length) return null;
+  const [cover, ...rest] = photos;
+  const frame = { borderRadius: radius.md, backgroundColor: color.surface };
+  return (
+    <View style={{ gap: space.sm }}>
+      <Photo path={cover!.src} label={cover!.alt || undefined} style={[frame, { width: '100%', aspectRatio: 3 / 2 }]} />
+      {cover!.caption || cover!.credit ? <Muted>{[cover!.caption, cover!.credit ? `Photograph: ${cover!.credit}` : ''].filter(Boolean).join('. ')}</Muted> : null}
+      {rest.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+          {rest.map((p) => (
+            <View key={p.id} style={{ width: 240, gap: 4 }}>
+              <Photo path={p.src} label={p.alt || undefined} fraction={0.6} style={[frame, { width: 240, aspectRatio: 3 / 2 }]} />
+              {p.caption || p.credit ? <Muted numberOfLines={2}>{[p.caption, p.credit ? `Photograph: ${p.credit}` : ''].filter(Boolean).join('. ')}</Muted> : null}
+            </View>
+          ))}
+        </ScrollView>
+      ) : null}
+    </View>
   );
 }

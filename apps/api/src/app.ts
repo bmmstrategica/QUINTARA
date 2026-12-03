@@ -44,6 +44,7 @@ import * as checkout from './checkout.ts';
 import * as cancellations from './cancellations.ts';
 import { TestCheckoutProvider } from './payments.ts';
 import * as partners from './partners.ts';
+import * as photography from './photography.ts';
 import { deliverEmails } from './email.ts';
 import * as partnerBookings from './partner-bookings.ts';
 import * as guests from './guests.ts';
@@ -391,8 +392,8 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   }
 
   /* ---------- Experiences and bookings ---------- */
-  app.get('/v1/experiences', (request) => experiences.listExperiences(db, request.ctx));
-  app.get<{ Params: { id: string } }>('/v1/experiences/:id', (request) => experiences.getExperience(db, request.ctx, request.params.id));
+  app.get('/v1/experiences', async (request) => photography.withPhotos(db, 'experience', await experiences.listExperiences(db, request.ctx)));
+  app.get<{ Params: { id: string } }>('/v1/experiences/:id', async (request) => (await photography.withPhotos(db, 'experience', [await experiences.getExperience(db, request.ctx, request.params.id)]))[0]);
   app.post<{ Params: { id: string } }>('/v1/experiences/:id/bookings', (request) =>
     experiences.bookExperience(db, request.ctx, request.params.id, (request.body as { seats?: unknown } | null)?.seats));
   app.get('/v1/me/bookings', (request) => experiences.listBookings(db, request.ctx));
@@ -453,8 +454,9 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
 
   // Lifestyle services and the home page slides are open to everyone.
   app.get('/v1/home/slides', async (request) => lifestyle.listHomeSlides(db, request.ctx.marketId));
-  app.get('/v1/lifestyle/services', async (request) => lifestyle.listServices(db, request.ctx.marketId, Boolean(request.ctx.session)));
-  app.get<{ Params: { id: string } }>('/v1/lifestyle/services/:id', (request) => lifestyle.getService(db, request.ctx, request.params.id));
+  // Experiences, partners and services come with their photographs (from the Photography section), cover first.
+  app.get('/v1/lifestyle/services', async (request) => photography.withPhotos(db, 'service', await lifestyle.listServices(db, request.ctx.marketId, Boolean(request.ctx.session))));
+  app.get<{ Params: { id: string } }>('/v1/lifestyle/services/:id', async (request) => (await photography.withPhotos(db, 'service', [await lifestyle.getService(db, request.ctx, request.params.id)]))[0]);
   app.post<{ Params: { id: string } }>('/v1/lifestyle/services/:id/requests', async (request) => {
     if (!request.ctx.session) await limit('guest-requests', request.ip, config.guestRequestLimit ?? 5, 'Too many requests from this connection. Please wait a minute and try again.');
     return lifestyle.requestService(db, request.ctx, request.ctx.marketId, request.params.id, request.body);
@@ -572,8 +574,8 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.put<{ Params: { id: string } }>('/v1/tv/episodes/:id/progress', (request, reply) => noContent(tv.saveProgress(db, request.ctx, request.params.id, request.body), reply));
 
   /* ---------- Lifestyle partners and privileges ---------- */
-  app.get('/v1/partners', (request) => partners.listPartners(db, request.ctx));
-  app.get<{ Params: { id: string } }>('/v1/partners/:id', (request) => partners.getPartner(db, request.ctx, request.params.id));
+  app.get('/v1/partners', async (request) => photography.withPhotos(db, 'partner', await partners.listPartners(db, request.ctx)));
+  app.get<{ Params: { id: string } }>('/v1/partners/:id', async (request) => (await photography.withPhotos(db, 'partner', [await partners.getPartner(db, request.ctx, request.params.id)]))[0]);
   app.post<{ Params: { id: string } }>('/v1/privileges/:id/redemptions', (request) => partners.redeemPrivilege(db, request.ctx, request.params.id));
   app.get('/v1/me/redemptions', (request) => partners.listMyRedemptions(db, request.ctx));
 
@@ -772,6 +774,11 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.delete<Id>('/admin/v1/service-packages/:id', (request, reply) => done(lifestyle.deleteServicePackage(db, request.ctx, request.params.id), reply));
   app.get('/admin/v1/service-requests', (request) => lifestyle.listServiceRequestsForStaff(db, request.ctx));
   app.post<Id>('/admin/v1/service-requests/:id/status', (request, reply) => done(lifestyle.setServiceRequestStatus(db, request.ctx, request.params.id, request.body), reply));
+  app.get<{ Querystring: Record<string, string> }>('/admin/v1/photographs', (request) => photography.listPhotographs(db, request.ctx, request.query));
+  app.get('/admin/v1/photographs/subjects', (request) => photography.listSubjects(db, request.ctx));
+  app.post('/admin/v1/photographs', async (request) => photography.createPhotograph(db, request.ctx, request.body));
+  app.patch<Id>('/admin/v1/photographs/:id', (request, reply) => done(photography.updatePhotograph(db, request.ctx, request.params.id, request.body), reply));
+  app.delete<Id>('/admin/v1/photographs/:id', (request, reply) => done(photography.deletePhotograph(db, request.ctx, request.params.id), reply));
   app.get('/admin/v1/home-slides', (request) => lifestyle.listHomeSlidesForStaff(db, request.ctx));
   app.post('/admin/v1/home-slides', async (request) => lifestyle.createHomeSlide(db, request.ctx, request.ctx.marketId, request.body));
   app.patch<Id>('/admin/v1/home-slides/:id', (request, reply) => done(lifestyle.updateHomeSlide(db, request.ctx, request.params.id, request.body), reply));

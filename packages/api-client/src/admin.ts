@@ -1,7 +1,7 @@
 /** The staff side of the API, used by the admin app. */
 import type { TvEpisode, TvEpisodeInput, TvSeries, TvSeriesInput,
   AdvanceOrderInput, DeliveryOption, DeliveryOptionInput, DispatchInput, Order, OrderEvent, Product, ProductInput,
-  PartnerBooking, HomeSlide, LifestyleService, LifestyleServiceInput, ServicePackage, ServicePackageInput, ServiceRequest, ServiceRequestStatus,
+  PartnerBooking, HomeSlide, PhotoArea, SitePhoto, LifestyleService, LifestyleServiceInput, ServicePackage, ServicePackageInput, ServiceRequest, ServiceRequestStatus,
   BusinessListing, BusinessPerson, BusinessRole, BusinessUpdate, BusinessUpdateInput, ListingEdit, RmEnquiry, Introduction,
   Admission, ApplicationData, ApplicationStatus, ConciergeRequest, ConciergeStatus, Experience, Partner, PartnerInput, Privilege, PrivilegeInput, PublishStatus, ReportReason, StaffRole, Market, MarketInput, SectionCopy, SectionCopyInput, SectionKey, Residency, ApplicationQuestions, BuiltinQuestionKey, BuiltinQuestionInput, CustomQuestionInput, TwoFactorStatus, TwoFactorSetup } from '@quintara/domain';
 import type { QeraConversationSummary, QeraConversationView, QeraDashboard, QeraEscalation, QeraKnowledgeEntry, QeraKnowledgeInput, QeraModelCall, QeraPromptVersion, QeraSettingsInput, QeraSettingsView } from '@quintara/domain';
@@ -18,6 +18,15 @@ export interface StaffOrder extends Order {
   history: (OrderEvent & { by: string })[];
 }
 export interface UploadedPhoto { id: string; path: string; width: number; height: number; bytes: number }
+/** A photograph in the Photography section, with where it is used. `subjectName` is the experience, partner or service. */
+export interface StaffPhotograph extends SitePhoto {
+  area: PhotoArea; subjectId: string | null; subjectName: string | null; position: number; isActive: boolean;
+  width: number | null; height: number | null; createdAt: string;
+}
+export interface PhotographInput { area: PhotoArea; subjectId?: string | null; imageId: string; altText?: string; caption?: string; credit?: string; position?: number; isActive?: boolean }
+/** What photographs can be attached to, per area the member of staff manages (an area they do not manage is left out). */
+export type PhotoSubjects = Partial<Record<Exclude<PhotoArea, 'library'>, { id: string; name: string; detail: string }[]>>;
+export type PhotographChanges = Partial<Omit<PhotographInput, 'subjectId'>> & { subjectId?: string | null };
 /** How a photograph is stored: its longest side in pixels, the quality (70 to 100), and the part to keep, as fractions. */
 export interface PhotoUploadOptions { maxEdge?: number; quality?: number; crop?: { x: number; y: number; width: number; height: number } | null }
 export interface StaffAccount {
@@ -263,6 +272,14 @@ export interface AdminApi {
   deleteServicePackage(id: string): Promise<void>;
   listServiceRequests(): Promise<StaffServiceRequest[]>;
   setServiceRequestStatus(id: string, status: ServiceRequestStatus): Promise<void>;
+  /** Photographs for experiences, partners and services, and the library; filtered by area and item when given. */
+  listPhotographs(filter?: { area?: PhotoArea; subjectId?: string }): Promise<StaffPhotograph[]>;
+  /** Records a photograph already uploaded with uploadPhoto against an item, or in the library. */
+  createPhotograph(input: PhotographInput): Promise<{ id: string }>;
+  listPhotoSubjects(): Promise<PhotoSubjects>;
+  /** Text, order, visibility, a recropped copy (imageId), or a move to another item or area. */
+  updatePhotograph(id: string, changes: PhotographChanges): Promise<void>;
+  deletePhotograph(id: string): Promise<void>;
   listHomeSlides(): Promise<StaffHomeSlide[]>;
   /** A photograph already uploaded with uploadImage, or a film by https link. */
   createHomeSlide(input: { kind: 'image'; imageId: string; caption?: string; position?: number } | { kind: 'video'; videoUrl: string; caption?: string; position?: number }): Promise<{ id: string }>;
@@ -408,6 +425,11 @@ export function createAdminApi(options: HttpApiOptions): AdminApi {
     deleteServicePackage: (packageId) => request('DELETE', `/admin/v1/service-packages/${id(packageId)}`),
     listServiceRequests: () => request('GET', '/admin/v1/service-requests'),
     setServiceRequestStatus: (requestId, status) => request('POST', `/admin/v1/service-requests/${id(requestId)}/status`, { status }),
+    listPhotographs: (f = {}) => request('GET', '/admin/v1/photographs' + queryString({ area: f.area, subjectId: f.subjectId })),
+    createPhotograph: (input) => request('POST', '/admin/v1/photographs', input),
+    listPhotoSubjects: () => request('GET', '/admin/v1/photographs/subjects'),
+    updatePhotograph: (photoId, changes) => request('PATCH', `/admin/v1/photographs/${id(photoId)}`, changes),
+    deletePhotograph: (photoId) => request('DELETE', `/admin/v1/photographs/${id(photoId)}`),
     listHomeSlides: () => request('GET', '/admin/v1/home-slides'),
     createHomeSlide: (input) => request('POST', '/admin/v1/home-slides', input),
     updateHomeSlide: (slideId, changes) => request('PATCH', `/admin/v1/home-slides/${id(slideId)}`, changes),

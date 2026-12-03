@@ -7,6 +7,7 @@ import { ADMISSION_LABEL, BOOKING_STATUS_LABEL, bookingOffer, formatDateTime, fo
 import type { Booking, BookingOffer, Experience } from '@quintara/domain';
 import { ActionError, Body, Button, Divider, Heading, Muted, ResourceView, Screen, Tag, Title } from '@/components/ui';
 import { useTheme } from '@/theme';
+import { PhotoStrip } from '@/components/photo';
 
 const OFFER_LABEL: Partial<Record<BookingOffer, string>> = { reserve: 'Reserve', rsvp: 'RSVP', apply: 'Apply to attend', waitlist: 'Join waitlist' };
 
@@ -49,6 +50,7 @@ function Detail({ experience, booking, onChanged }: { experience: Experience; bo
       </View>
       <Title>{experience.title}</Title>
       <Body>{when ? `${when.long}, ${when.time}. ` : ''}{experience.venueName}, {experience.area}.</Body>
+      <PhotoStrip photos={experience.photos} />
       <Muted>{experience.summary}</Muted>
       <Body>{experience.description}</Body>
       <Divider />

@@ -4,6 +4,7 @@ import { useResource } from '@quintara/app-core';
 import { Body, Button, Divider, Heading, Muted, ResourceView, Screen, Title } from '@/components/ui';
 import { ServiceCard } from '@/components/service-card';
 import { useSection } from '@/components/section-copy';
+import { PhotoStrip } from '@/components/photo';
 
 /** A service in the directory: the same details as a partner, then its packages and a request to book. */
 export default function ServiceScreen() {
@@ -17,6 +18,7 @@ export default function ServiceScreen() {
           <>
             <Title>{x.name}</Title>
             <Muted>Service. {x.category}{x.area ? `. ${x.area}` : ''}.</Muted>
+            <PhotoStrip photos={x.photos} />
             {x.summary ? <Body>{x.summary}</Body> : null}
             {x.description ? <Body>{x.description}</Body> : null}
             {x.offer ? <><Muted>They offer</Muted><Body>{x.offer}</Body></> : null}

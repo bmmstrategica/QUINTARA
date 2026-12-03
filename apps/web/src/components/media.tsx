@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useResource } from '@quintara/app-core';
 import { photoSrcSet, photoUrl } from '@quintara/domain';
+import type { SitePhoto } from '@quintara/domain';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 /** Images are served by the API; a data: address (offline mock) is used as it is. */
@@ -56,5 +57,38 @@ export function HomeSlides() {
         </div>
       ) : null}
     </figure>
+  );
+}
+
+/**
+ * The cover at the top of an experience, partner or service. With photographs (from the console's Photography
+ * section) the first fills the cover behind the title, darkened at the foot so the text stays legible; without, the
+ * cover is as it always was.
+ */
+export function PhotoCover({ photos, children }: { photos?: SitePhoto[]; children: React.ReactNode }) {
+  const cover = photos?.[0];
+  if (!cover) return <div className="cover">{children}</div>;
+  return (
+    <div className="cover with-photo">
+      <Photo path={cover.src} alt={cover.alt} eager sizes="(max-width: 1200px) 100vw, 1200px" className="cover-photo" />
+      <div className="cover-text">{children}</div>
+      {cover.credit ? <small className="cover-credit">Photograph: {cover.credit}</small> : null}
+    </div>
+  );
+}
+
+/** The other photographs, after the cover, with their captions and credits. Renders nothing when there are none. */
+export function Gallery({ photos, title = 'Photographs' }: { photos?: SitePhoto[]; title?: string }) {
+  const rest = photos?.slice(1) ?? [];
+  if (!rest.length) return null;
+  return (
+    <section className="gallery" aria-label={title}>
+      {rest.map((p) => (
+        <figure key={p.id}>
+          <Photo path={p.src} alt={p.alt} sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 400px" />
+          {p.caption || p.credit ? <figcaption>{p.caption}{p.caption && p.credit ? ' ' : ''}{p.credit ? <span className="muted">Photograph: {p.credit}</span> : null}</figcaption> : null}
+        </figure>
+      ))}
+    </section>
   );
 }

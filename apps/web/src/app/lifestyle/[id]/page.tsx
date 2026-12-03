@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useAction, useResource } from '@quintara/app-core';
 import type { Privilege, Redemption } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
+import { Gallery, PhotoCover } from '@/components/media';
 
 export default function PartnerPage() {
   const { id } = useParams<{ id: string }>();
@@ -16,14 +17,15 @@ export default function PartnerPage() {
       <ResourceView resource={partner}>
         {(p) => (
           <>
-            <div className="cover">
+            <PhotoCover photos={p.photos}>
               <div className="row"><span className="tag">{p.category}</span>{p.area ? <span className="tag">{p.area}</span> : null}</div>
               <h1>{p.name}</h1>
               <p className="lede" style={{ margin: 0 }}>{p.summary}</p>
-            </div>
+            </PhotoCover>
             <div className="detail">
               <div>
                 {p.description ? <p>{p.description}</p> : null}
+                <Gallery photos={p.photos} />
                 <h3>Privileges for members</h3>
                 {p.privileges.length === 0 ? <p className="muted" style={{ marginTop: '0.8rem' }}>Nothing on offer at the moment.</p> : null}
                 {p.privileges.map((privilege) => <PrivilegeItem key={privilege.id} privilege={privilege} partnerName={p.name} />)}

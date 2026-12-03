@@ -197,3 +197,10 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .eyebrow { margin: 0 0 4px; color: var(--q-muted); font-size: 13px; letter-spacing: 0.04em; }
 .list-row.link { text-decoration: none; color: inherit; }
 .list-row.link:hover .txt b { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Photography: a card per photograph, the picture above its details. */
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.photo-card { min-width: 0; background: var(--q-surface); border: 1px solid var(--q-line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+.photo-card > img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; background: var(--q-line); }
+.photo-card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.photo-card-body label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--q-muted); }

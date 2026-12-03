@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import type { StaffPartnerBooking, StaffService, StaffServicePackage, StaffServiceRequest } from '@quintara/api-client';
 import { CONCIERGE_SPECIALIST, leadTimeLabel, longDay, packagePriceLabel, PARTNER_BOOKING_STATUS_LABEL, PRICE_BASES, PRICE_BASIS_LABEL, SERVICE_REQUEST_STATUS_LABEL } from '@quintara/domain';
@@ -119,6 +120,7 @@ function ServiceRow({ service: s, onChanged }: { service: StaffService; onChange
         <td><span className={`chip ${s.status === 'published' ? 'ok' : s.status === 'draft' ? 'gold' : ''}`}>{STATUS[s.status]}</span></td>
         <td className="row">
           <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit'}</button>
+          <Link className="btn ghost" href={`/photography?area=service&subject=${s.id}`}>Photographs</Link>
           {s.status !== 'published' ? <button className="btn" disabled={pending} onClick={() => run(() => api.updateService(s.id, { status: 'published' }), onChanged)}>Offer</button> : <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm(`Withdraw ${s.name}? It will no longer be offered. Requests already made are kept.`)) void run(() => api.updateService(s.id, { status: 'archived' }), onChanged); }}>Remove</button>}
         </td>
       </tr>

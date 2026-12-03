@@ -5,6 +5,7 @@ import { useAction, useResource } from '@quintara/app-core';
 import type { Privilege, Redemption } from '@quintara/domain';
 import { ActionError, Body, Button, confirmThen, Divider, Heading, Muted, ResourceView, Screen, Tag, Title } from '@/components/ui';
 import { useTheme } from '@/theme';
+import { PhotoStrip } from '@/components/photo';
 
 export default function PartnerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,6 +17,7 @@ export default function PartnerScreen() {
           <>
             <Title>{p.name}</Title>
             <Muted>{p.category}{p.area ? `. ${p.area}` : ''}.</Muted>
+            <PhotoStrip photos={p.photos} />
             <Body>{p.summary}</Body>
             {p.description ? <Body>{p.description}</Body> : null}
             {p.offer ? <><Muted>They offer</Muted><Body>{p.offer}</Body></> : null}

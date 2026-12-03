@@ -7,6 +7,7 @@ import { useAction, usePermission, useResource, useSession } from '@quintara/app
 import { ADMISSION_LABEL, bookingOffer, formatDateTime, formatMoney } from '@quintara/domain';
 import type { Booking, BookingOffer, Experience } from '@quintara/domain';
 import { BookingStatusTag } from '@/components/experience';
+import { Gallery, PhotoCover } from '@/components/media';
 import { PayBooking } from '@/components/pay';
 import { ActionError, ResourceView } from '@/components/states';
 
@@ -40,15 +41,16 @@ function ExperienceDetail({ experience, booking, onChanged }: { experience: Expe
 
   return (
     <>
-      <div className="cover">
+      <PhotoCover photos={experience.photos}>
         <div className="row"><span className="tag">{experience.category}</span><span className="tag">{ADMISSION_LABEL[experience.admission]}</span></div>
         <h1>{experience.title}</h1>
         <div>{when ? `${when.long}, ${when.time}. ` : ''}{experience.venueName}, {experience.area}.</div>
-      </div>
+      </PhotoCover>
       <div className="detail">
         <div>
           <p className="lede">{experience.summary}</p>
           <p>{experience.description}</p>
+          <Gallery photos={experience.photos} />
           {experience.programme.length > 0 ? (
             <>
               <h3>Programme</h3>

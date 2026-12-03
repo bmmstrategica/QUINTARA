@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import type { StaffPartner, StaffPrivilege } from '@quintara/api-client';
 import type { PublishStatus } from '@quintara/domain';
@@ -72,6 +73,7 @@ function PartnerPanel({ partner: p, onChanged }: { partner: StaffPartner; onChan
         <div className="row">
           <span className={`chip ${tone(p.status)}`}>{STATUS[p.status]}</span>
           <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit'}</button>
+          <Link className="btn ghost" href={`/photography?area=partner&subject=${p.id}`}>Photographs</Link>
           {p.status !== 'published' ? <button className="btn" disabled={pending} onClick={() => run(() => api.updatePartner(p.id, { status: 'published' }), onChanged)}>Publish</button> : null}
           {p.status === 'published' ? <button className="btn ghost" disabled={pending} onClick={() => run(() => api.updatePartner(p.id, { status: 'draft' }), onChanged)}>Unpublish</button> : null}
           {p.status !== 'archived' ? <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm(`Archive ${p.name}? Members will no longer see it.`)) void run(() => api.updatePartner(p.id, { status: 'archived' }), onChanged); }}>Archive</button> : null}

@@ -278,6 +278,8 @@ export interface Experience {
   maxSeatsPerBooking: number;
   /** True when the signed-in member holds an invitation. */
   invited: boolean;
+  /** Photographs added in the Photography section, cover first. */
+  photos?: SitePhoto[];
 }
 
 export const BOOKING_STATUSES = ['applied', 'waitlisted', 'awaiting_payment', 'confirmed', 'cancelled', 'declined', 'attended'] as const;
@@ -391,6 +393,8 @@ export interface Partner {
   contactPhone: string;
   address: string;
   privileges: Privilege[];
+  /** Photographs added in the Photography section, cover first. */
+  photos?: SitePhoto[];
 }
 
 /** The member's proof at the partner's door. */
@@ -557,6 +561,8 @@ export interface LifestyleService {
   summary: string; area: string; website: string | null; offer: string; address: string;
   /** Who to speak to there. Shown to members only: empty for guests and visitors. */
   contactName: string; contactEmail: string; contactPhone: string;
+  /** Photographs added in the Photography section, cover first. */
+  photos?: SitePhoto[];
 }
 
 /** One entry in the Lifestyle directory: a partner (with privileges, for members) or a service (that can be booked). */
@@ -748,6 +754,12 @@ export type ServiceRequestInput = z.input<typeof serviceRequestInputSchema>;
 
 /** One item in the welcome area of the home page: a photograph, or a film by link. */
 export interface HomeSlide { id: string; kind: 'image' | 'video'; src: string; caption: string }
+
+/** Where a photograph added in the Photography section is shown. The library keeps photographs for later; it is not shown anywhere. */
+export const PHOTO_AREAS = ['experience', 'partner', 'service', 'library'] as const;
+export type PhotoArea = (typeof PHOTO_AREAS)[number];
+/** A photograph shown with an experience, partner or service, in the order staff chose; the first is the cover. */
+export interface SitePhoto { id: string; src: string; alt: string; caption: string; credit: string }
 
 /* ---------- Bookings QÉRA makes with partners ---------- */
 
