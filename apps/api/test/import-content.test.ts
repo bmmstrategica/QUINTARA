@@ -109,6 +109,21 @@ test('the import adds every experience, partner and service with its photograph,
     assert.ok(edit.status < 300, JSON.stringify(edit.body));
     assert.ok((await s.client().listExperiences()).some((e) => e.title === 'House Feast, Bantry Bay'), 'visitors see the edit');
 
+    // Every imported experience, partner and service, in every city (closed Durban too), is in the console and editable.
+    const kinds = [['experience', 'experiences', 'title', '/admin/v1/experiences'], ['partner', 'partners', 'name', '/admin/v1/partners'], ['service', 'lifestyle_services', 'name', '/admin/v1/services']] as const;
+    for (const [kind, table, field, path] of kinds) {
+      const rows = await s.db.query<{ id: string; label: string; slug: string }>(`SELECT x.id, x.${field} AS label, m.slug FROM ${table} x JOIN markets m ON m.id = x.market_id
+        WHERE x.id IN (SELECT entity_id FROM audit_logs WHERE action = 'content.imported' AND entity_type = $1)`, [kind]);
+      assert.ok(rows.length > 0, kind);
+      for (const row of rows) {
+        const city = { 'x-quintara-market': row.slug };
+        const list = (await admin('GET', path, undefined, city)).body as any[];
+        assert.ok(list.some((x) => x.id === row.id), `${kind} "${row.label}" is listed in the console for ${row.slug}`);
+        const changed = await admin('PATCH', `${path}/${row.id}`, { summary: `Edited: ${row.label}`.slice(0, 200) }, city);
+        assert.ok(changed.status < 300, `${kind} "${row.label}" (${row.slug}) can be edited: ${JSON.stringify(changed.body)}`);
+      }
+    }
+
     // Running again adds nothing, and does not bring back what staff renamed.
     const again = await importContent(s.db, { photo });
     assert.equal(again.filter((l) => l.startsWith('added')).length, 0);

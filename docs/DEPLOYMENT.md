@@ -145,6 +145,13 @@ itself once the records resolve, usually within an hour.
     - The shop lists the 8 public pieces. The print is for members only.
     - The courier option is there, and Quintara TV shows the five series.
     - Every experience has a photograph.
+- **Quintara TV, QÉRA, People worth meeting and Fashion as the mockup (4 December 2026, approved by Quintara):** web app only.
+  - TV `dpl_8nkwUtuFr1HXcdnafsrnFCCjzV3w`.
+  - QÉRA and the member home's People worth meeting `dpl_7wDagkkJFwL24XJMiwrx22RW14T6`.
+  - Fashion (Maison Quintara) `dpl_6vjsoMZq9ocst6csjo2MPSowZP8N`.
+  - To roll back, promote `dpl_Fr4faJXCf1Z9rk46N61rbn4DxZDw` in Vercel.
+  - No API or database change. Before each deploy: the type checks and the 34 end-to-end tests passed (accessibility
+    included); the screenshot comparison tests were run and the reference screenshots updated for the new pages.
     - Charter admission and photo replacement were tested end to end before the deploy, not on live data.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
