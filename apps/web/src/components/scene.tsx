@@ -1,10 +1,32 @@
+'use client';
+
+import { createContext, useContext } from 'react';
+import type { ReactNode } from 'react';
 import { sceneSrcSet, scenePath } from '@quintara/design-tokens';
 import type { Scene as SceneName } from '@quintara/design-tokens';
-import type { SitePhoto } from '@quintara/domain';
+import { useResource } from '@quintara/app-core';
+import type { HousePhotos, SitePhoto } from '@quintara/domain';
 import { Photo } from './media';
 
-/** A photograph from the house photography (public/photos), at the size the screen needs. */
+const HouseContext = createContext<HousePhotos>({});
+
+/**
+ * Loads, once per page, the photographs staff have put in place of the house photography for the city being viewed
+ * (the console's Photography section, House photographs). Until they arrive, or if they cannot be read, the
+ * photographs the app ships with are shown.
+ */
+export function HousePhotosProvider({ children }: { children: ReactNode }) {
+  const house = useResource((api) => api.getHousePhotos());
+  return <HouseContext.Provider value={house.data ?? {}}>{children}</HouseContext.Provider>;
+}
+
+/** The city's replacement for a scene, if staff have added one. */
+export const useHousePhoto = (name: SceneName) => useContext(HouseContext)[name];
+
+/** A photograph from the house photography (public/photos, or staff's replacement), at the size the screen needs. */
 export function Scene({ name, sizes, alt = '', eager = false, className }: { name: SceneName; sizes: string; alt?: string; eager?: boolean; className?: string }) {
+  const own = useHousePhoto(name);
+  if (own) return <Photo key={own.src} path={own.src} alt={alt ? alt : own.alt} sizes={sizes} eager={eager} className={className} />;
   return <img className={className} src={scenePath(name)} srcSet={sceneSrcSet(name)} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
 }
 

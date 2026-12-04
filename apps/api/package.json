@@ -23,6 +23,7 @@
     "@fastify/cookie": "^11.1.2",
     "@fastify/cors": "^11.3.0",
     "@quintara/api-client": "workspace:*",
+    "@quintara/design-tokens": "workspace:*",
     "@quintara/domain": "workspace:*",
     "fastify": "^5.12.8",
     "pg": "^8.23.1",

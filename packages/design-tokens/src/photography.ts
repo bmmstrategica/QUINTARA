@@ -100,3 +100,14 @@ export const DIVISION_SCENE = {
 /** Paths in a web app's public folder. */
 export const scenePath = (scene: Scene, width: 800 | 1600 = 1600) => `/photos/${scene}${width === 800 ? '-800' : ''}.webp`;
 export const sceneSrcSet = (scene: Scene) => `/photos/${scene}-800.webp 800w, /photos/${scene}.webp 1600w`;
+
+/** How the console lists the house photography, so staff can find the one to replace. */
+export const SCENE_GROUPS: { title: string; note: string; scenes: Scene[] }[] = [
+  { title: 'Cities', note: 'The home page and city pages, and the Discover menu', scenes: ['cape-town', 'cape-town2', 'johannesburg', 'johannesburg2', 'durban', 'durban2', 'winelands'] },
+  { title: 'Page headers and menus', note: 'The Club, Lifestyle, TV, QÉRA and Concierge headers and menu panels', scenes: ['lounge', 'spa', 'aura', 'penthouse', 'chauffeur'] },
+  { title: 'Experiences, partners and services', note: 'Shown on an item until it has its own photographs, chosen by what it is', scenes: ['dinner', 'dinner2', 'dinner3', 'dinner4', 'golf', 'yacht', 'yacht2', 'aura2', 'villa', 'villa2', 'villa3', 'safari', 'spa2', 'gallery', 'tennis', 'breakfast'] },
+  { title: 'Maison Quintara', note: 'The shop and boutique headers, and pieces without their own photograph', scenes: ['weekender', 'scarf', 'candle', 'candle-smoke', 'print', 'throw', 'cardcase', 'fragrance', 'sunglasses'] },
+];
+
+/** A scene's name for people: "cape-town2" is "Cape Town 2". */
+export const sceneLabel = (scene: Scene) => scene.replace(/(\d)$/, ' $1').split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');

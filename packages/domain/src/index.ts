@@ -756,10 +756,14 @@ export type ServiceRequestInput = z.input<typeof serviceRequestInputSchema>;
 export interface HomeSlide { id: string; kind: 'image' | 'video'; src: string; caption: string }
 
 /** Where a photograph added in the Photography section is shown. The library keeps photographs for later; it is not shown anywhere. */
-export const PHOTO_AREAS = ['experience', 'partner', 'service', 'library'] as const;
+export const PHOTO_AREAS = ['experience', 'partner', 'service', 'library', 'house'] as const;
 export type PhotoArea = (typeof PHOTO_AREAS)[number];
 /** A photograph shown with an experience, partner or service, in the order staff chose; the first is the cover. */
 export interface SitePhoto { id: string; src: string; alt: string; caption: string; credit: string }
+/** Areas whose photographs illustrate one experience, partner or service. */
+export type PhotoSubjectArea = Exclude<PhotoArea, 'library' | 'house'>;
+/** Staff replacements for photographs of the house photography, by scene name. A scene without one keeps its own. */
+export type HousePhotos = Partial<Record<string, SitePhoto>>;
 
 /* ---------- Bookings QÉRA makes with partners ---------- */
 

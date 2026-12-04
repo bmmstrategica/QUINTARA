@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { usePermission, useResource, useSession } from '@quintara/app-core';
-import { DIVISION_SCENE, scenePath } from '@quintara/design-tokens';
+import { DIVISION_SCENE } from '@quintara/design-tokens';
+import { Scene as ScenePhoto } from './scene';
 import type { Scene } from '@quintara/design-tokens';
 
 /**
@@ -177,7 +178,7 @@ function MenuView({ params }: { params: URLSearchParams | null }) {
                 <PageLinks group={g} pathname={pathname} params={params} />
                 <FilterSets group={g} pathname={pathname} params={params} />
               </div>
-              <div className="menu-photo"><img src={scenePath(GROUP_SCENE[g.title]!, 800)} alt="" loading="lazy" decoding="async" /></div>
+              <div className="menu-photo"><ScenePhoto name={GROUP_SCENE[g.title]!} sizes="320px" /></div>
             </div>
           </div>
         );

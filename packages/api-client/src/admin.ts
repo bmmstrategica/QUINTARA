@@ -1,7 +1,7 @@
 /** The staff side of the API, used by the admin app. */
 import type { TvEpisode, TvEpisodeInput, TvSeries, TvSeriesInput,
   AdvanceOrderInput, DeliveryOption, DeliveryOptionInput, DispatchInput, Order, OrderEvent, Product, ProductInput,
-  PartnerBooking, HomeSlide, PhotoArea, SitePhoto, LifestyleService, LifestyleServiceInput, ServicePackage, ServicePackageInput, ServiceRequest, ServiceRequestStatus,
+  PartnerBooking, HomeSlide, PhotoArea, PhotoSubjectArea, SitePhoto, LifestyleService, LifestyleServiceInput, ServicePackage, ServicePackageInput, ServiceRequest, ServiceRequestStatus,
   BusinessListing, BusinessPerson, BusinessRole, BusinessUpdate, BusinessUpdateInput, ListingEdit, RmEnquiry, Introduction,
   Admission, ApplicationData, ApplicationStatus, ConciergeRequest, ConciergeStatus, Experience, Partner, PartnerInput, Privilege, PrivilegeInput, PublishStatus, ReportReason, StaffRole, Market, MarketInput, SectionCopy, SectionCopyInput, SectionKey, Residency, ApplicationQuestions, BuiltinQuestionKey, BuiltinQuestionInput, CustomQuestionInput, TwoFactorStatus, TwoFactorSetup } from '@quintara/domain';
 import type { QeraConversationSummary, QeraConversationView, QeraDashboard, QeraEscalation, QeraKnowledgeEntry, QeraKnowledgeInput, QeraModelCall, QeraPromptVersion, QeraSettingsInput, QeraSettingsView } from '@quintara/domain';
@@ -21,11 +21,13 @@ export interface UploadedPhoto { id: string; path: string; width: number; height
 /** A photograph in the Photography section, with where it is used. `subjectName` is the experience, partner or service. */
 export interface StaffPhotograph extends SitePhoto {
   area: PhotoArea; subjectId: string | null; subjectName: string | null; position: number; isActive: boolean;
+  /** House photographs: the scene of the house photography this photograph replaces. */
+  scene: string | null;
   width: number | null; height: number | null; createdAt: string;
 }
-export interface PhotographInput { area: PhotoArea; subjectId?: string | null; imageId: string; altText?: string; caption?: string; credit?: string; position?: number; isActive?: boolean }
+export interface PhotographInput { area: PhotoArea; subjectId?: string | null; /** House photographs only. */ scene?: string; imageId: string; altText?: string; caption?: string; credit?: string; position?: number; isActive?: boolean }
 /** What photographs can be attached to, per area the member of staff manages (an area they do not manage is left out). */
-export type PhotoSubjects = Partial<Record<Exclude<PhotoArea, 'library'>, { id: string; name: string; detail: string }[]>>;
+export type PhotoSubjects = Partial<Record<PhotoSubjectArea, { id: string; name: string; detail: string }[]>>;
 export type PhotographChanges = Partial<Omit<PhotographInput, 'subjectId'>> & { subjectId?: string | null };
 /** How a photograph is stored: its longest side in pixels, the quality (70 to 100), and the part to keep, as fractions. */
 export interface PhotoUploadOptions { maxEdge?: number; quality?: number; crop?: { x: number; y: number; width: number; height: number } | null }

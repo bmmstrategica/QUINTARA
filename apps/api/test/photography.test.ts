@@ -128,3 +128,47 @@ test('photography: a hidden experience keeps its photographs from people who can
     assert.ok(!JSON.stringify(await visitor.listExperiences()).includes(photo.id));
   } finally { await s.close(); }
 });
+
+test('house photographs: content staff replace a photograph the apps come with, per city; restoring brings the original back', async () => {
+  const s = await startServer();
+  try {
+    const cookieFor = async (email: string) => (await s.app.inject({ method: 'POST', url: '/admin/v1/session', payload: { email } })).cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+    const content = await s.staff('content@example.com');   // Content Manager
+    const desk = await s.staff('desk@example.com');         // Concierge Manager: no content.manage
+    const cookie = await cookieFor('content@example.com');
+    const upload = async (r: number) => (await s.app.inject({ method: 'POST', url: '/admin/v1/photos', headers: { cookie, 'content-type': 'image/jpeg' }, payload: await jpeg(r) })).json() as { id: string; path: string };
+    const visitor = s.client();
+    assert.deepEqual(await visitor.getHousePhotos(), {});
+
+    const a = await upload(30);
+    assert.equal((await content('POST', '/admin/v1/photographs', { area: 'house', imageId: a.id })).status, 422, 'the scene is required');
+    assert.equal((await content('POST', '/admin/v1/photographs', { area: 'house', scene: 'not-a-scene', imageId: a.id })).status, 422);
+    assert.equal((await content('POST', '/admin/v1/photographs', { area: 'library', scene: 'lounge', imageId: a.id })).status, 422, 'only house photographs take a scene');
+    assert.equal((await desk('POST', '/admin/v1/photographs', { area: 'house', scene: 'lounge', imageId: a.id })).status, 403);
+    const added = await content('POST', '/admin/v1/photographs', { area: 'house', scene: 'lounge', imageId: a.id, altText: 'The members’ lounge at dusk' });
+    assert.equal(added.status, 200, JSON.stringify(added.body));
+    let house = await visitor.getHousePhotos();
+    assert.deepEqual(Object.keys(house), ['lounge']);
+    assert.deepEqual([house.lounge!.src, house.lounge!.alt], [a.path, 'The members’ lounge at dusk']);
+
+    // Adding another for the same scene replaces it in place (one per scene), and the old file goes.
+    const b = await upload(220);
+    const again = await content('POST', '/admin/v1/photographs', { area: 'house', scene: 'lounge', imageId: b.id });
+    assert.equal(again.body.id, added.body.id);
+    assert.equal((await visitor.getHousePhotos()).lounge!.src, b.path);
+    assert.equal((await s.db.query('SELECT 1 FROM media WHERE id = $1', [a.id])).length, 0);
+
+    // Listed for staff with its scene; it cannot be moved onto an item.
+    const listed = (await content('GET', '/admin/v1/photographs?area=house')).body as any[];
+    assert.deepEqual(listed.map((p) => [p.scene, p.area]), [['lounge', 'house']]);
+    assert.equal((await content('PATCH', `/admin/v1/photographs/${added.body.id}`, { area: 'library' })).status, 422);
+
+    // Hidden: the original shows again. Removed ("Restore the original"): gone for good.
+    assert.equal((await content('PATCH', `/admin/v1/photographs/${added.body.id}`, { isActive: false })).status, 204);
+    assert.deepEqual(await visitor.getHousePhotos(), {});
+    assert.equal((await content('PATCH', `/admin/v1/photographs/${added.body.id}`, { isActive: true })).status, 204);
+    assert.equal((await content('DELETE', `/admin/v1/photographs/${added.body.id}`)).status, 204);
+    house = await visitor.getHousePhotos();
+    assert.deepEqual(house, {});
+  } finally { await s.close(); }
+});

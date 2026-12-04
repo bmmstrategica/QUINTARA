@@ -5,6 +5,28 @@ import type { StaffTvEpisode, StaffTvSeries } from '@quintara/api-client';
 import { formatDuration } from '@quintara/domain';
 import type { PublishStatus } from '@quintara/domain';
 import { Loaded, useAdmin, useLoad, useRun } from '@/lib/admin';
+import { PhotoUpload, thumb } from '@/components/photo-upload';
+
+/**
+ * The picture of a series or an episode, shown in the apps' TV pages. Without one, an episode shows a house
+ * photograph that suits it (replaceable under Photography).
+ */
+function TvPicture({ path, label, onSave }: { path: string | null; label: string; onSave: (imageId: string | null) => Promise<void> }) {
+  const { run, pending, error } = useRun();
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <div className="row" style={{ alignItems: 'center' }}>
+        {path ? <img src={thumb(path, 160)} alt="" style={{ width: 128, height: 72, objectFit: 'cover', borderRadius: 4 }} /> : <span className="muted" style={{ fontSize: 13 }}>No picture yet</span>}
+        <button type="button" className="btn ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : path ? `Change the ${label} picture` : `Add a ${label} picture`}</button>
+        {path ? <button type="button" className="btn ghost" disabled={pending} onClick={() => { if (window.confirm(`Remove the ${label} picture?`)) void run(() => onSave(null)); }}>Remove picture</button> : null}
+      </div>
+      {error ? <p className="error" role="alert">{error}</p> : null}
+      {open ? <PhotoUpload frame="landscape" source={path ?? undefined} actionLabel="Use this picture" hint="Shown at 16:9 on the TV pages: a landscape photograph of at least 1920 px looks sharpest"
+        onUploaded={async (photo) => { await onSave(photo.id); setOpen(false); }} /> : null}
+    </div>
+  );
+}
 
 const STATUS: Record<PublishStatus, string> = { draft: 'Draft', published: 'Published', archived: 'Archived' };
 const tone = (status: PublishStatus) => (status === 'published' ? 'ok' : status === 'draft' ? 'gold' : '');
@@ -60,6 +82,7 @@ function SeriesPanel({ series: s, onChanged }: { series: StaffTvSeries; onChange
         }}>
           <label>Programme title<input name="title" required minLength={2} maxLength={120} defaultValue={s.title} /></label>
           <label>Description<textarea name="summary" maxLength={600} rows={3} defaultValue={s.summary} /></label>
+          <TvPicture path={s.imagePath} label="series" onSave={async (imageId) => { await api.updateTvSeries(s.id, { imageId }); onChanged(); }} />
           <div className="row"><button className="btn" disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button><button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button></div>
         </form>
       ) : null}
@@ -102,6 +125,7 @@ function EpisodeRow({ episode: e, onChanged }: { episode: StaffTvEpisode; onChan
             <label>Video address (https)<input name="video" type="url" placeholder="https://" defaultValue={e.videoUrl ?? ''} /></label>
           </div>
           <label>Description<input name="summary" maxLength={600} defaultValue={e.summary} /></label>
+          <TvPicture path={e.imagePath} label="episode" onSave={async (imageId) => { await api.updateTvEpisode(e.id, { imageId }); onChanged(); }} />
           {error ? <p className="error" role="alert">{error}</p> : null}
           <div className="row"><button className="btn" disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button><button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button></div>
         </form>

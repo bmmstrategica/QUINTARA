@@ -407,6 +407,48 @@ answers, bookings attributed to QÉRA, the web app's new header and menu with fi
 - The screenshot baselines were recorded again for the new header, after the differences were checked: the header
   and menu only.
 
+## 4j. Charter Members, house photographs, logo and light menu (December 2026)
+
+**Quintara Charter Members.** A membership tier only the Quintara team can assign, when approving an application
+(Applications, "Tier to offer").
+- Applicants never see it: it is left out of the plans on the application form and out of what QÉRA says about
+  membership, and an application naming it is refused.
+- Choosing it hides the discount and shows "Free for", set by default to the term the applicant applied for. The team
+  can change it to anything from 1 to 60 months; for example, 6 months for someone who applied for 12.
+- "Admit as Charter Member" makes the applicant a member at once, with nothing charged and no payment record.
+- The approval is audited with the free months, the plan applied for and that plan's fee.
+- The member is told until when the fee is waived. Their Membership panel shows the waived period and the plan the
+  membership then renews as.
+- When the free period ends, the membership renews onto the plan applied for, at its fee, through the usual renewal
+  path: reminders, automatic renewal or "Renew now", grace period, then lapse. That falls back to the city's
+  Resident 12-month plan if the applicant chose none.
+- The tier's fee cannot be set: a database rule and the API both keep it at nothing. Its name and whether it is offered
+  can still change under Tiers.
+- Every city has the tier, including cities added later. The changes are migrations 0043 and 0044.
+
+**House photographs.**
+- **Photography → House photographs** lists every photograph the apps come with (all 37), grouped by where it is used:
+  cities, page headers and menus, stand-ins for experiences, partners and services, and Maison Quintara.
+- Each one can be replaced, cropped, switched back to the original and restored. Replacing needs the Content Manager
+  permission and applies per city.
+- The web app, the mobile app and the Maison shop show the replacement wherever the original appeared: page headers,
+  menu panels, cards and shop pictures.
+- Quintara TV series and episodes can now have their pictures added, changed and removed on the console's TV page.
+  The API already accepted them; the console had no control for them.
+- So every photograph shown in the apps can now be changed from the console: experiences, partners, services, the
+  home page welcome, Maison pieces, TV, and the house photographs.
+
+**Logo.**
+- The emblem and wordmark are now vector drawings traced from the brand files and drawn in the text colour. They stay
+  sharp at any size and readable on dark, light and photographs.
+- They are used in all three web apps, at sizes set for each place: header, menu, footer, sign-in, profile card and
+  documents.
+
+**Light theme menu.** The drop-down menu panels now use the light theme's dark text on the white panel. Before, they
+kept the ivory text meant for the header over a photograph.
+
+**Evidence:** see the matrix in section 6 and the test runs recorded with the commit.
+
 ## 5. Security assessment
 
 Already strong before this work (docs/SECURITY.md): two-factor for every account, hashed tokens, separate staff
@@ -477,6 +519,8 @@ Statuses: **Tested** = implemented and tested. **Credentials** = implemented, aw
 | | Write-once daily audit copies | Credentials | built and tested; needs a bucket with Object Lock; retention period for legal review |
 | | Staff cancellations with finance-approved refunds; whole-experience cancellation | Tested | Phase 2; e2e |
 | | Membership fee discounts | Tested | Phase 2 |
+| | Quintara Charter Members: staff-only tier, admitted at once, free period set by staff, renewal onto the plan applied for | Tested | API (4 tests) and e2e, December 2026 |
+| | House photographs replaceable from the console (web, mobile, shop); TV pictures editable | Tested | API test; e2e; mobile not run on a device |
 | | Maison shop to console to buyer tracking | Tested | Phase 5 e2e |
 | | Email and push adapters: no duplicates on retry | Tested | Phase 5, against stand-ins; real services: Credentials |
 | | Payments ledger paging, totals; payments and members CSV export | Tested | Phase 2 |

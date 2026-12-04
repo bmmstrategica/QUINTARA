@@ -1,7 +1,10 @@
+import { createContext, useContext } from 'react';
+import type { ReactNode } from 'react';
 import { Image } from 'react-native';
 import type { ImageSourcePropType, ImageStyle, StyleProp } from 'react-native';
+import { useResource } from '@quintara/app-core';
 import type { Scene as SceneName } from '@quintara/design-tokens';
-import type { SitePhoto } from '@quintara/domain';
+import type { HousePhotos, SitePhoto } from '@quintara/domain';
 import { Photo } from '@/components/photo';
 
 /** The house photographs from the approved design, bundled with the app (Unsplash licence; see docs/PHOTO-CREDITS.md). */
@@ -45,8 +48,18 @@ const SCENES: Partial<Record<SceneName, ImageSourcePropType>> = {
   'yacht2': require('../../assets/photos/yacht2.jpg'),
 };
 
-/** A house photograph, for an item until staff add its own. */
+const HouseContext = createContext<HousePhotos>({});
+
+/** Loads the photographs staff put in place of the house photography for the city being viewed (the console's Photography section). */
+export function HousePhotosProvider({ children }: { children: ReactNode }) {
+  const house = useResource((api) => api.getHousePhotos());
+  return <HouseContext.Provider value={house.data ?? {}}>{children}</HouseContext.Provider>;
+}
+
+/** A house photograph (or staff's replacement for it), for an item until staff add its own. */
 export function Scene({ name, style }: { name: SceneName; style?: StyleProp<ImageStyle> }) {
+  const own = useContext(HouseContext)[name];
+  if (own) return <Photo path={own.src} label={own.alt || undefined} style={style} />;
   const source = SCENES[name] ?? SCENES['cape-town']!;
   return <Image source={source} resizeMode="cover" accessibilityIgnoresInvertColors style={style} />;
 }

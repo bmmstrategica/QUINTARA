@@ -1,6 +1,8 @@
 # Photography
 
-All photographs are from Unsplash and used under the Unsplash License (free for commercial and non-commercial use, no permission needed). They are sample imagery for the review; replace them with Quintara's own photography before launch by saving files with the same names in `apps/web/public/photos/` and `apps/maison/public/photos/` (`<name>.webp`, 1600 px wide, and `<name>-800.webp`) and `apps/mobile/assets/photos/` (`<name>.jpg`). A photo uploaded for an item in the admin console always takes the place of these.
+All photographs are from Unsplash and used under the Unsplash License (free for commercial and non-commercial use, no permission needed). They are sample imagery for the review. Replace any of them with Quintara's own photography from the admin console: **Photography → House photographs** lists every one, grouped by where it is used, with **Replace**, **Crop**, **Show the original** and **Restore the original**. A replacement applies to the city being viewed, at once, in the web app, the mobile app and the Maison Quintara shop; it needs the Content Manager permission (`admin.content.manage`). A photo uploaded for an item (an experience, partner, service, TV series or episode, or Maison piece) always takes the place of these on that item.
+
+The originals can also be changed in the code by saving files with the same names in `apps/web/public/photos/`, `apps/maison/public/photos/` and `apps/admin/public/photos/` (`<name>.webp`, 1600 px wide, and `<name>-800.webp`) and `apps/mobile/assets/photos/` (`<name>.jpg`).
 
 Note: the two candle photographs (`candle`, `candle-smoke`) show another maker's label. The owner approved keeping them (December 2026); uploading the Fynbos candle's own photograph in the console replaces them.
 

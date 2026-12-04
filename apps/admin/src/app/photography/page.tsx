@@ -2,23 +2,26 @@
 
 /**
  * Photography: photographs for experiences, partners and services, shown with them in the web and mobile apps
- * (the first is the cover), and a library for photographs kept for later. Staff see the areas their role manages.
+ * (the first is the cover), a library for photographs kept for later, and the house photographs (the ones the apps
+ * come with, which staff can replace). Staff see the areas their role manages.
  * The home page welcome and Maison Quintara pieces keep their own photographs, on their own pages.
  */
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { PhotoSubjects, StaffPhotograph } from '@quintara/api-client';
-import type { PhotoArea } from '@quintara/domain';
+import type { PhotoArea, PhotoSubjectArea } from '@quintara/domain';
+import { HousePhotographs } from '@/components/house-photos';
 import { PhotoUpload, thumb } from '@/components/photo-upload';
 import { Loaded, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
 
-const AREA_LABEL: Record<PhotoArea, string> = { experience: 'Experiences', partner: 'Partners', service: 'Services', library: 'Library' };
-const ONE: Record<PhotoArea, string> = { experience: 'experience', partner: 'partner', service: 'service', library: 'library' };
+const AREA_LABEL: Record<PhotoArea, string> = { experience: 'Experiences', partner: 'Partners', service: 'Services', library: 'Library', house: 'House photographs' };
+const ONE: Record<PhotoArea, string> = { experience: 'experience', partner: 'partner', service: 'service', library: 'library', house: 'house photograph' };
 const HINT: Record<PhotoArea, string> = {
   experience: 'Shown on the experience in the apps; the first is the cover on the calendar. A landscape photograph of at least 2400 px looks sharpest',
   partner: 'Shown on the partner in the Lifestyle directory; the first is the cover',
   service: 'Shown on the service in the Lifestyle directory; the first is the cover',
   library: 'Kept here for later and not shown anywhere until it is moved onto an experience, partner or service',
+  house: 'Replaces one of the photographs the apps come with',
 };
 
 type Filter = PhotoArea | 'all';
@@ -32,15 +35,16 @@ export default function PhotographyPage() {
     const q = new URLSearchParams(window.location.search), area = q.get('area') as PhotoArea | null;
     if (area && area in AREA_LABEL) { setFilter(area); setSubjectFilter(q.get('subject') ?? ''); }
   }, []);
+  const canHouse = useCan('admin.content.manage');
   const photos = useLoad((api) => api.listPhotographs(filter === 'all' ? {} : { area: filter, ...(subjectFilter ? { subjectId: subjectFilter } : {}) }), [filter, subjectFilter]);
   const areas = useMemo<PhotoArea[]>(() => [...(Object.keys(subjects.data ?? {}) as PhotoArea[]), 'library'], [subjects.data]);
-  const choices = filter !== 'all' && filter !== 'library' ? subjects.data?.[filter] ?? [] : [];
+  const choices = filter !== 'all' && filter !== 'library' && filter !== 'house' ? subjects.data?.[filter] ?? [] : [];
   return (
     <>
       <div>
         <h1>Photography</h1>
         <p className="lede">Photographs for experiences, partners and services, shown with them on the web app and the mobile app in the order set here; the first is the cover.
-          The library keeps photographs for later. Every photograph is checked, cleaned of camera and location details, and stored with sharp copies for every screen.</p>
+          The library keeps photographs for later, and the house photographs further down replace the photographs the apps come with. Every photograph is checked, cleaned of camera and location details, and stored with sharp copies for every screen.</p>
         <OtherPhotographs />
       </div>
       <Loaded state={subjects}>
@@ -64,12 +68,13 @@ export default function PhotographyPage() {
         </div>
       ) : null}
       <Loaded state={photos}>
-        {(list) => list.length === 0 ? <p className="note">No photographs here yet. Add some above.</p> : (
+        {(all) => { const list = all.filter((p) => p.area !== 'house'); return list.length === 0 ? <p className="note">No photographs here yet. Add some above.</p> : (
           <div className="photo-grid">
             {list.map((p) => <PhotoCard key={`${p.id}:${p.src}`} photo={p} subjects={subjects.data ?? {}} areas={areas} onChanged={photos.reload} />)}
           </div>
-        )}
+        ); }}
       </Loaded>
+      {canHouse ? <HousePhotographs /> : null}
     </>
   );
 }
@@ -85,8 +90,8 @@ function OtherPhotographs() {
 }
 
 function SubjectPicker({ area, subjects, value, onChange, label = 'For' }: { area: PhotoArea; subjects: PhotoSubjects; value: string; onChange: (id: string) => void; label?: string }) {
-  if (area === 'library') return null;
-  const list = subjects[area] ?? [];
+  if (area === 'library' || area === 'house') return null;
+  const list = subjects[area as PhotoSubjectArea] ?? [];
   return (
     <label>{label} {ONE[area]}
       <select required value={value} onChange={(event) => onChange(event.target.value)}>

@@ -242,6 +242,9 @@ importers:
       '@quintara/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@quintara/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
       '@quintara/domain':
         specifier: workspace:*
         version: link:../../packages/domain

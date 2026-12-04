@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { createHttpApi, createMockApi } from '@quintara/api-client';
 import type { QuintaraApi } from '@quintara/api-client';
 import { QuintaraProvider } from '@quintara/app-core';
+import { HousePhotosProvider } from '@/components/scene';
 
 /**
  * Chooses the API implementation once per page load.
@@ -27,5 +28,5 @@ const saveMarket = (slug: string | null) => { try { if (slug) window.localStorag
 export function Providers({ children }: { children: ReactNode }) {
   const [api] = useState(createApi);
   const [initial] = useState(readMarket);
-  return <QuintaraProvider api={api} initialMarket={initial} onMarketChange={saveMarket}>{children}</QuintaraProvider>;
+  return <QuintaraProvider api={api} initialMarket={initial} onMarketChange={saveMarket}><HousePhotosProvider>{children}</HousePhotosProvider></QuintaraProvider>;
 }

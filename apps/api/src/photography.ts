@@ -8,8 +8,9 @@
  * the item itself, so a photograph is only ever shown to someone who can already see what it illustrates.
  */
 import { z } from 'zod';
+import { SCENES } from '@quintara/design-tokens';
 import { PHOTO_AREAS, staffCanAny } from '@quintara/domain';
-import type { PhotoArea, SitePhoto, StaffPermission } from '@quintara/domain';
+import type { HousePhotos, PhotoArea, PhotoSubjectArea, SitePhoto, StaffPermission } from '@quintara/domain';
 import { audit, requireStaffAny } from './context.ts';
 import type { RequestContext } from './context.ts';
 import type { Queryable, Row } from './db.ts';
@@ -23,21 +24,22 @@ export const MAX_PHOTOS_PER_ITEM = 24;
 export const AREA_PERMISSION: Record<PhotoArea, readonly StaffPermission[]> = {
   experience: ['admin.experiences.manage', 'admin.content.manage'], partner: ['admin.providers.manage'], service: ['admin.providers.manage'],
   library: ['admin.content.manage', 'admin.experiences.manage', 'admin.providers.manage'],
+  house: ['admin.content.manage'],
 };
 /** The table each area's photographs illustrate, and the column naming the item. */
-const SUBJECTS: Record<Exclude<PhotoArea, 'library'>, { table: string; name: string }> = {
+const SUBJECTS: Record<PhotoSubjectArea, { table: string; name: string }> = {
   experience: { table: 'experiences', name: 'title' }, partner: { table: 'partners', name: 'name' }, service: { table: 'lifestyle_services', name: 'name' },
 };
 
 export interface StaffPhotograph extends SitePhoto {
-  area: PhotoArea; subjectId: string | null; subjectName: string | null; position: number; isActive: boolean;
+  area: PhotoArea; subjectId: string | null; subjectName: string | null; scene: string | null; position: number; isActive: boolean;
   width: number | null; height: number | null; createdAt: string;
 }
 
 const toSitePhoto = (row: Row): SitePhoto => ({ id: row.id as string, src: mediaPath(row.media_id as string), alt: row.alt_text as string, caption: row.caption as string, credit: row.credit as string });
 
 /** The photographs shown with each of these items, cover first. Items without any are left out of the map. */
-export async function photosFor(db: Queryable, area: Exclude<PhotoArea, 'library'>, ids: string[]): Promise<Map<string, SitePhoto[]>> {
+export async function photosFor(db: Queryable, area: PhotoSubjectArea, ids: string[]): Promise<Map<string, SitePhoto[]>> {
   const map = new Map<string, SitePhoto[]>();
   if (!ids.length) return map;
   const rows = await db.query(`SELECT id, subject_id, media_id, alt_text, caption, credit FROM photographs
@@ -51,7 +53,7 @@ export async function photosFor(db: Queryable, area: Exclude<PhotoArea, 'library
 }
 
 /** Adds each item's photographs to it (an empty list when it has none). */
-export async function withPhotos<T extends { id: string }>(db: Queryable, area: Exclude<PhotoArea, 'library'>, items: T[]): Promise<(T & { photos: SitePhoto[] })[]> {
+export async function withPhotos<T extends { id: string }>(db: Queryable, area: PhotoSubjectArea, items: T[]): Promise<(T & { photos: SitePhoto[] })[]> {
   const photos = await photosFor(db, area, items.map((item) => item.id));
   return items.map((item) => ({ ...item, photos: photos.get(item.id) ?? [] }));
 }
@@ -75,7 +77,7 @@ export async function listPhotographs(db: Queryable, ctx: RequestContext, query:
      WHERE p.market_id = $1 AND p.area = ANY($2::text[]) AND ($3::uuid IS NULL OR p.subject_id = $3)
      ORDER BY ${subjectId ? 'p.position, p.created_at' : 'p.created_at DESC'} LIMIT 500`, [ctx.marketId, allowed, subjectId ?? null]);
   return rows.map((row) => ({
-    ...toSitePhoto(row), area: row.area as PhotoArea, subjectId: (row.subject_id as string | null) ?? null, subjectName: (row.subject_name as string | null) ?? null,
+    ...toSitePhoto(row), area: row.area as PhotoArea, subjectId: (row.subject_id as string | null) ?? null, subjectName: (row.subject_name as string | null) ?? null, scene: (row.scene as string | null) ?? null,
     position: Number(row.position), isActive: Boolean(row.is_active), width: row.width === null ? null : Number(row.width), height: row.height === null ? null : Number(row.height),
     createdAt: new Date(row.created_at as string).toISOString(),
   }));
@@ -84,7 +86,7 @@ export async function listPhotographs(db: Queryable, ctx: RequestContext, query:
 /** What photographs can be attached to in the staff member's city, for each area their role manages: newest experiences first. */
 export async function listSubjects(db: Queryable, ctx: RequestContext) {
   requireStaffAny(ctx, AREA_PERMISSION.library);
-  const out: Partial<Record<Exclude<PhotoArea, 'library'>, { id: string; name: string; detail: string }[]>> = {};
+  const out: Partial<Record<PhotoSubjectArea, { id: string; name: string; detail: string }[]>> = {};
   if (staffCanAny(ctx.staffRoles, AREA_PERMISSION.experience)) {
     out.experience = (await db.query(`SELECT id, title, status, starts_at, timezone FROM experiences WHERE market_id = $1 AND status <> 'cancelled' ORDER BY starts_at DESC LIMIT 300`, [ctx.marketId]))
       .map((r) => ({ id: r.id as string, name: r.title as string, detail: `${new Date(r.starts_at as string).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric', timeZone: r.timezone as string })}${r.status === 'published' ? '' : `, ${r.status as string}`}` }));
@@ -102,12 +104,12 @@ const textFields = {
   altText: z.string().trim().max(200), caption: z.string().trim().max(160), credit: z.string().trim().max(120),
   position: z.number().int().min(0).max(10000), isActive: z.boolean(),
 };
-const createSchema = z.object({ area: z.enum(PHOTO_AREAS), subjectId: z.uuid().nullable().optional(), imageId: z.uuid(), ...textFields }).partial({ altText: true, caption: true, credit: true, position: true, isActive: true });
+const createSchema = z.object({ area: z.enum(PHOTO_AREAS), subjectId: z.uuid().nullable().optional(), scene: z.enum(SCENES).optional(), imageId: z.uuid(), ...textFields }).partial({ altText: true, caption: true, credit: true, position: true, isActive: true });
 const updateSchema = z.object({ ...textFields, area: z.enum(PHOTO_AREAS), subjectId: z.uuid().nullable(), imageId: z.uuid() }).partial();
 
 /** The item a photograph illustrates must exist in the staff member's city; the library takes none. */
 async function checkSubject(db: Queryable, marketId: string, area: PhotoArea, subjectId: string | null | undefined): Promise<string | null> {
-  if (area === 'library') {
+  if (area === 'library' || area === 'house') {
     if (subjectId) throw new HttpError(422, 'Library photographs are not attached to anything.', { subjectId: 'Not for the library' });
     return null;
   }
@@ -133,6 +135,8 @@ export async function createPhotograph(db: Queryable, ctx: RequestContext, body:
   if (!parsed.success) throw validation(parsed.error.issues);
   const d = parsed.data;
   const staffId = requireStaffAny(ctx, AREA_PERMISSION[d.area]);
+  if ((d.area === 'house') !== (d.scene !== undefined)) throw new HttpError(422, d.area === 'house' ? 'Choose the house photograph this replaces.' : 'Only house photographs replace a scene.', { scene: d.area === 'house' ? 'Required' : 'Not for this area' });
+  if (d.area === 'house') return replaceHousePhoto(db, ctx.marketId, staffId, d.scene!, d);
   const subjectId = await checkSubject(db, ctx.marketId, d.area, d.subjectId);
   await checkImage(db, d.imageId);
   await checkRoom(db, d.area, subjectId);
@@ -144,6 +148,29 @@ export async function createPhotograph(db: Queryable, ctx: RequestContext, body:
     [ctx.marketId, d.area, subjectId, d.imageId, d.altText ?? '', d.caption ?? '', d.credit ?? '', Math.min(position, 10000), d.isActive ?? true, staffId]))[0]!.id;
   await audit(db, staffId, 'photograph.added', 'photograph', id, { area: d.area, subjectId });
   return { id };
+}
+
+/** A city has one replacement per scene: adding another replaces the photograph and its wording in place. */
+async function replaceHousePhoto(db: Queryable, marketId: string, staffId: string, scene: string, d: { imageId: string; altText?: string; caption?: string; credit?: string; isActive?: boolean }): Promise<{ id: string }> {
+  await checkImage(db, d.imageId);
+  const current = (await db.query<{ id: string; media_id: string }>(`SELECT id, media_id FROM photographs WHERE market_id = $1 AND area = 'house' AND scene = $2`, [marketId, scene]))[0];
+  if (current) {
+    await db.query(`UPDATE photographs SET media_id = $2, alt_text = $3, caption = $4, credit = $5, is_active = $6, updated_at = now() WHERE id = $1`,
+      [current.id, d.imageId, d.altText ?? '', d.caption ?? '', d.credit ?? '', d.isActive ?? true]);
+    await audit(db, staffId, 'photograph.updated', 'photograph', current.id, { area: 'house', scene, imageId: d.imageId });
+    if (current.media_id !== d.imageId) await dropUnused(db, current.media_id);
+    return { id: current.id };
+  }
+  const id = (await db.query<{ id: string }>(`INSERT INTO photographs (market_id, area, scene, media_id, alt_text, caption, credit, is_active, created_by)
+     VALUES ($1, 'house', $2, $3, $4, $5, $6, $7, $8) RETURNING id`, [marketId, scene, d.imageId, d.altText ?? '', d.caption ?? '', d.credit ?? '', d.isActive ?? true, staffId]))[0]!.id;
+  await audit(db, staffId, 'photograph.added', 'photograph', id, { area: 'house', scene });
+  return { id };
+}
+
+/** The city's replacements for the house photography, by scene, for the apps. Hidden ones are left out. */
+export async function housePhotos(db: Queryable, marketId: string): Promise<HousePhotos> {
+  const rows = await db.query(`SELECT id, scene, media_id, alt_text, caption, credit FROM photographs WHERE market_id = $1 AND area = 'house' AND is_active`, [marketId]);
+  return Object.fromEntries(rows.map((row) => [row.scene as string, toSitePhoto(row)]));
 }
 
 async function findPhotograph(db: Queryable, ctx: RequestContext, id: string) {
@@ -163,6 +190,7 @@ export async function updatePhotograph(db: Queryable, ctx: RequestContext, id: s
   const current = await findPhotograph(db, ctx, id);
   const staffId = requireStaffAny(ctx, AREA_PERMISSION[current.area]);
   const moving = d.area !== undefined || d.subjectId !== undefined;
+  if (moving && (current.area === 'house' || d.area === 'house') && (d.area ?? current.area) !== current.area) throw new HttpError(422, 'House photographs stay with the scene they replace. Add a new one there instead.', { area: 'Cannot move' });
   let area = current.area, subjectId = current.subject_id;
   if (moving) {
     area = d.area ?? current.area;

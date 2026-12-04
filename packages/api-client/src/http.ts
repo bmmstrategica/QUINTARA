@@ -82,6 +82,7 @@ export function createHttpApi(options: HttpApiOptions): QuintaraApi {
     getSession: () => request('GET', '/v1/session'),
     listMarkets: () => request('GET', '/v1/markets'),
     listSectionCopy: () => request('GET', '/v1/content/sections'),
+    getHousePhotos: () => request('GET', '/v1/house-photos'),
     setMarket: (slug) => { market = slug; },
     signIn: (input) => request('POST', '/v1/session', input),
     getAuthConfig: () => request('GET', '/v1/auth/config'),

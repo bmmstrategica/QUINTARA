@@ -265,6 +265,8 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.get('/v1/markets', () => markets.listOpenMarkets(db));
   // Section descriptions: read by everyone, written by staff.
   app.get('/v1/content/sections', () => content.listSections(db));
+  // The city's own photographs in place of the house photography's, by scene (from the console's Photography section).
+  app.get('/v1/house-photos', (request) => photography.housePhotos(db, request.ctx.marketId));
   app.get('/admin/v1/content/sections', (request) => content.listSectionsForStaff(db, request.ctx));
   app.put<{ Params: { key: string } }>('/admin/v1/content/sections/:key', (request) => content.updateSection(db, request.ctx, request.params.key, request.body));
   app.delete<{ Params: { key: string } }>('/admin/v1/content/sections/:key', (request) => content.resetSection(db, request.ctx, request.params.key));

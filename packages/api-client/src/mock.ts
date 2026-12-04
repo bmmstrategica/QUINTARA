@@ -562,6 +562,7 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
   const api: QuintaraApi = {
     getSession: () => call(() => state.session),
     listMarkets: () => call(() => MARKETS.filter((m) => m.isOpen)),
+    getHousePhotos: () => call(() => ({})),
     listSectionCopy: () => call(() => SECTION_KEYS.map((key) => ({ key, ...SECTION_DEFAULTS[key], updatedAt: null }))),
     setMarket: (slug) => { marketSlug = slug; },
 

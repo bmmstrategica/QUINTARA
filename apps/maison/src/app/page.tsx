@@ -1,10 +1,10 @@
 'use client';
 
 import { pieceSceneMatch, scenePath, sceneSrcSet } from '@quintara/design-tokens';
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { ApiError, payThrough, useAction, useApi, usePermission, useResource, useSecondStep, useSession } from '@quintara/app-core';
 import { deliveryFee, formatMoney, ORDER_STAGE_LABEL, ORDER_STAGES, orderInputSchema, orderStageIndex, photoSrcSet, photoUrl, sectionText } from '@quintara/domain';
-import type { Order, Product, TwoFactorSetup } from '@quintara/domain';
+import type { HousePhotos, Order, Product, TwoFactorSetup } from '@quintara/domain';
 import { Emblem, Wordmark } from '@/components/logo';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
@@ -18,11 +18,15 @@ type Sheet = { kind: 'piece'; id: string } | { kind: 'bag' } | { kind: 'signin' 
 const readBag = (): Line[] => { try { return JSON.parse(window.localStorage.getItem(BAG_KEY) ?? '[]') as Line[]; } catch { return []; } };
 const keepBag = (lines: Line[]) => { try { window.localStorage.setItem(BAG_KEY, JSON.stringify(lines)); } catch { /* private browsing: the bag lasts this visit */ } };
 
+/** Photographs staff put in place of the house photography (the console's Photography section), by scene. */
+const HouseContext = createContext<HousePhotos>({});
+
 /**
  * The photograph of a piece, or the Quintara emblem on stone while there is none. The browser is offered every
  * stored width and picks the sharpest for the space and the screen (`sizes`), so retina screens get full detail.
  */
 function Picture({ product, eager = false, sizes }: { product: Product | null; eager?: boolean; sizes: string }) {
+  const house = useContext(HouseContext);
   if (product?.imagePath) {
     return /^(data:|https?:|blob:)/.test(product.imagePath)
       ? <img className="picture" src={product.imagePath} alt={product.title} loading={eager ? 'eager' : 'lazy'} decoding="async" />
@@ -30,6 +34,8 @@ function Picture({ product, eager = false, sizes }: { product: Product | null; e
   }
   // Until a photograph is added in the admin console: the house photograph of a piece of the same kind, if there is one.
   const scene = product ? pieceSceneMatch(product.title, product.category, product.id) : 'weekender';
+  const own = scene ? house[scene] : undefined;
+  if (own) return <img className="picture" src={photoUrl(API_URL, own.src, 1440)} srcSet={photoSrcSet(API_URL, own.src)} sizes={sizes} alt={product?.title ?? (own.alt || 'Maison Quintara')} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
   if (scene) return <img className="picture" src={scenePath(scene, 1600)} srcSet={sceneSrcSet(scene)} sizes={sizes} alt={product?.title ?? 'Maison Quintara'} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
   // Otherwise each piece gets one of the maison's tones.
   const tone = product ? [...product.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 5 : 0;
@@ -44,6 +50,7 @@ export default function MaisonPage() {
   const mine = useResource((api) => api.listOrders(), [session?.userId]);
   const hasOrders = Boolean(session) || (mine.data?.length ?? 0) > 0;
   const copy = useResource((api) => api.listSectionCopy());
+  const house = useResource((api) => api.getHousePhotos());
   const intro = sectionText(copy.data, 'boutique');
   const [category, setCategory] = useState('');
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -100,7 +107,7 @@ export default function MaisonPage() {
   };
 
   return (
-    <>
+    <HouseContext.Provider value={house.data ?? {}}>
       <header className="bar">
         <a className="mark" href="#top" aria-label="Maison Quintara, top of the page"><Emblem /><span className="brandname">Maison <Wordmark className="word" /></span></a>
         <nav aria-label="Maison">
@@ -182,7 +189,7 @@ export default function MaisonPage() {
           {sheet.kind === 'orders' ? <OrdersSheet isMember={isMember} onClose={() => setSheet(null)} /> : null}
         </div>
       ) : null}
-    </>
+    </HouseContext.Provider>
   );
 }
 

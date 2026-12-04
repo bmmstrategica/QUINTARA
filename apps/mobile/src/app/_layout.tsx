@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createHttpApi, createMockApi } from '@quintara/api-client';
 import type { QuintaraApi } from '@quintara/api-client';
 import { QuintaraProvider, setVisibilitySource } from '@quintara/app-core';
+import { HousePhotosProvider } from '@/components/scene';
 import { AppState } from 'react-native';
 
 // Live screens (messages, notifications) refresh only while the app is in the foreground.
@@ -50,6 +51,7 @@ function Shell() {
     <SafeAreaProvider>
       <QuintaraProvider api={api} onMarketChange={saveMarket}>
         <RestoreMarket />
+        <HousePhotosProvider>
         <StatusBar style={name === 'light' ? 'dark' : 'light'} />
         <SecondStepGate>
         <PushBridge>
@@ -96,6 +98,7 @@ function Shell() {
         </AppLock>
         </PushBridge>
         </SecondStepGate>
+        </HousePhotosProvider>
       </QuintaraProvider>
     </SafeAreaProvider>
   );

@@ -3,7 +3,7 @@
  * members do on the web reaches the admin console. Development sign-in (an address alone) is used throughout.
  */
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 
 const WEB = 'http://localhost:3000', ADMIN = 'http://localhost:3001';
 const MEMBER = 'thandi@example.com', MEMBER_NAME = 'Thandi Mokoena';
@@ -245,8 +245,8 @@ test('staff cancel a booking from the guest list; the member sees it cancelled, 
   await expect(member.locator('article.item-row').filter({ hasText: 'The Executive Yacht Club' }).getByText('Cancelled by Quintara. The yacht is in for repairs.')).toBeVisible();
 });
 
-test('a visitor becomes a member: guest account, application, approval with a discount, payment at the checkout', async ({ browser }) => {
-  const stamp = Date.now().toString(36), name = `Lerato Applicant ${stamp}`;
+/** A visitor opens a guest account and applies for the first plan offered. Returns their page. */
+async function applyAsVisitor(browser: Browser, name: string, stamp: string): Promise<Page> {
   const visitor = await browser.newPage();
   visitor.on('dialog', (dialog) => void dialog.accept());
   // A guest account first (development: no code is asked for).
@@ -285,6 +285,13 @@ test('a visitor becomes a member: guest account, application, approval with a di
   await form.getByRole('button', { name: 'Send application' }).click();
   await expect(visitor.getByRole('heading', { name: 'Your application' })).toBeVisible();
 
+  return visitor;
+}
+
+test('a visitor becomes a member: guest account, application, approval with a discount, payment at the checkout', async ({ browser }) => {
+  const stamp = Date.now().toString(36), name = `Lerato Applicant ${stamp}`;
+  const visitor = await applyAsVisitor(browser, name, stamp);
+
   // The committee approves, with a 50% discount granted by finance.
   const admin = await browser.newPage();
   admin.on('dialog', (dialog) => void dialog.accept());
@@ -311,6 +318,32 @@ test('a visitor becomes a member: guest account, application, approval with a di
   await expect(visitor.getByText('Your membership is active. Welcome to Quintara.')).toBeVisible();
   await admin.reload();
   await expect(admin.locator('article.panel').filter({ hasText: name }).locator('.chip')).toHaveText('Active');
+});
+
+test('the committee admits an applicant as a Quintara Charter Member: no fee, a free period they choose, active at once', async ({ browser }) => {
+  const stamp = Date.now().toString(36), name = `Naledi Charter ${stamp}`;
+  const visitor = await applyAsVisitor(browser, name, stamp);
+  // Applicants are never offered the Charter tier.
+  await visitor.goto(`${WEB}/apply`);
+  await expect(visitor.getByText(/Charter/)).toHaveCount(0);
+
+  const admin = await browser.newPage();
+  admin.on('dialog', (dialog) => void dialog.accept());
+  await adminSignIn(admin, 'admin@example.com');
+  await admin.goto(`${ADMIN}/applications`);
+  const card = admin.locator('article.panel').filter({ hasText: name });
+  await card.getByLabel('Tier to offer').selectOption({ label: 'Quintara Charter Members: no fee, admitted at once' });
+  await expect(card.getByLabel('Discount', { exact: true })).toHaveCount(0);
+  await card.getByLabel('Months of free membership').selectOption('6');
+  await card.getByRole('button', { name: 'Admit as Charter Member' }).click();
+  await expect(card.locator('.chip')).toHaveText('Active');
+
+  // A member at once, with nothing to pay, and told until when the fee is waived.
+  await visitor.goto(`${WEB}/notifications`);
+  await expect(visitor.getByText(/admitted as a Quintara Charter Member, with your membership fee waived until/).first()).toBeVisible();
+  await visitor.goto(`${WEB}/profile`);
+  await expect(visitor.getByText('Quintara Charter Members', { exact: true }).first()).toBeVisible();
+  await expect(visitor.getByText(/Your membership fee is waived until/)).toBeVisible();
 });
 
 test('QÉRA plans a weekend as a document, and books a seat once the member says yes', async ({ page }) => {
@@ -466,4 +499,34 @@ test('a photograph added in the Photography section becomes the cover of the exp
   await expect(visitor.getByRole('heading', { name: experience.title, level: 1 })).toBeVisible();
   await expect(visitor.locator(`.dhero > img[alt="${description}"]`)).toHaveCount(0);
   await expect(visitor.locator('.dhero > img')).toHaveAttribute('src', /^\/photos\//);
+});
+
+test('a house photograph replaced in the Photography section shows in its place on the web, until the original is restored', async ({ browser }) => {
+  const { createRequire } = await import('node:module');
+  const sharp = createRequire(`${process.cwd()}/apps/api/package.json`)('sharp') as typeof import('sharp');
+  const buffer = await sharp({ create: { width: 2400, height: 1600, channels: 3, background: { r: 40, g: 90, b: 70 } } }).jpeg({ quality: 90 }).toBuffer();
+  const description = `Our spa terrace ${Date.now().toString(36)}`;
+
+  const admin = await browser.newPage();
+  admin.on('dialog', (dialog) => void dialog.accept());
+  await adminSignIn(admin, 'content@example.com');
+  await admin.goto(`${ADMIN}/photography`);
+  const card = admin.getByRole('article', { name: 'House photograph: Spa', exact: true });
+  await expect(card.getByText('Original')).toBeVisible();
+  await card.getByRole('button', { name: 'Replace' }).click();
+  await card.getByLabel(/^Description/).fill(description);
+  await card.locator('input[type=file]').setInputFiles({ name: 'spa.jpg', mimeType: 'image/jpeg', buffer });
+  await card.getByRole('button', { name: 'Use this photograph' }).click();
+  await expect(card.getByText('Your photograph')).toBeVisible();
+
+  const visitor = await browser.newPage();
+  await visitor.goto(`${WEB}/lifestyle`);
+  const hero = visitor.locator('.div-hero .ph img');
+  await expect(hero).toHaveAttribute('alt', description);
+  await expect.poll(() => hero.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+
+  await card.getByRole('button', { name: 'Restore the original' }).click();
+  await expect(card.getByText('Original')).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.locator('.div-hero .ph img')).toHaveAttribute('src', /^\/photos\/spa/);
 });

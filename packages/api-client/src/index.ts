@@ -26,7 +26,7 @@ import type {
   MemberProfile,
   ProfileUpdate,
   Role,
-  Session, Market, SectionCopy, CalendarConnectInput, CalendarState, DailyBrief, GuestAccount, GuestAccountInput, QeraUsage, QeraMemory, QeraMemoryInput, QeraMemoryItem, QeraReminder, ReminderInput, WeeklyBrief, PlanBookingPreview, PlanBookingResult, BlockedMember, PartnerBooking, PartnerBookingView, QeraDocument, QeraDocumentSummary, HomeSlide, LifestyleService, ServiceRequest, ServiceRequestInput, BusinessListing, BusinessUpdate, RmEnquiry, RmEnquiryInput, Introduction, ListingInput, DeliveryOption, MemberReportInput, Order, OrderInput, Partner, Product, PrivacySettings, Redemption, TvSeries, MatchSuggestion, SearchResult, QeraThread, TwoFactorStatus, TwoFactorSetup, SecondStep, PushRegistration, PushSettings, PushSettingsInput, MembershipStatus } from '@quintara/domain';
+  Session, Market, SectionCopy, HousePhotos, CalendarConnectInput, CalendarState, DailyBrief, GuestAccount, GuestAccountInput, QeraUsage, QeraMemory, QeraMemoryInput, QeraMemoryItem, QeraReminder, ReminderInput, WeeklyBrief, PlanBookingPreview, PlanBookingResult, BlockedMember, PartnerBooking, PartnerBookingView, QeraDocument, QeraDocumentSummary, HomeSlide, LifestyleService, ServiceRequest, ServiceRequestInput, BusinessListing, BusinessUpdate, RmEnquiry, RmEnquiryInput, Introduction, ListingInput, DeliveryOption, MemberReportInput, Order, OrderInput, Partner, Product, PrivacySettings, Redemption, TvSeries, MatchSuggestion, SearchResult, QeraThread, TwoFactorStatus, TwoFactorSetup, SecondStep, PushRegistration, PushSettings, PushSettingsInput, MembershipStatus } from '@quintara/domain';
 
 export type ApiErrorCode =
   | 'unauthenticated'
@@ -92,6 +92,8 @@ export interface QuintaraApi {
   listMarkets(): Promise<Market[]>;
   /** The section descriptions staff have written, with the defaults for the rest. Open to everyone. */
   listSectionCopy(): Promise<SectionCopy[]>;
+  /** The city's own photographs in place of the house photography's, by scene name. */
+  getHousePhotos(): Promise<HousePhotos>;
   /** Chooses the city being viewed, by its slug; null for the person's home city. Lists then show that city. */
   setMarket(slug: string | null): void;
 
