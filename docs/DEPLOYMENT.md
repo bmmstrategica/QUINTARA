@@ -100,6 +100,11 @@ itself once the records resolve, usually within an hour.
   - The API's `WEB_ORIGINS` includes the shop.
   - DNS at GoDaddy: a CNAME record named `shop`, pointing at the target Vercel shows for the domain.
     Vercel issues the certificate once it resolves.
+  - Live and checked on 4 December 2026:
+    - HTTPS works, and the page's connection rule allows only the API;
+    - every API call answers, from the shop's address;
+    - the page fits at desktop and phone widths;
+    - the links go to quintaraapp.com.
   - The shop lists pieces added under Maison Quintara in the admin console. None were in production at launch.
 
 **Email, for when the API goes live:** sign-in codes and notifications will be sent from `connect@quintaraapp.com`
