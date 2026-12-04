@@ -4,7 +4,7 @@ import { themeBootScript, themeStylesheet } from '@quintara/design-tokens';
 import { Header } from '@/components/header';
 import { Providers } from './providers';
 import './globals.css';
-import { FooterLine } from '@/components/footer-line';
+import { Footer } from '@/components/footer-line';
 import { SecondStepGate } from '@/components/two-factor';
 import { LapsedGate } from '@/components/membership';
 
@@ -30,9 +30,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <style dangerouslySetInnerHTML={{ __html: themeCss }} />
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Jost:wght@400;500;600;700&display=swap"
         />
       </head>
       <body>
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Providers>
           <Header />
           <main id="main"><SecondStepGate><LapsedGate>{children}</LapsedGate></SecondStepGate></main>
-          <footer><img src="/quintara-wordmark.png" alt="Quintara" height={16} /><FooterLine /></footer>
+          <Footer />
         </Providers>
       </body>
     </html>

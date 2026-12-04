@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { usePermission, useResource, useSession } from '@quintara/app-core';
+import { DIVISION_SCENE, scenePath } from '@quintara/design-tokens';
+import type { Scene } from '@quintara/design-tokens';
 
 /**
  * The web app's main menu: five headings at the top right, after the location icon.
  * Each heading opens a panel with its sub-headings (pages) and, below them, shortcuts to the filters on those
- * pages (experiences by type, members by type, and so on). The current heading's pages also show in a row under
- * the bar; each page shows its own filters as a row of chips.
+ * pages (experiences by type, members by type, and so on), beside a photograph of that part of the house. On phones
+ * the same headings open from the menu sheet. Each page shows its own filters as a row of chips.
  *
  * Access mirrors the pages: 'all' is open to visitors, 'account' needs a member or guest account,
  * 'member' needs membership. A filter someone cannot use shows a lock and leads to sign-up,
@@ -19,7 +21,7 @@ type Access = 'all' | 'account' | 'member';
 type Item = { label: string; path: string; query?: Record<string, string>; hash?: string; access?: Access };
 /** A set of filters on one page, shown in the heading's panel as shortcuts. The page shows the same filters itself. */
 type FilterSet = { title: string; items: Item[] };
-type Group = { title: string; summary: string; items: Item[]; filters: FilterSet[]; owns: string[] };
+export type Group = { title: string; summary: string; items: Item[]; filters: FilterSet[]; owns: string[] };
 
 const ROLE_FILTERS: [string, string][] = [['founder', 'Founders'], ['investor', 'Investors'], ['creative', 'Creatives'], ['executive', 'Executives']];
 
@@ -99,58 +101,88 @@ const Lock = () => <svg className="lock" aria-hidden="true" viewBox="0 0 24 24" 
 /** The panels open on hover or keyboard focus; after a choice, focus leaves so the panel closes on the new page. */
 const close = (event: React.MouseEvent<HTMLAnchorElement>) => event.currentTarget.blur();
 
-function Filter({ item, pathname, params }: { item: Item; pathname: string; params: URLSearchParams | null }) {
+/** Where a locked item leads instead: joining as a guest, or applying for membership. */
+function lockedHref(item: Item, signedIn: boolean) {
+  return item.access === 'account' && !signedIn ? '/join' : '/apply';
+}
+
+function Filter({ item, pathname, params, onPick = close }: { item: Item; pathname: string; params: URLSearchParams | null; onPick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) {
   const allowed = useAccess();
   const { session, guest } = useSession();
   if (!allowed(item.access)) {
     // Locked: lead to joining, never to the page.
-    const to = item.access === 'account' && !session && !guest ? '/join' : '/apply';
-    return <Link className="filter locked" href={to} onClick={close} title={item.access === 'account' ? 'For members and guests' : 'For members'}>{item.label}<Lock /><span className="vh"> (for {item.access === 'account' ? 'members and guests' : 'members'})</span></Link>;
+    return <Link className="filter locked" href={lockedHref(item, Boolean(session || guest))} onClick={onPick} title={item.access === 'account' ? 'For members and guests' : 'For members'}>{item.label}<Lock /><span className="vh"> (for {item.access === 'account' ? 'members and guests' : 'members'})</span></Link>;
   }
   const on = isOn(item, pathname, params);
-  return <Link className={`filter${on ? ' on' : ''}`} href={hrefOf(item)} aria-current={on ? 'page' : undefined} onClick={close}>{item.label}</Link>;
+  return <Link className={`filter${on ? ' on' : ''}`} href={hrefOf(item)} aria-current={on ? 'page' : undefined} onClick={onPick}>{item.label}</Link>;
 }
 
-function MenuView({ params }: { params: URLSearchParams | null }) {
+/** A heading's pages as a list; a locked page shows a lock and leads to joining. */
+export function PageLinks({ group, pathname, params, onPick = close }: { group: Group; pathname: string; params: URLSearchParams | null; onPick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) {
+  const allowed = useAccess();
+  const { session, guest } = useSession();
+  return (
+    <ul className="menu-links">
+      {group.items.map((i) => {
+        if (!allowed(i.access)) return <li key={hrefOf(i)}><Link className="locked" href={lockedHref(i, Boolean(session || guest))} onClick={onPick}>{i.label}<Lock /><span className="vh"> (for {i.access === 'account' ? 'members and guests' : 'members'})</span></Link></li>;
+        const on = isOn(i, pathname, params);
+        return <li key={hrefOf(i)}><Link href={hrefOf(i)} aria-current={on ? 'page' : undefined} onClick={onPick}>{i.label}</Link></li>;
+      })}
+    </ul>
+  );
+}
+
+/** A heading's filter shortcuts (experiences by type, members by type, and so on). */
+export function FilterSets({ group, pathname, params, onPick = close }: { group: Group; pathname: string; params: URLSearchParams | null; onPick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) {
+  return (
+    <>
+      {group.filters.filter((set) => set.items.length).map((set) => (
+        <div className="menu-filters" key={set.title}>
+          <span className="menu-filters-title">{set.title}</span>
+          <div className="filters">{set.items.map((i) => <Filter key={hrefOf(i)} item={i} pathname={pathname} params={params} onPick={onPick} />)}</div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The five headings with what is published, for the bar and for the phone's menu sheet. */
+export function useMenuGroups() {
   const pathname = usePathname();
   // The types come from what is published, so new ones appear in the menu as the team adds them.
   const products = useResource((api) => api.listProducts());
   const experiences = useResource((api) => api.listExperiences());
   const types = <T,>(list: T[] | undefined, of: (x: T) => string) => [...new Set((list ?? []).map(of))].sort();
   const all = groups(types(experiences.data, (e) => e.category), types(products.data, (p) => p.category));
-  const current = currentGroup(all, pathname);
+  return { all, current: currentGroup(all, pathname), pathname };
+}
+
+export const GROUP_SCENE: Record<string, Scene> = { Discover: DIVISION_SCENE.discover, 'The Club': DIVISION_SCENE.club, Lifestyle: DIVISION_SCENE.lifestyle, Media: DIVISION_SCENE.media, Fashion: DIVISION_SCENE.fashion };
+
+function MenuView({ params }: { params: URLSearchParams | null }) {
+  const { all, current, pathname } = useMenuGroups();
   const allowed = useAccess();
   return (
-    <>
-      <nav className="menu" aria-label="Main">
-        {all.map((g, index) => {
-          const first = g.items.find((i) => allowed(i.access)) ?? g.items[0]!;
-          return (
-            <div className={`menu-group${current === g ? ' current' : ''}`} key={g.title}>
-              <Link className="menu-heading" onClick={close} href={allowed(first.access) ? hrefOf(first) : '/apply'} aria-current={current === g ? 'true' : undefined} aria-haspopup="true">
-                {g.title}<svg aria-hidden="true" viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
-              </Link>
-              <div className={`menu-panel${index >= 3 ? ' end' : ''}`} aria-label={`${g.title} filters`}>
+    <nav className="menu" aria-label="Main">
+      {all.map((g) => {
+        const first = g.items.find((i) => allowed(i.access)) ?? g.items[0]!;
+        return (
+          <div className={`menu-group${current === g ? ' current' : ''}`} key={g.title}>
+            <Link className="menu-heading" onClick={close} href={allowed(first.access) ? hrefOf(first) : '/apply'} aria-current={current === g ? 'true' : undefined} aria-haspopup="true">
+              {g.title}<svg aria-hidden="true" viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
+            </Link>
+            <div className="menu-panel" aria-label={`${g.title} filters`}>
+              <div>
                 <div className="menu-panel-head"><strong>{g.title}</strong><span>{g.summary}</span></div>
-                <div className="filters">{g.items.map((i) => <Filter key={hrefOf(i)} item={i} pathname={pathname} params={params} />)}</div>
-                {g.filters.filter((set) => set.items.length).map((set) => (
-                  <div className="menu-filters" key={set.title}>
-                    <span className="menu-filters-title">{set.title}</span>
-                    <div className="filters">{set.items.map((i) => <Filter key={hrefOf(i)} item={i} pathname={pathname} params={params} />)}</div>
-                  </div>
-                ))}
+                <PageLinks group={g} pathname={pathname} params={params} />
+                <FilterSets group={g} pathname={pathname} params={params} />
               </div>
+              <div className="menu-photo"><img src={scenePath(GROUP_SCENE[g.title]!, 800)} alt="" loading="lazy" decoding="async" /></div>
             </div>
-          );
-        })}
-      </nav>
-      {current ? (
-        <div className="subbar" aria-label={`${current.title} filters`}>
-          <span className="subbar-label">{current.title}</span>
-          {current.items.map((i) => <Filter key={hrefOf(i)} item={i} pathname={pathname} params={params} />)}
-        </div>
-      ) : null}
-    </>
+          </div>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -162,3 +194,31 @@ function MenuWithQuery() {
 export function Menu() {
   return <Suspense fallback={<MenuView params={null} />}><MenuWithQuery /></Suspense>;
 }
+
+function SheetView({ params, onClose, children }: { params: URLSearchParams | null; onClose: () => void; children?: React.ReactNode }) {
+  const { all, pathname } = useMenuGroups();
+  return (
+    <>
+      {all.map((g) => (
+        <section key={g.title} aria-label={g.title}>
+          <h2>{g.title}</h2>
+          <p>{g.summary}</p>
+          <PageLinks group={g} pathname={pathname} params={params} onPick={onClose} />
+          <FilterSets group={g} pathname={pathname} params={params} onPick={onClose} />
+        </section>
+      ))}
+      {children}
+    </>
+  );
+}
+function SheetWithQuery(props: { onClose: () => void; children?: React.ReactNode }) {
+  return <SheetView params={useSearchParams()} {...props} />;
+}
+
+/** Phones: the five headings, their pages and filters, in a sheet over the page. */
+export function MenuSheet({ onClose, children }: { onClose: () => void; children?: React.ReactNode }) {
+  return <Suspense fallback={<SheetView params={null} onClose={onClose}>{children}</SheetView>}><SheetWithQuery onClose={onClose}>{children}</SheetWithQuery></Suspense>;
+}
+
+/** Whether someone may open an item, for the phone's tab bar. */
+export { useAccess };

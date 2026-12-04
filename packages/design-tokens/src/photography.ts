@@ -1,0 +1,93 @@
+/**
+ * The house photography: scenes from the approved redesign (licensed under the Unsplash License, see
+ * docs/PHOTO-CREDITS.md). They set the mood of pages and stand in for an item's own photographs until staff add
+ * some in the console's Photography section; an item's own photographs always come first.
+ *
+ * Each web app serves them from /photos/<name>.webp (1600 wide) and /photos/<name>-800.webp; the mobile app
+ * bundles /assets/photos/<name>.jpg. Replace one with Quintara's own photograph by saving a file of the same name.
+ */
+export const SCENES = [
+  'cape-town', 'cape-town2', 'johannesburg', 'johannesburg2', 'durban', 'durban2', 'winelands',
+  'dinner', 'dinner2', 'dinner3', 'dinner4', 'penthouse', 'golf', 'yacht', 'yacht2', 'aura', 'aura2',
+  'villa', 'villa2', 'villa3', 'safari', 'spa', 'spa2', 'lounge', 'gallery', 'chauffeur', 'tennis', 'breakfast',
+  'weekender', 'scarf', 'candle', 'candle-smoke', 'print', 'throw', 'cardcase', 'fragrance', 'sunglasses',
+] as const;
+export type Scene = (typeof SCENES)[number];
+
+/** Words in an item's title or type, and the scenes that suit them. Checked in order; the first match wins. */
+const THEMES: [RegExp, Scene[]][] = [
+  [/yacht|sail|boat|charter|cruise|ocean|harbour|marina/i, ['yacht', 'yacht2']],
+  [/golf/i, ['golf']],
+  [/tennis|padel|sport|fitness|run/i, ['tennis']],
+  [/spa|wellness|massage|thermal|yoga|health|beauty/i, ['spa', 'spa2']],
+  [/safari|bush|wild|game|journey|travel|expedition/i, ['safari']],
+  [/wine|vineyard|winelands|estate|retreat|harvest|convivio/i, ['winelands', 'villa3']],
+  [/breakfast|brunch|coffee|morning/i, ['breakfast']],
+  [/din|supper|table|feast|lunch|chef|gastronom|food|restaurant|culinary|d[ií]pno/i, ['dinner', 'dinner2', 'dinner3', 'dinner4']],
+  [/villa|party|parties|stay|hotel|house|suite|resort|residence/i, ['villa', 'villa2', 'villa3']],
+  [/penthouse|conversation|talk|salon|session|summit|forum|panel|business|invest/i, ['penthouse', 'lounge']],
+  [/aura|gatsby|signature|gala|music|jazz|soir|night|evening|celebrat/i, ['aura', 'aura2']],
+  [/gallery|art|culture|museum|photograph|exhibit|film|cinema/i, ['gallery']],
+  [/chauffeur|car|drive|transfer|mobility|transport|jet|aviation/i, ['chauffeur']],
+  [/club|network|lounge|member|social|mixer/i, ['lounge', 'penthouse']],
+];
+
+/** Pieces in Maison Quintara, by what they are. */
+const PIECES: [RegExp, Scene[]][] = [
+  [/bag|weekender|leather|holdall|tote|luggage/i, ['weekender']],
+  [/scarf|silk|shawl/i, ['scarf']],
+  [/candle|scent|home fragrance|diffuser/i, ['candle', 'candle-smoke']],
+  [/print|art|poster|photograph|book/i, ['print']],
+  [/throw|blanket|mohair|cashmere|wool|textile|home/i, ['throw']],
+  [/card|wallet|case|accessor/i, ['cardcase']],
+  [/fragrance|parfum|perfume|cologne/i, ['fragrance']],
+  [/sunglass|eyewear|glasses|optic/i, ['sunglasses']],
+];
+
+const CITY: Record<string, Scene[]> = {
+  'cape-town': ['cape-town', 'cape-town2', 'winelands'],
+  johannesburg: ['johannesburg', 'johannesburg2'],
+  durban: ['durban', 'durban2'],
+};
+
+/** A stable choice from a list: the same item always gets the same photograph. */
+function pick<T>(list: readonly T[], seed: string): T {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
+  return list[Math.abs(h) % list.length]!;
+}
+
+/** A scene for an experience, partner or service, from its type and title. */
+export function sceneFor(text: string, seed = text): Scene {
+  for (const [pattern, scenes] of THEMES) if (pattern.test(text)) return pick(scenes, seed);
+  return pick(['lounge', 'dinner2', 'villa', 'aura', 'penthouse', 'winelands'] as const, seed);
+}
+
+/** A scene for a piece in Maison Quintara, from its type and name. */
+export function pieceSceneFor(text: string, seed = text): Scene {
+  for (const [pattern, scenes] of PIECES) if (pattern.test(text)) return pick(scenes, seed);
+  return pick(['weekender', 'scarf', 'candle', 'throw', 'cardcase', 'fragrance'] as const, seed);
+}
+
+/** The photographs of a city, for the home page's welcome; the first city's for a city not listed. */
+export function cityScenes(slug: string | undefined): Scene[] {
+  if (slug && CITY[slug]) return CITY[slug]!;
+  const known = slug ? Object.keys(CITY).find((k) => slug.includes(k.split('-')[0]!)) : undefined;
+  return known ? CITY[known]! : CITY['cape-town']!;
+}
+
+/** The scene that sets the mood of each part of the house (menu panels and page headers). */
+export const DIVISION_SCENE = {
+  discover: 'cape-town',
+  club: 'lounge',
+  lifestyle: 'spa',
+  media: 'aura',
+  fashion: 'weekender',
+  membership: 'lounge',
+  qera: 'penthouse',
+  concierge: 'chauffeur',
+} as const satisfies Record<string, Scene>;
+
+/** Paths in a web app's public folder. */
+export const scenePath = (scene: Scene, width: 800 | 1600 = 1600) => `/photos/${scene}${width === 800 ? '-800' : ''}.webp`;
+export const sceneSrcSet = (scene: Scene) => `/photos/${scene}-800.webp 800w, /photos/${scene}.webp 1600w`;

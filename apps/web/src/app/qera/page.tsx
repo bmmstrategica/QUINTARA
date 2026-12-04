@@ -18,7 +18,7 @@ export default function QeraPage() {
   if (guest) {
     return (
       <>
-        <div className="head"><div><h2>QÉRA</h2><p className="lede">The Quintara Intelligence. As a guest you can ask QÉRA about Quintara, its experiences, services, Maison Quintara and TV, for up to five hours a day. Booking, plans and introductions are for members.</p></div></div>
+        <QeraHero kick="The Quintara Intelligence" lede="As a guest you can ask QÉRA about Quintara, its experiences, services, Maison Quintara and TV, for up to five hours a day. Booking, plans and introductions are for members." />
         <ResourceView resource={loaded}>{(thread) => (thread ? <Chat initial={thread} guest /> : null)}</ResourceView>
         <div style={{ maxWidth: '44rem', marginTop: '2rem' }}><WhatsAppPanel /></div>
       </>
@@ -33,7 +33,7 @@ function ChiefOfStaff({ loaded }: { loaded: ReturnType<typeof useResource<QeraTh
   const [turn, setTurn] = useState(0);
   return (
     <>
-      <div className="head"><div><p className="eyebrow">Your Chief of Staff</p><h2>QÉRA</h2><p className="lede">{qera.description}</p></div></div>
+      <QeraHero kick="Your Chief of Staff" lede={qera.description} />
       <div className="chief-grid">
         <div><ResourceView resource={loaded}>{(thread) => (thread ? <Chat initial={thread} onTurn={() => setTurn((n) => n + 1)} /> : null)}</ResourceView></div>
         <aside className="stack" aria-label="Your Chief of Staff">
@@ -158,18 +158,25 @@ function MemoryPanel({ version }: { version: number }) {
 }
 
 /** For visitors: QÉRA is open to anyone with a free guest account. */
+/** The QÉRA opening: the orb on deep green, the name, and a line on what it does. */
+function QeraHero({ kick, lede, children }: { kick: string; lede: string; children?: React.ReactNode }) {
+  return (
+    <section className={`qera-hero bleed top-hero${children ? '' : ' compact'}`} aria-labelledby="qera-title">
+      <span className="orb mark" aria-hidden="true" />
+      <p className="kick">{kick}</p>
+      <h1 id="qera-title">QÉRA</h1>
+      <p className="lede">{lede}</p>
+      {children}
+    </section>
+  );
+}
+
 function GuestInvitation() {
   return (
-    <div className="split">
-      <div>
-        <h2>QÉRA</h2>
-        <p className="lede" style={{ marginTop: '1rem' }}>The Quintara Intelligence. Create a free guest account to ask QÉRA about Quintara, its signature experiences, lifestyle services, Maison Quintara and Quintara TV, for up to five hours a day.</p>
-      </div>
-      <div className="stack">
-        <div className="row"><Link className="btn" href="/join">Create a guest account</Link><Link className="btn quiet" href="/sign-in">Sign in</Link></div>
-        <p className="muted">Members talk to QÉRA without a daily limit, and QÉRA books and plans for them. <Link href="/apply">Apply for membership</Link></p>
-      </div>
-    </div>
+    <QeraHero kick="The Quintara Intelligence" lede="Create a free guest account to ask QÉRA about Quintara, its signature experiences, lifestyle services, Maison Quintara and Quintara TV, for up to five hours a day.">
+      <div className="row" style={{ justifyContent: 'center', marginTop: 26 }}><Link className="btn" href="/join">Create a guest account</Link><Link className="btn quiet" href="/sign-in">Sign in</Link></div>
+      <p style={{ margin: '18px auto 0', maxWidth: '58ch', fontSize: '.92rem' }}>Members talk to QÉRA without a daily limit, and QÉRA books and plans for them. <Link href="/apply">Apply for membership</Link></p>
+    </QeraHero>
   );
 }
 

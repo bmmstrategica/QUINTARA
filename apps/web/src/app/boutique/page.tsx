@@ -9,6 +9,7 @@ import { deliveryFee, formatMoney, ORDER_STAGE_LABEL, ORDER_STAGES, ORDER_STATUS
 import type { Order, OrderInput, Product } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
 import { Photo } from '@/components/media';
+import { Scene } from '@/components/scene';
 import { useSection } from '@/components/section-copy';
 
 interface BagLine { product: Product; option: string; quantity: number }
@@ -39,9 +40,16 @@ function Boutique() {
 
   return (
     <>
-      <div className="head">
-        <div><h2>Maison Quintara</h2><p className="lede">{shop.description}</p><p style={{ margin: '0.6rem 0 0' }}><a href={process.env.NEXT_PUBLIC_MAISON_URL ?? 'http://localhost:3002'} target="_blank" rel="noopener noreferrer">Visit the Maison Quintara shop</a></p></div>
-      </div>
+      <section className="mhero bleed" aria-labelledby="maison-title">
+        <Scene name="weekender" sizes="(max-width: 760px) 100vw, 50vw" eager />
+        <div className="copy">
+          <p className="kick">Maison Quintara</p>
+          <h1 id="maison-title">Pieces made to be kept.</h1>
+          <p className="lede">{shop.description}</p>
+          <div className="row" style={{ marginTop: 22 }}><a className="btn" href={process.env.NEXT_PUBLIC_MAISON_URL ?? 'http://localhost:3002'} target="_blank" rel="noopener noreferrer">Visit the Maison Quintara shop</a></div>
+        </div>
+      </section>
+      <div style={{ height: '2.5rem' }} />
       <ResourceView resource={products}>
         {(list) => list.length ? (
           <div className="chips-row">
@@ -80,13 +88,13 @@ function ProductItem({ product: p, canShop, isMember, onAdd, onChanged }: { prod
   const soldOut = p.stock !== null && p.stock <= 0;
   return (
     <article className="item-row product-row">
-      {p.imagePath ? <Photo path={p.imagePath} sizes="(max-width: 640px) 100vw, 10rem" className="product-photo" /> : <div aria-hidden="true" className="product-photo" style={{ background: 'var(--q-surface)' }} />}
+      {p.imagePath ? <Photo path={p.imagePath} sizes="(max-width: 640px) 100vw, 10rem" className="product-photo" /> : <div aria-hidden="true" className={`product-photo product-mono tone-${[...p.id].reduce((n, ch) => (n + ch.charCodeAt(0)) % 6, 0)}`}>{p.title.charAt(0)}</div>}
       <div>
         <h3>{p.title}</h3>
         <p>{p.description}</p>
         <div className="facts row">
           <span className="tag">{p.category}</span>
-          {p.membersOnly ? <span className="tag accent">Members only</span> : null}
+          {p.membersOnly ? <span className="tag gold">Members only</span> : null}
           {p.maker ? <span>By {p.maker}.</span> : null}
           <span>{p.stock === null ? 'Made to order.' : soldOut ? 'Sold out.' : p.stock <= 3 ? `${p.stock} left.` : ''}</span>
         </div>

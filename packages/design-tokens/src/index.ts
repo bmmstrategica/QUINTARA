@@ -1,7 +1,8 @@
 /**
  * Quintara design tokens: the single source for colour, type and spacing.
  * Web turns these into CSS variables (toCssVariables); mobile reads them directly.
- * Palette from the brief: deep black, warm ivory, charcoal, soft stone, champagne.
+ * Palette from the brief and the approved redesign: obsidian ground, ivory type, heritage green for the house's own
+ * fields (QÉRA, Lifestyle, membership), champagne only as a hairline accent.
  */
 export interface Palette {
   bg: string;
@@ -20,6 +21,12 @@ export interface Palette {
   cardTop: string;
   side: string;
   track: string;
+  /** Edges that must be seen: form fields, outlined buttons and chips. */
+  lineStrong: string;
+  /** Frosted bars over content: the header once scrolled, the phone tab bar. */
+  glass: string;
+  /** Secondary text that only labels (dates under a date plate, counts). */
+  dim: string;
 }
 
 export type ThemeName = 'light' | 'dark';
@@ -42,14 +49,17 @@ export const palettes: Record<ThemeName, Palette> = {
     cardTop: '#FFFFFF',
     side: '#F7F6F2',
     track: '#E5E2DB',
+    lineStrong: '#D6D1C6',
+    glass: 'rgba(255,255,255,0.82)',
+    dim: '#767370',
   },
   // The brand theme: near-black ground, ivory type, champagne accent.
   dark: {
     bg: '#0A0B0C',
-    surface: '#16181A',
+    surface: '#131517',
     ink: '#F4F0E6',
     muted: '#CFC8BA',
-    line: '#3A3E43',
+    line: '#2A2C2F',
     accent: '#C9AB72',
     positive: '#93C4AB',
     critical: '#DDA0A0',
@@ -60,13 +70,19 @@ export const palettes: Record<ThemeName, Palette> = {
     cardTop: '#1F2225',
     side: '#0c0d0e',
     track: '#1F2225',
+    lineStrong: '#45474A',
+    glass: 'rgba(10,11,12,0.74)',
+    dim: '#9A9386',
   },
 };
 
 /** Spacing scale in density-independent pixels (also used as px on web). */
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 40, xxl: 64 } as const;
 
-export const radius = { sm: 2, md: 6, pill: 999 } as const;
+export const radius = { sm: 8, md: 14, lg: 22, pill: 999 } as const;
+
+/** Fixed brand colours, the same in both themes. */
+export const brand = { obsidian: '#0A0B0C', ivory: '#F4F0E6', green: '#183C32', green2: '#22503F', green3: '#2F6B57', champagne: '#C9AB72' } as const;
 
 export const fontFamily = {
   display: '"Cormorant Garamond", "Cormorant", Georgia, serif',
@@ -99,8 +115,10 @@ export const THEME_STORAGE_KEY = 'quintara.theme';
  */
 export function themeStylesheet(): string {
   // Image-led panels (covers, the membership card) keep the dark treatment in light, so they look the same in both.
-  return `:root{color-scheme:dark;${toCssVariables('dark')}}:root[data-theme="light"]{color-scheme:light;${toCssVariables('light')}}:root[data-theme="light"] :is(.cover,.card){${toCssVariables('dark')}color:var(--q-ink);}`;
+  const fixed = Object.entries(brand).map(([key, value]) => `${cssName(key)}:${value};`).join('');
+  return `:root{color-scheme:dark;${fixed}${toCssVariables('dark')}}:root[data-theme="light"]{color-scheme:light;${toCssVariables('light')}}:root[data-theme="light"] :is(.cover,.card){${toCssVariables('dark')}color:var(--q-ink);}`;
 }
 
 /** Runs before first paint so there is no flash: applies the saved choice, defaulting to dark. */
 export const themeBootScript = `try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
+export * from './photography';

@@ -8,6 +8,8 @@ import { CONCIERGE_SPECIALIST, earliestDate, leadTimeLabel, longDay, packagePric
 import type { DirectoryEntry, LifestyleService, Partner, ServiceRequest } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
 import { useSection } from '@/components/section-copy';
+import { sceneFor } from '@quintara/design-tokens';
+import { ItemImage } from '@/components/scene';
 
 /** Services guests and members can ask to book. A request goes to the concierge desk; nothing is paid here. */
 /** The Lifestyle Curator, named under Lifestyle as the relationship manager is under Business. */
@@ -21,8 +23,12 @@ export function LifestyleCurator() {
   const write = useAction((api) => api.createConciergeRequest({ category: 'personal', subject, details, neededBy: null }));
   return (
     <section id="curator" className="panel" style={{ marginBottom: '2.5rem', scrollMarginTop: '9rem' }} aria-label="Your Lifestyle Curator">
-      <h3>Your Lifestyle Curator</h3>
-      <p style={{ marginTop: '0.8rem' }}><strong style={{ fontWeight: 500 }}>{CONCIERGE_SPECIALIST.name}</strong>, {curator.summary}. {curator.description}</p>
+      <div className="curator">
+      <span className="mono" aria-hidden="true">{CONCIERGE_SPECIALIST.shortName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2)}</span>
+      <div>
+      <p className="kick" style={{ margin: 0 }}>Your Lifestyle Curator</p>
+      <h3>{CONCIERGE_SPECIALIST.name}</h3>
+      <p style={{ marginTop: '0.5rem' }}>{curator.summary ? `${curator.summary.charAt(0).toUpperCase()}${curator.summary.slice(1)}. ` : ''}{curator.description}</p>
       {sent ? <p className="notice" role="status">Thank you. {CONCIERGE_SPECIALIST.shortName} has your message. <Link href={`/concierge/${sent}`}>Follow her reply</Link>.</p> : null}
       {!session ? <p className="muted">Members can write to her directly. Guests reach her by asking to book a service below.</p> : open ? (
         <form className="stack" aria-label={`Write to ${CONCIERGE_SPECIALIST.shortName}`} onSubmit={async (event) => { event.preventDefault(); const made = await write.run(); if (made) { setSent(made.id); setOpen(false); setSubject(''); setDetails(''); } }}>
@@ -32,6 +38,8 @@ export function LifestyleCurator() {
           <div className="row"><button className="btn small" disabled={write.pending}>{write.pending ? 'Sending' : `Send to ${CONCIERGE_SPECIALIST.shortName}`}</button><button type="button" className="btn quiet small" onClick={() => setOpen(false)}>Cancel</button></div>
         </form>
       ) : <div className="row"><button className="btn small" onClick={() => { setSent(null); setOpen(true); }}>Write to {CONCIERGE_SPECIALIST.shortName}</button><Link className="btn quiet small" href="/qera">Ask QÉRA first</Link></div>}
+      </div>
+      </div>
     </section>
   );
 }
@@ -73,7 +81,8 @@ export function LifestyleDirectory({ isMember }: { isMember: boolean }) {
     <section style={{ marginBottom: '3rem' }} aria-label={intro.title}>
       <div className="head" style={{ marginBottom: 0 }}>
         <div>
-          <h3 style={{ fontStyle: 'italic' }}>{intro.title}</h3>
+          <p className="kick">The directory</p>
+          <h2>{intro.title}</h2>
           <p className="muted" style={{ margin: '0.6rem 0 0.4rem' }}>{intro.description}{isMember ? ` ${privileges.description}` : ' Members also see our partners and their privileges.'}</p>
         </div>
       </div>
@@ -98,12 +107,13 @@ export function LifestyleDirectory({ isMember }: { isMember: boolean }) {
 function PartnerItem({ partner }: { partner: Partner }) {
   const open = partner.privileges.filter((v) => v.available).length;
   return (
-    <article className="item-row plain">
+    <article className="item-row plain lcard" aria-label={partner.name}>
+      <Link className="ph" href={`/lifestyle/${partner.id}`} tabIndex={-1} aria-hidden="true"><ItemImage photos={partner.photos} scene={sceneFor(`${partner.category} ${partner.name}`, partner.id)} sizes="(max-width: 760px) 90vw, 220px" /></Link>
       <div>
         <h3><Link href={`/lifestyle/${partner.id}`}>{partner.name}</Link></h3>
         <p>{partner.summary}</p>
         {partner.offer && partner.offer !== partner.summary ? <p className="muted">{partner.offer}</p> : null}
-        <div className="facts row"><span className="tag">Partner</span>{partner.address || partner.area ? <span>{partner.address || partner.area}.</span> : null}</div>
+        <div className="facts row"><span className="tag gold">Partner</span>{partner.address || partner.area ? <span>{partner.address || partner.area}.</span> : null}</div>
         <ContactFacts entry={partner} />
       </div>
       <div className="actions">
@@ -127,7 +137,8 @@ export function ServiceItem({ service, isMember, onRequested, detail = false }: 
   const request = useAction((api) => api.requestLifestyleService(service.id, { preferredDate: form.preferredDate || null, notes: form.notes, packageId: form.packageId || null, guest: isMember ? undefined : { fullName: form.fullName, email: form.email } }));
   const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [key]: event.target.value });
   return (
-    <article className="item-row plain">
+    <article className={`item-row plain${detail ? '' : ' lcard'}`} aria-label={service.name}>
+      {detail ? null : <Link className="ph" href={`/lifestyle/services/${service.id}`} tabIndex={-1} aria-hidden="true"><ItemImage photos={service.photos} scene={sceneFor(`${service.category} ${service.name}`, service.id)} sizes="(max-width: 760px) 90vw, 220px" /></Link>}
       <div>
         {detail ? null : <h3><Link href={`/lifestyle/services/${service.id}`}>{service.name}</Link></h3>}
         {detail ? null : <p>{service.summary || service.description}</p>}

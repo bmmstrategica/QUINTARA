@@ -7,6 +7,9 @@ import { useApi, usePermission, useResource, useSession } from '@quintara/app-co
 import { formatDuration } from '@quintara/domain';
 import type { TvEpisode } from '@quintara/domain';
 import { ResourceView } from '@/components/states';
+import { Photo } from '@/components/media';
+import { ItemImage, Scene } from '@/components/scene';
+import { sceneFor } from '@quintara/design-tokens';
 import { useSection } from '@/components/section-copy';
 
 export default function TvPage() {
@@ -30,14 +33,27 @@ function Tv() {
   const intro = useSection('tv');
   return (
     <>
-      <div className="head"><div><h2>Quintara TV</h2><p className="lede">{intro.description}</p></div></div>
+      <section className="cine bleed top-hero" aria-labelledby="tv-title">
+        <Scene name="aura" sizes="100vw" eager />
+        <div className="zone-inner">
+          <p className="kick">Quintara TV</p>
+          <h1 id="tv-title">Stories from inside the house.</h1>
+          <p className="lede">{intro.description}</p>
+        </div>
+      </section>
+      <div style={{ height: '2rem' }} />
       {playing ? <Player episode={playing} onClose={() => { setPlaying(null); series.reload(); }} /> : null}
       <FilterChips label="Which episodes" value={value} onChange={setShow} options={[['', 'Everything'], ...(signedIn ? [['continue', SHOW_LABEL.continue] as const] : []), ['new', SHOW_LABEL.new], ...(signedIn ? [['watched', SHOW_LABEL.watched] as const] : [])]} />
       <ResourceView resource={series} isEmpty={(list) => list.length === 0} empty={<p className="muted">The first series is in production.</p>}>
         {(list) => show && !list.some((s) => s.episodes.some(shows(show))) ? <p className="muted">{show === 'continue' ? 'Nothing half-watched. Episodes you start appear here.' : show === 'watched' ? 'Episodes you finish appear here.' : 'You have seen every episode so far.'}</p> : list.filter((s) => s.episodes.some(shows(show))).map((s) => (
-          <section key={s.id} style={{ marginBottom: '2.5rem' }}>
-            <div className="cover" style={{ minHeight: '11rem', marginBottom: '0.5rem' }}><span className="tag">Series</span><h1 style={{ fontSize: 'clamp(2rem, 4vw, 3rem)' }}>{s.title}</h1><p className="lede" style={{ margin: 0 }}>{s.summary}</p></div>
-            {s.episodes.filter(shows(show)).map((e) => <EpisodeRow key={e.id} episode={e} active={playing?.id === e.id} onPlay={() => { setPlaying(e); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
+          <section key={s.id} className="series" aria-label={s.title}>
+            <div className="series-head">
+              {s.imagePath ? <div className="ph r169"><Photo path={s.imagePath} sizes="(max-width: 760px) 90vw, 420px" /></div> : null}
+              <div><p className="kick">Series</p><h2>{s.title}</h2><p className="lede">{s.summary}</p></div>
+            </div>
+            <div className="epgrid">
+              {s.episodes.filter(shows(show)).map((e) => <EpisodeRow key={e.id} episode={e} active={playing?.id === e.id} onPlay={() => { setPlaying(e); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
+            </div>
           </section>
         ))}
       </ResourceView>
@@ -48,17 +64,20 @@ function Tv() {
 function EpisodeRow({ episode: e, active, onPlay }: { episode: TvEpisode; active: boolean; onPlay: () => void }) {
   const percent = e.completed ? 100 : Math.round((e.positionSeconds / e.durationSeconds) * 100);
   return (
-    <article className="item-row">
-      <div><div className="date-day">{e.number}</div><div className="date-month">Episode</div></div>
-      <div>
+    <article className="item-row ep" aria-label={`Episode ${e.number}. ${e.title}`}>
+      <div className="ph r169">
+        {e.imagePath ? <Photo path={e.imagePath} sizes="(max-width: 760px) 90vw, 360px" /> : <ItemImage scene={sceneFor(`${e.title} ${e.summary}`, e.id)} sizes="(max-width: 760px) 90vw, 360px" />}
+        <div className="tl"><span className="tag glass">Episode {e.number}</span></div>
+        {percent > 0 && !e.completed ? <div className="progress" aria-hidden="true"><i style={{ width: `${percent}%` }} /></div> : null}
+      </div>
+      <div className="ep-body">
         <h3>{e.title}</h3>
         <p>{e.summary}</p>
         <div className="facts row">
-          <span>{formatDuration(e.durationSeconds)}.</span>
-          {e.audience === 'public' ? <span className="tag">Open to all</span> : <span className="tag accent">Members</span>}
+          <span>{formatDuration(e.durationSeconds)}</span>
+          {e.audience === 'public' ? <span className="tag">Open to all</span> : <span className="tag gold">Members</span>}
           {e.completed ? <span className="tag positive">Watched</span> : percent > 0 ? <span className="muted">{percent}% watched</span> : null}
         </div>
-        {percent > 0 && !e.completed ? <div aria-hidden="true" style={{ height: 2, background: 'var(--q-line)', marginTop: '0.6rem', maxWidth: '22rem' }}><div style={{ height: 2, width: `${percent}%`, background: 'var(--q-accent)' }} /></div> : null}
       </div>
       <div className="actions">
         {e.locked ? <Link className="btn quiet small" href="/apply">For members</Link>
@@ -97,7 +116,7 @@ function Player({ episode, onClose }: { episode: TvEpisode; onClose: () => void 
 
   return (
     <section aria-label={`Now playing: ${episode.title}`} style={{ marginBottom: '2rem' }}>
-      <video ref={video} key={episode.id} src={episode.videoUrl ?? undefined} controls autoPlay playsInline style={{ width: '100%', maxHeight: '70vh', background: '#000', borderRadius: 6, border: '1px solid var(--q-line)' }} />
+      <video ref={video} key={episode.id} src={episode.videoUrl ?? undefined} controls autoPlay playsInline style={{ width: '100%', maxHeight: '70vh', background: '#000', borderRadius: 'var(--r)', border: '1px solid var(--q-line)' }} />
       <div className="row" style={{ justifyContent: 'space-between', marginTop: '0.8rem' }}>
         <div><strong style={{ fontWeight: 500 }}>Episode {episode.number}. {episode.title}</strong>{canSave ? null : <div className="muted" style={{ fontSize: '0.9rem' }}>Members keep their place across devices.</div>}</div>
         <button className="btn quiet small" onClick={onClose}>Close</button>

@@ -1,6 +1,7 @@
 'use client';
 
-import { Avatar } from '@/components/media';
+import { Photo } from '@/components/media';
+import { Scene } from '@/components/scene';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useAction, useResource } from '@quintara/app-core';
@@ -34,38 +35,55 @@ function Members() {
 
   return (
     <>
-      <div className="head">
-        <div>
-          <h2>Members</h2>
+      <section className="cine bleed top-hero" aria-labelledby="club-title">
+        <Scene name="lounge" sizes="100vw" eager />
+        <div className="zone-inner">
+          <p className="kick">The Club</p>
+          <h1 id="club-title">A house of remarkable people.</h1>
           <p className="lede">{club.description}</p>
+        </div>
+      </section>
+      <div className="head" style={{ marginTop: '2rem' }}>
+        <div>
+          <p className="kick">Members</p>
+          <h2>Who is in the house</h2>
         </div>
       </div>
       <FilterChips label="Type of member" value={role} onChange={setRole} options={[['', 'Everyone'], ...ROLE_FILTERS.map((name) => [name, ROLE_LABEL[name]] as const)]} />
-      <div style={{ maxWidth: '36rem', marginBottom: '1rem' }}>
+      <div style={{ maxWidth: '36rem', marginBottom: '1.6rem' }}>
         <label>Search<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, company, industry or interest" /></label>
       </div>
       <Suggestions onChanged={members.reload} />
-      <ResourceView resource={members} isEmpty={(list) => list.length === 0} empty={<p className="muted">No members match. Try fewer filters.</p>}>
-        {(list) =>
-          list.map((member) => (
-            <article className="item-row plain" key={member.id}>
-              <div>
-                <div className="row" style={{ gap: '0.8rem' }}><Avatar name={member.fullName} path={member.avatarPath} size={44} /><h3>{member.fullName}</h3></div>
-                <div className="facts" style={{ margin: '0.3rem 0' }}>{member.position}, {member.company}. {member.industry}, {member.city}.</div>
-                <div className="muted">Looking for: {member.lookingFor || 'Not said'}</div>
-              </div>
-              <div className="actions">
-                {member.connection === 'connected' ? <span className="tag positive">Connected</span> : null}
-                <Link className="btn quiet small" href={`/members/${member.id}`}>View profile</Link>
-              </div>
-            </article>
-          ))
-        }
+      <ResourceView resource={members} isEmpty={(list) => list.length === 0} empty={<p className="empty">No members match. Try fewer filters.</p>}>
+        {(list) => (
+          <div className="pgrid">
+            {list.map((member) => (
+              <article className="pcard" key={member.id} aria-label={member.fullName}>
+                <Link href={`/members/${member.id}`} tabIndex={-1} aria-hidden="true" className={`portrait tone-${toneOf(member.id)}`}>
+                  {member.avatarPath ? <Photo path={member.avatarPath} sizes="(max-width: 760px) 50vw, 260px" /> : initialsOf(member.fullName)}
+                </Link>
+                <h3>{member.fullName}</h3>
+                <p>{member.position}, {member.company}</p>
+                <p>{member.industry} · {member.city}</p>
+                <p>Looking for: {member.lookingFor || 'Not said'}</p>
+                <div className="row" style={{ marginTop: 10, gap: '.5rem' }}>
+                  {member.connection === 'connected' ? <span className="tag positive">Connected</span> : null}
+                  <Link className="btn quiet small" href={`/members/${member.id}`}>View profile</Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </ResourceView>
       <Blocked onChanged={members.reload} />
     </>
   );
 }
+
+/** Two initials for a portrait placeholder until the member adds a photograph. */
+const initialsOf = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+/** A stable colour for a member's placeholder portrait. */
+const toneOf = (id: string) => [...id].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7) % 6;
 
 /** The members this person has blocked, with a way to undo it. Shown only when there are any. */
 function Blocked({ onChanged }: { onChanged: () => void }) {

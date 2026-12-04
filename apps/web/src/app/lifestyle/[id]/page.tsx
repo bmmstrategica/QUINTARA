@@ -6,31 +6,37 @@ import { useState } from 'react';
 import { useAction, useResource } from '@quintara/app-core';
 import type { Privilege, Redemption } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
-import { Gallery, PhotoCover } from '@/components/media';
+import { Gallery } from '@/components/media';
+import { ItemImage } from '@/components/scene';
+import { sceneFor } from '@quintara/design-tokens';
 
 export default function PartnerPage() {
   const { id } = useParams<{ id: string }>();
   const partner = useResource((api) => api.getPartner(id), [id]);
   return (
     <>
-      <p><Link href="/lifestyle" className="muted">All partners</Link></p>
       <ResourceView resource={partner}>
         {(p) => (
           <>
-            <PhotoCover photos={p.photos}>
-              <div className="row"><span className="tag">{p.category}</span>{p.area ? <span className="tag">{p.area}</span> : null}</div>
-              <h1>{p.name}</h1>
-              <p className="lede" style={{ margin: 0 }}>{p.summary}</p>
-            </PhotoCover>
-            <div className="detail">
+            <section className="dhero bleed top-hero">
+              <ItemImage photos={p.photos} scene={sceneFor(`${p.category} ${p.name}`, p.id)} eager sizes="100vw" />
+              <div className="zone-inner">
+                <div className="row"><span className="tag gold">Partner</span><span className="tag">{p.category}</span>{p.area ? <span className="tag">{p.area}</span> : null}</div>
+                <h1>{p.name}</h1>
+                <p className="lede">{p.summary}</p>
+              </div>
+              {p.photos?.[0]?.credit ? <small className="cover-credit">Photograph: {p.photos[0].credit}</small> : null}
+            </section>
+            <div className="dgrid">
               <div>
-                {p.description ? <p>{p.description}</p> : null}
+                <div className="backrow"><Link href="/lifestyle" className="backlink"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M15 5l-7 7 7 7" /></svg>All partners</Link></div>
+                {p.description ? <p className="story">{p.description}</p> : null}
                 <Gallery photos={p.photos} />
                 <h3>Privileges for members</h3>
                 {p.privileges.length === 0 ? <p className="muted" style={{ marginTop: '0.8rem' }}>Nothing on offer at the moment.</p> : null}
                 {p.privileges.map((privilege) => <PrivilegeItem key={privilege.id} privilege={privilege} partnerName={p.name} />)}
               </div>
-              <aside className="aside">
+              <aside className="bookcard">
                 <dl>
                   <dt>Category</dt><dd>{p.category}</dd>
                   {p.address || p.area ? <><dt>Location</dt><dd>{p.address || p.area}</dd></> : null}
