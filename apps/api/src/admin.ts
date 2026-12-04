@@ -27,7 +27,7 @@ export async function listApplications(db: Queryable, ctx: RequestContext, statu
   requireStaff(ctx, 'admin.applications.review');
   const rows = await db.query(
     `SELECT a.id, a.status, a.data, a.submitted_at, a.decision_note, t.name AS tier_name, u.email,
-            r.id AS requested_id, r.name AS requested_name, r.price_minor AS requested_price, r.currency_code AS requested_currency
+            r.id AS requested_id, r.name AS requested_name, r.price_minor AS requested_price, r.currency_code AS requested_currency, r.term_months AS requested_months
        FROM membership_applications a JOIN users u ON u.id = a.user_id LEFT JOIN membership_tiers t ON t.id = a.offered_tier_id
        LEFT JOIN membership_tiers r ON r.id = a.requested_tier_id
       WHERE a.status <> 'draft' AND ($1::text IS NULL OR a.status = $1) AND a.market_id = $2 ORDER BY a.submitted_at`, [status ?? null, ctx.marketId]);
@@ -35,7 +35,7 @@ export async function listApplications(db: Queryable, ctx: RequestContext, statu
     id: row.id as string, status: row.status as string, data: { ...EMPTY_APPLICATION, ...(row.data as Partial<ApplicationData>) }, email: row.email as string | null,
     submittedAt: row.submitted_at ? new Date(row.submitted_at as string).toISOString() : null,
     offeredTierName: (row.tier_name as string | null) ?? null, decisionNote: (row.decision_note as string | null) ?? null,
-    requestedTier: row.requested_id ? { id: row.requested_id as string, name: row.requested_name as string, priceMinor: Number(row.requested_price), currency: (row.requested_currency as string).trim() } : null,
+    requestedTier: row.requested_id ? { id: row.requested_id as string, name: row.requested_name as string, priceMinor: Number(row.requested_price), currency: (row.requested_currency as string).trim(), termMonths: row.requested_months === null ? null : Number(row.requested_months) } : null,
   }));
 }
 
@@ -63,18 +63,35 @@ const approvalSchema = z.object({
     value: z.number().positive(),
     reason: z.string().trim().min(3, 'Say why the discount is given.').max(200),
   }).optional(),
+  /** Quintara Charter Members only: the months of free membership. Defaults to the term of the plan applied for. */
+  charterMonths: z.number().int().min(1, 'At least 1 month').max(60, 'At most 60 months').optional(),
 });
 
 export async function approveApplication(db: Db, ctx: RequestContext, id: string, body: unknown): Promise<void> {
   const staffId = requireStaff(ctx, 'admin.applications.review');
-  const { tierId, discount } = parse(approvalSchema, body);
+  const { tierId, discount, charterMonths } = parse(approvalSchema, body);
   if (discount && !staffCan(ctx.staffRoles, 'admin.finance.manage')) throw forbidden('Discounts are granted by finance. Approve without one, or ask a Finance Manager.');
   await db.tx(async (tx) => {
     const rows = isUuid(id) ? await tx.query<{ status: string; market_id: string; user_id: string }>('SELECT status, market_id, user_id FROM membership_applications WHERE id = $1 FOR UPDATE', [id]) : [];
     if (!rows[0]) throw notFound('This application does not exist.');
     if (!REVIEWABLE.includes(rows[0].status)) throw conflict('This application has already been decided.');
-    const tier = (await tx.query<{ price_minor: string }>('SELECT price_minor FROM membership_tiers WHERE id = $1 AND market_id = $2 AND is_active', [tierId, rows[0].market_id]))[0];
+    const tier = (await tx.query<{ price_minor: string; is_charter: boolean }>('SELECT price_minor, is_charter FROM membership_tiers WHERE id = $1 AND market_id = $2 AND is_active', [tierId, rows[0].market_id]))[0];
     if (!tier) throw new HttpError(422, 'Choose a tier from this market.', { tierId: 'Choose a tier from this market' });
+    if (charterMonths !== undefined && !tier.is_charter) throw new HttpError(422, 'A free period applies only to Quintara Charter Members.', { charterMonths: 'Only for Charter Members' });
+    if (tier.is_charter) {
+      // Quintara Charter Members: no fee and no discount. The applicant is admitted now, free for the months staff set
+      // (by default the term of the plan they applied for). What was given is recorded for finance.
+      if (discount) throw new HttpError(422, 'Charter Members pay no fee, so there is nothing to discount.', { discount: 'Not needed for Charter Members' });
+      const waived = (await tx.query<{ price_minor: string; currency_code: string; term_months: number | null }>(
+        `SELECT r.price_minor, r.currency_code, r.term_months FROM membership_applications a JOIN membership_tiers r ON r.id = a.requested_tier_id WHERE a.id = $1`, [id]))[0];
+      await tx.query(`UPDATE membership_applications SET status = 'payment_pending', offered_tier_id = $2, reviewed_by = $3, decided_at = now(), updated_at = now(), discount_minor = 0, offered_price_minor = 0, discount_reason = NULL WHERE id = $1`,
+        [id, tierId, staffId]);
+      const months = charterMonths ?? waived?.term_months ?? 12;
+      await audit(tx, staffId, 'application.approved', 'membership_application', id, {
+        tierId, charter: true, freeMonths: months, appliedTermMonths: waived?.term_months ?? null, appliedPriceMinor: waived ? Number(waived.price_minor) : null, currency: waived?.currency_code.trim() ?? null });
+      await activateApplication(tx, id, staffId, months);
+      return;
+    }
     const price = Number(tier.price_minor);
     let discountMinor = 0;
     if (discount) {
@@ -93,8 +110,8 @@ export async function approveApplication(db: Db, ctx: RequestContext, id: string
 
 export async function listTiers(db: Queryable, ctx: RequestContext) {
   requireStaff(ctx, 'admin.applications.review');
-  const rows = await db.query('SELECT id, market_id, name, price_minor, currency_code, billing_period, residency, term_months FROM membership_tiers WHERE is_active AND market_id = $1 ORDER BY residency DESC NULLS LAST, term_months, name', [ctx.marketId]);
-  return rows.map((r) => ({ id: r.id as string, marketId: r.market_id as string, name: r.name as string, priceMinor: Number(r.price_minor), currency: (r.currency_code as string).trim(), billingPeriod: r.billing_period as string, residency: (r.residency as string | null) ?? null, termMonths: r.term_months === null ? null : Number(r.term_months) }));
+  const rows = await db.query('SELECT id, market_id, name, price_minor, currency_code, billing_period, residency, term_months, is_charter FROM membership_tiers WHERE is_active AND market_id = $1 ORDER BY is_charter, residency DESC NULLS LAST, term_months, name', [ctx.marketId]);
+  return rows.map((r) => ({ id: r.id as string, marketId: r.market_id as string, name: r.name as string, priceMinor: Number(r.price_minor), currency: (r.currency_code as string).trim(), billingPeriod: r.billing_period as string, residency: (r.residency as string | null) ?? null, termMonths: r.term_months === null ? null : Number(r.term_months), isCharter: Boolean(r.is_charter) }));
 }
 
 /* ---------- Members ---------- */
@@ -314,10 +331,10 @@ const tierSchema = tierBase.refine((t) => (t.residency === null) === (t.termMont
 export async function listAllTiers(db: Queryable, ctx: RequestContext) {
   requireStaff(ctx, 'admin.finance.manage');
   const rows = await db.query(
-    `SELECT t.id, t.market_id, t.name, t.price_minor, t.currency_code, t.billing_period, t.is_active, t.residency, t.term_months,
+    `SELECT t.id, t.market_id, t.name, t.price_minor, t.currency_code, t.billing_period, t.is_active, t.residency, t.term_months, t.is_charter,
             (SELECT count(*) FROM members m WHERE m.tier_id = t.id) AS members
        FROM membership_tiers t WHERE t.market_id = $1 ORDER BY t.is_active DESC, t.residency DESC NULLS LAST, t.term_months, t.name`, [ctx.marketId]);
-  return rows.map((r) => ({ id: r.id as string, marketId: r.market_id as string, name: r.name as string, priceMinor: Number(r.price_minor), currency: (r.currency_code as string).trim(), billingPeriod: r.billing_period as string, isActive: Boolean(r.is_active), members: Number(r.members), residency: (r.residency as string | null) ?? null, termMonths: r.term_months === null ? null : Number(r.term_months) }));
+  return rows.map((r) => ({ id: r.id as string, marketId: r.market_id as string, name: r.name as string, priceMinor: Number(r.price_minor), currency: (r.currency_code as string).trim(), billingPeriod: r.billing_period as string, isActive: Boolean(r.is_active), members: Number(r.members), residency: (r.residency as string | null) ?? null, termMonths: r.term_months === null ? null : Number(r.term_months), isCharter: Boolean(r.is_charter) }));
 }
 
 export async function createTier(db: Db, ctx: RequestContext, marketId: string, body: unknown): Promise<void> {
@@ -337,8 +354,10 @@ export async function updateTier(db: Db, ctx: RequestContext, id: string, body: 
   const data = parse(tierBase.omit({ currency: true, residency: true, termMonths: true }).partial(), body) as Record<string, unknown>;
   const columns: Record<string, string> = { name: 'name', priceMinor: 'price_minor', billingPeriod: 'billing_period', isActive: 'is_active' };
   const sent = Object.keys(columns).filter((key) => key in ((body ?? {}) as object) && data[key] !== undefined);
-  const before = isUuid(id) ? await db.query('SELECT price_minor FROM membership_tiers WHERE id = $1', [id]) : [];
+  const before = isUuid(id) ? await db.query('SELECT price_minor, is_charter FROM membership_tiers WHERE id = $1', [id]) : [];
   if (!before[0]) throw notFound('This tier does not exist.');
+  // The Charter tier never carries a fee: only its name and whether it is offered can change.
+  if (before[0].is_charter && ((sent.includes('priceMinor') && Number(data.priceMinor) !== 0) || (sent.includes('billingPeriod') && data.billingPeriod !== 'none'))) throw conflict('Quintara Charter Members carry no fee.');
   if (!sent.length) return;
   await db.query(`UPDATE membership_tiers SET ${sent.map((k, i) => `${columns[k]} = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...sent.map((k) => data[k])]);
   await audit(db, staffId, 'tier.updated', 'membership_tier', id, { fields: sent, previousPriceMinor: Number(before[0].price_minor) });

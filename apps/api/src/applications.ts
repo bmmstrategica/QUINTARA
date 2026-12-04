@@ -81,7 +81,7 @@ async function upsert(db: Db, ctx: RequestContext, marketId: string, data: Appli
     if (submit) {
       // The plan must be one offered in this city, for the residency chosen.
       const plan = /^[0-9a-f-]{36}$/i.test(data.planId)
-        ? (await tx.query<{ id: string }>('SELECT id FROM membership_tiers WHERE id = $1 AND market_id = $2 AND is_active AND residency = $3 AND term_months IS NOT NULL', [data.planId, marketId, data.residency]))[0]
+        ? (await tx.query<{ id: string }>('SELECT id FROM membership_tiers WHERE id = $1 AND market_id = $2 AND is_active AND NOT is_charter AND residency = $3 AND term_months IS NOT NULL', [data.planId, marketId, data.residency]))[0]
         : undefined;
       if (!plan) throw new HttpError(422, 'Choose the membership you are applying for.', { planId: 'Choose the membership you are applying for' });
       requestedTierId = plan.id;

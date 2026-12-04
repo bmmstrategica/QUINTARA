@@ -48,8 +48,8 @@ const insightQuery = (q: InsightQuery) => ({ period: q.period, from: q.from, to:
 export interface StaffSession { userId: string; roles: StaffRole[] }
 /** A city, with how much has been prepared in it. */
 export interface StaffMarket extends Market { experiences: number; members: number; partners: number; services: number; products: number }
-export interface StaffApplication { id: string; status: ApplicationStatus; data: ApplicationData; email: string | null; submittedAt: string | null; offeredTierName: string | null; decisionNote: string | null; requestedTier: { id: string; name: string; priceMinor: number; currency: string } | null }
-export interface StaffTier { id: string; marketId: string; name: string; priceMinor: number; currency: string; billingPeriod: string; residency: Residency | null; termMonths: number | null }
+export interface StaffApplication { id: string; status: ApplicationStatus; data: ApplicationData; email: string | null; submittedAt: string | null; offeredTierName: string | null; decisionNote: string | null; requestedTier: { id: string; name: string; priceMinor: number; currency: string; termMonths: number | null } | null }
+export interface StaffTier { id: string; marketId: string; name: string; priceMinor: number; currency: string; billingPeriod: string; residency: Residency | null; termMonths: number | null; /** Quintara Charter Members: assigned only by staff on approval, no fee. */ isCharter: boolean }
 export interface StaffMember { id: string; userId: string; memberNumber: string; status: string; fullName: string; email: string; tierName: string; roles: string[]; joinedAt: string }
 /** Staff always see the date and the seat counts. */
 export interface StaffExperience extends Omit<Experience, 'startsAt' | 'capacity' | 'seatsTaken'> { startsAt: string; capacity: number; seatsTaken: number; status: 'draft' | 'published' | 'cancelled' | 'completed'; isHidden: boolean; seatsHeld: number; paymentHoldMinutes: number; refundHours: number }
@@ -192,7 +192,8 @@ export interface AdminApi {
   listApplications(status?: ApplicationStatus): Promise<StaffApplication[]>;
   reviewApplication(id: string, status: 'under_review' | 'interview' | 'waitlisted' | 'declined', note?: string): Promise<void>;
   /** Approves with a tier; a discount on the fee (an amount in minor units, or a percentage) needs the finance permission. */
-  approveApplication(id: string, tierId: string, discount?: { kind: 'amount' | 'percent'; value: number; reason: string }): Promise<void>;
+  /** `charterMonths`: Quintara Charter Members only, the months of free membership (defaults to the term applied for). */
+  approveApplication(id: string, tierId: string, discount?: { kind: 'amount' | 'percent'; value: number; reason: string }, charterMonths?: number): Promise<void>;
   listTiers(): Promise<StaffTier[]>;
   listApplicationQuestions(): Promise<ApplicationQuestions>;
   updateBuiltinQuestion(key: BuiltinQuestionKey, input: BuiltinQuestionInput): Promise<ApplicationQuestions>;
@@ -360,7 +361,7 @@ export function createAdminApi(options: HttpApiOptions): AdminApi {
     resetTwoFactor: (userId, reason) => request('POST', `/admin/v1/users/${encodeURIComponent(userId)}/two-factor/reset`, { reason }),
     listApplications: (status) => request('GET', '/admin/v1/applications' + queryString({ status })),
     reviewApplication: (applicationId, status, note) => request('POST', `/admin/v1/applications/${id(applicationId)}/review`, { status, note }),
-    approveApplication: (applicationId, tierId, discount) => request('POST', `/admin/v1/applications/${id(applicationId)}/approve`, { tierId, discount }),
+    approveApplication: (applicationId, tierId, discount, charterMonths) => request('POST', `/admin/v1/applications/${id(applicationId)}/approve`, { tierId, discount, charterMonths }),
     listTiers: () => request('GET', '/admin/v1/tiers'),
     listApplicationQuestions: () => request('GET', '/admin/v1/application/questions'),
     updateBuiltinQuestion: (key, input) => request('PUT', `/admin/v1/application/questions/builtin/${encodeURIComponent(key)}`, input),

@@ -43,13 +43,15 @@ function TierRow({ tier: t, onChanged }: { tier: StaffTierDetail; onChanged: () 
   return (
     <tr>
       <td>{t.name}{error ? <small className="error" role="alert">{error}</small> : null}</td>
-      <td>{t.residency && t.termMonths ? `${RESIDENCY_LABEL[t.residency as Residency]}, ${termLabel(t.termMonths)}` : <span className="muted">No</span>}</td>
+      <td>{t.isCharter ? <span className="muted">Assigned by staff on approval</span> : t.residency && t.termMonths ? `${RESIDENCY_LABEL[t.residency as Residency]}, ${termLabel(t.termMonths)}` : <span className="muted">No</span>}</td>
       <td>{t.members}</td>
+      {t.isCharter ? <td colSpan={2}><span className="muted">No fee: the fee of the plan applied for is waived for its term</span></td> : <>
       <td><label className="check">{t.currency}<input type="number" min={0} step={100} aria-label={`Fee for ${t.name}`} value={price} onChange={(event) => setPrice(Number(event.target.value))} style={{ width: 120 }} /></label></td>
       <td><select aria-label={`Billing for ${t.name}`} value={period} onChange={(event) => setPeriod(event.target.value as BillingPeriod)}>{(Object.keys(PERIOD) as BillingPeriod[]).map((k) => <option key={k} value={k}>{PERIOD[k]}</option>)}</select></td>
+      </>}
       <td><span className={`chip ${t.isActive ? 'ok' : ''}`}>{t.isActive ? 'Offered' : 'Retired'}</span></td>
       <td className="row">
-        <button className="btn" disabled={pending || !changed} onClick={save}>Save</button>
+        {t.isCharter ? null : <button className="btn" disabled={pending || !changed} onClick={save}>Save</button>}
         <button className="btn ghost" disabled={pending} onClick={() => run(() => api.updateTier(t.id, { isActive: !t.isActive }), onChanged)}>{t.isActive ? 'Retire' : 'Offer again'}</button>
       </td>
     </tr>

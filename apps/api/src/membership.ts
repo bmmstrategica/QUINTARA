@@ -13,9 +13,11 @@ import type { PaymentProvider, PreparedPayment, Settlement } from './payments.ts
  * Creates the profile, the member record and the member roles for an application.
  * Investor access is never granted here: it is switched on by staff after verification.
  */
-export async function activateApplication(tx: Queryable, applicationId: string, actorUserId: string | null): Promise<void> {
-  const rows = await tx.query<{ user_id: string; market_id: string; offered_tier_id: string | null; data: ApplicationData; status: string }>(
-    'SELECT user_id, market_id, offered_tier_id, data, status FROM membership_applications WHERE id = $1 FOR UPDATE', [applicationId]);
+/** `charterMonths`: for a Quintara Charter Member, the months of free membership staff granted on approval. */
+export async function activateApplication(tx: Queryable, applicationId: string, actorUserId: string | null, charterMonths?: number): Promise<void> {
+  const rows = await tx.query<{ user_id: string; market_id: string; offered_tier_id: string | null; requested_tier_id: string | null; data: ApplicationData; status: string; is_charter: boolean | null }>(
+    `SELECT a.user_id, a.market_id, a.offered_tier_id, a.requested_tier_id, a.data, a.status, t.is_charter
+       FROM membership_applications a LEFT JOIN membership_tiers t ON t.id = a.offered_tier_id WHERE a.id = $1 FOR UPDATE OF a`, [applicationId]);
   const application = rows[0];
   if (!application || !application.offered_tier_id) throw conflict('This application has no tier to activate.');
   if (application.status === 'active') return;
@@ -24,19 +26,37 @@ export async function activateApplication(tx: Queryable, applicationId: string, 
     `INSERT INTO profiles (user_id, full_name, position, company, industry, city, interests) VALUES ($1, $2, $3, $4, $5, $6, $7::text[])
      ON CONFLICT (user_id) DO UPDATE SET full_name = EXCLUDED.full_name`,
     [application.user_id, d.fullName, d.position, d.company, d.industry, d.city, d.interests]);
-  await tx.query(
-    // The first term starts today and runs for the plan's months (none for a membership without a term).
-    `INSERT INTO members (user_id, member_number, home_market_id, tier_id, term_ends_at)
-     SELECT $1, 'Q-' || nextval('member_number_seq'), $2, t.id,
-            now() + make_interval(months => COALESCE(t.term_months, CASE t.billing_period WHEN 'year' THEN 12 WHEN 'month' THEN 1 END))
-       FROM membership_tiers t WHERE t.id = $3`,
-    [application.user_id, application.market_id, application.offered_tier_id]);
+  let welcome = 'Your membership is active. Welcome to Quintara.';
+  if (application.is_charter) {
+    // A Charter Member's first term is free, for the months staff set (by default the plan applied for, or 12 months).
+    // When it ends, the membership renews onto the plan applied for, or else the market's 12-month resident plan.
+    const plan = (await tx.query<{ id: string; term_months: number }>(
+      `SELECT id, term_months FROM membership_tiers
+        WHERE market_id = $2 AND NOT is_charter AND term_months IS NOT NULL AND (id = $1 OR ($1::uuid IS NULL AND residency = 'resident' AND term_months = 12))
+        ORDER BY (id = $1) DESC NULLS LAST LIMIT 1`, [application.requested_tier_id, application.market_id]))[0];
+    const months = charterMonths ?? plan?.term_months ?? 12;
+    const end = (await tx.query<{ e: Date }>(
+      `INSERT INTO members (user_id, member_number, home_market_id, tier_id, term_ends_at, renewal_tier_id)
+       VALUES ($1, 'Q-' || nextval('member_number_seq'), $2, $3, now() + make_interval(months => $4), $5) RETURNING term_ends_at AS e`,
+      [application.user_id, application.market_id, application.offered_tier_id, months, plan?.id ?? null]))[0]!.e;
+    const zone = (await tx.query<{ tz: string }>('SELECT COALESCE((SELECT c.timezone FROM markets k JOIN cities c ON c.id = k.city_id WHERE k.id = $1), \'UTC\') AS tz', [application.market_id]))[0]!.tz;
+    const until = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone }).format(new Date(end));
+    welcome = `Welcome to Quintara. You are admitted as a Quintara Charter Member, with your membership fee waived until ${until}.`;
+  } else {
+    await tx.query(
+      // The first term starts today and runs for the plan's months (none for a membership without a term).
+      `INSERT INTO members (user_id, member_number, home_market_id, tier_id, term_ends_at)
+       SELECT $1, 'Q-' || nextval('member_number_seq'), $2, t.id,
+              now() + make_interval(months => COALESCE(t.term_months, CASE t.billing_period WHEN 'year' THEN 12 WHEN 'month' THEN 1 END))
+         FROM membership_tiers t WHERE t.id = $3`,
+      [application.user_id, application.market_id, application.offered_tier_id]);
+  }
   for (const role of ['member', ...(d.asFounder ? ['founder'] : [])]) {
     await tx.query('INSERT INTO user_roles (user_id, role_key) VALUES ($1, $2) ON CONFLICT DO NOTHING', [application.user_id, role]);
   }
   await tx.query(`UPDATE users SET status = 'active', updated_at = now() WHERE id = $1`, [application.user_id]);
   await tx.query(`UPDATE membership_applications SET status = 'active', updated_at = now() WHERE id = $1`, [applicationId]);
-  await tx.query(`INSERT INTO notifications (user_id, category, title) VALUES ($1, 'membership_update', 'Your membership is active. Welcome to Quintara.')`, [application.user_id]);
+  await tx.query(`INSERT INTO notifications (user_id, category, title) VALUES ($1, 'membership_update', $2)`, [application.user_id, welcome]);
   await audit(tx, actorUserId, 'membership.activated', 'membership_application', applicationId);
 }
 

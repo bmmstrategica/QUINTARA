@@ -17,8 +17,17 @@ const PERMISSION = 'admin.applications.review';
 
 /* ---------- Plans ---------- */
 
-/** Gives a market the standard plans when its fees are in rand. Other currencies set their own under Tiers. */
+/** The tier only the Quintara team can assign on approval: no fee, and never offered to applicants. */
+export const CHARTER_TIER_NAME = 'Quintara Charter Members';
+
+/**
+ * Gives a market its Charter tier, and the standard plans when its fees are in rand. Other currencies set their own
+ * plans under Tiers.
+ */
 export async function addDefaultPlans(db: Queryable, marketId: string, currency: string): Promise<void> {
+  await db.query(
+    `INSERT INTO membership_tiers (market_id, name, price_minor, currency_code, billing_period, is_charter)
+     VALUES ($1, $2, 0, $3, 'none', true) ON CONFLICT DO NOTHING`, [marketId, CHARTER_TIER_NAME, currency.trim()]);
   if (currency.trim() !== 'ZAR') return;
   for (const p of DEFAULT_MEMBERSHIP_PLANS) {
     await db.query(
@@ -32,7 +41,7 @@ export async function addDefaultPlans(db: Queryable, marketId: string, currency:
 export async function listPlans(db: Queryable, marketId: string): Promise<MembershipPlan[]> {
   const rows = await db.query(
     `SELECT id, name, residency, term_months, price_minor, currency_code FROM membership_tiers
-      WHERE market_id = $1 AND is_active AND residency IS NOT NULL AND term_months IS NOT NULL
+      WHERE market_id = $1 AND is_active AND NOT is_charter AND residency IS NOT NULL AND term_months IS NOT NULL
       ORDER BY residency DESC, term_months`, [marketId]);
   return rows.map((r) => ({ id: r.id as string, name: r.name as string, residency: r.residency as Residency, termMonths: Number(r.term_months), priceMinor: Number(r.price_minor), currency: (r.currency_code as string).trim() }));
 }

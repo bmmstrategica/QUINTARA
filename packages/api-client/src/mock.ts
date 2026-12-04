@@ -446,7 +446,7 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
     const st: MembershipStatus['state'] = r.lapsed ? 'lapsed' : left <= 0 ? 'grace' : left <= 30 * 86_400_000 ? 'renewal_due' : 'active';
     const valid = (c: NonNullable<typeof r.card>, at: Date) => new Date(Date.UTC(c.expYear, c.expMonth, 1)) > at;
     return {
-      memberNumber: (state.session ?? lapsedSession)!.memberNumber, tierName: (state.session ?? lapsedSession)!.tierName, priceMinor: 3_000_000, currency: 'ZAR', termMonths: 12,
+      memberNumber: (state.session ?? lapsedSession)!.memberNumber, tierName: (state.session ?? lapsedSession)!.tierName, renewalTierName: null, priceMinor: 3_000_000, currency: 'ZAR', termMonths: 12,
       termEndsAt: r.termEndsAt, state: st, graceEndsAt: st === 'grace' ? new Date(end.getTime() + RENEWAL_GRACE_DAYS * 86_400_000).toISOString() : null,
       autoRenew: r.autoRenew, card: r.card ? { brand: r.card.brand, last4: r.card.last4, expMonth: r.card.expMonth, expYear: r.card.expYear, expired: !valid(r.card, new Date()), expiresBeforeRenewal: !valid(r.card, end) } : null,
       nextAttemptAt: null, lastFailure: r.history.find((h) => h.status === 'failed')?.reason ?? null, canRenewNow: st !== 'active', history: r.history,

@@ -41,7 +41,7 @@ await db.tx(async (tx) => {
 
   const review = (env.REVIEW_EMAIL ?? '').trim().toLowerCase();
   if (review && !(await one(`SELECT id FROM users WHERE lower(email) = $1`, [review]))) {
-    const tier = await one(`SELECT id FROM membership_tiers WHERE market_id = $1 AND is_active ORDER BY residency DESC NULLS LAST, term_months DESC LIMIT 1`, [marketId]);
+    const tier = await one(`SELECT id FROM membership_tiers WHERE market_id = $1 AND is_active AND NOT is_charter ORDER BY residency DESC NULLS LAST, term_months DESC LIMIT 1`, [marketId]);
     const userId = await one(`INSERT INTO users (email, status) VALUES ($1, 'active') RETURNING id`, [review]);
     await tx.query(`INSERT INTO profiles (user_id, full_name, position, company, industry, city, interests, show_in_directory) VALUES ($1, 'App Review', 'Reviewer', '', 'Technology', $2, '{}'::text[], false)`, [userId, city]);
     await tx.query(`INSERT INTO members (user_id, member_number, home_market_id, tier_id) VALUES ($1, 'Q-' || nextval('member_number_seq'), $2, $3)`, [userId, marketId, tier]);

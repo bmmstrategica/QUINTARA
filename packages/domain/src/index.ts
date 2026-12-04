@@ -1335,6 +1335,8 @@ export interface MembershipRenewalPayment { id: string; at: string; amountMinor:
 export interface MembershipStatus {
   memberNumber: string;
   tierName: string;
+  /** A Charter Member's plan once the fee-waived term ends (what priceMinor and termMonths describe). Null otherwise. */
+  renewalTierName: string | null;
   priceMinor: number;
   currency: string;
   /** Months in a term. Null: a membership with no end, which never renews. */

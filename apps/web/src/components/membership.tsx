@@ -46,6 +46,7 @@ function Detail({ m, onChanged, onRenewed, setDone }: { m: MembershipStatus; onC
       <p>
         {m.state === 'lapsed' ? `Your membership ended${m.termEndsAt ? ` on ${day(m.termEndsAt)}` : ''}. Renew to pick up where you left off: your profile, bookings and messages are kept.`
           : m.state === 'grace' ? `Your term ended on ${day(m.termEndsAt!)}. Your membership continues until ${day(m.graceEndsAt!)} while the renewal is completed.`
+          : m.termEndsAt && m.renewalTierName ? `Your membership fee is waived until ${day(m.termEndsAt)}. After that, your membership ${m.autoRenew ? 'renews' : 'can be renewed'} as ${m.renewalTierName}: ${price} for ${m.termMonths} month${m.termMonths === 1 ? '' : 's'}.`
           : m.termEndsAt ? `${m.autoRenew ? 'Renews' : 'Ends'} on ${day(m.termEndsAt)}. ${price} for ${m.termMonths} month${m.termMonths === 1 ? '' : 's'}.`
           : 'Your membership has no end date.'}
       </p>

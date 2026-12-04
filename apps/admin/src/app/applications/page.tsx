@@ -36,6 +36,10 @@ function ApplicationCard({ application: a, tiers, questions, onChanged }: { appl
   const [discountKind, setDiscountKind] = useState<'none' | 'percent' | 'amount'>('none');
   const [discountValue, setDiscountValue] = useState('');
   const [discountReason, setDiscountReason] = useState('');
+  const charter = tiers.find((t) => t.id === tierId)?.isCharter ?? false;
+  // Charter Members: how many months of free membership. Starts at the term applied for; staff can change it.
+  const [freeMonths, setFreeMonths] = useState(String(a.requestedTier?.termMonths ?? 12));
+  const months = Number(freeMonths), monthsOk = Number.isInteger(months) && months >= 1 && months <= 60;
   const answers = Object.entries(a.data.answers ?? {}).filter(([, value]) => (Array.isArray(value) ? value.length : String(value).trim()));
   const open = OPEN.includes(a.status);
   const review = (status: 'under_review' | 'interview' | 'waitlisted' | 'declined') => run(() => api.reviewApplication(a.id, status), onChanged);
@@ -71,25 +75,37 @@ function ApplicationCard({ application: a, tiers, questions, onChanged }: { appl
           </div>
           <div className="row">
             <select className="small" aria-label="Tier to offer" value={tierId} onChange={(event) => setTierId(event.target.value)}>
-              {tiers.map((t) => <option key={t.id} value={t.id}>{t.name}, {fmtMoney(t.priceMinor, t.currency)}{t.id === a.requestedTier?.id ? ' (applied for)' : ''}</option>)}
+              {tiers.map((t) => <option key={t.id} value={t.id}>{t.isCharter ? `${t.name}: no fee, admitted at once` : `${t.name}, ${fmtMoney(t.priceMinor, t.currency)}${t.id === a.requestedTier?.id ? ' (applied for)' : ''}`}</option>)}
             </select>
-            {canDiscount ? (
+            {charter ? (
+              <label className="check" style={{ fontSize: 13 }}>Free for
+                <select className="small" aria-label="Months of free membership" value={freeMonths} onChange={(event) => setFreeMonths(event.target.value)}>
+                  {[...new Set([1, 3, 6, 12, 18, 24, 36, a.requestedTier?.termMonths ?? 12])].sort((x, y) => x - y).map((n) => <option key={n} value={n}>{n} month{n === 1 ? '' : 's'}{n === a.requestedTier?.termMonths ? ' (applied for)' : ''}</option>)}
+                </select>
+              </label>
+            ) : canDiscount ? (
               <select className="small" aria-label="Discount" value={discountKind} onChange={(event) => setDiscountKind(event.target.value as typeof discountKind)}>
                 <option value="none">No discount</option><option value="percent">Discount, %</option><option value="amount">Discount, amount</option>
               </select>
             ) : null}
-            {discountKind !== 'none' ? <>
+            {!charter && discountKind !== 'none' ? <>
               <input className="small" type="number" min={1} step="1" aria-label={discountKind === 'percent' ? 'Discount percentage' : 'Discount amount'} placeholder={discountKind === 'percent' ? '%' : 'Amount'} value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} style={{ width: 110 }} />
               <input className="small" aria-label="Reason for the discount" placeholder="Reason (recorded)" maxLength={200} value={discountReason} onChange={(event) => setDiscountReason(event.target.value)} />
             </> : null}
-            <button className="btn" disabled={pending || !tierId || (discountKind !== 'none' && (!(Number(discountValue) > 0) || discountReason.trim().length < 3))} onClick={() => {
+            <button className="btn" disabled={pending || !tierId || (charter && !monthsOk) || (!charter && discountKind !== 'none' && (!(Number(discountValue) > 0) || discountReason.trim().length < 3))} onClick={() => {
               const t = tiers.find((x) => x.id === tierId);
+              if (charter) {
+                const then = a.requestedTier ? ` After that, the membership renews as ${a.requestedTier.name}.` : '';
+                if (window.confirm(`Admit ${a.data.fullName} as a Quintara Charter Member? They become a member now, with no fee for ${months} month${months === 1 ? '' : 's'}.${then}`)) void run(() => api.approveApplication(a.id, tierId, undefined, months), onChanged);
+                return;
+              }
               const value = Number(discountValue);
               const discount = discountKind === 'none' ? undefined : { kind: discountKind, value: discountKind === 'amount' ? Math.round(value * 100) : value, reason: discountReason.trim() };
               const said = !discount ? '' : discountKind === 'percent' ? ` with a ${value}% discount` : ` with a discount of ${fmtMoney(discount.value, t?.currency ?? 'ZAR')}`;
               if (window.confirm(`Approve ${a.data.fullName} for ${t?.name ?? 'this membership'}${said}? They are asked to proceed with payment.`)) void run(() => api.approveApplication(a.id, tierId, discount), onChanged);
-            }}>Approve</button>
+            }}>{charter ? 'Admit as Charter Member' : 'Approve'}</button>
           </div>
+          {charter ? <p className="muted" style={{ fontSize: 13, margin: 0 }}>Charter Members pay no fee. The applicant is admitted at once, free for the months chosen here (the period applied for unless you change it).{a.requestedTier ? ` When it ends, the membership renews as ${a.requestedTier.name}.` : ''}</p> : null}
         </>
       ) : a.status === 'payment_pending' ? <p className="muted" style={{ fontSize: 13 }}>Waiting for the applicant to pay.</p> : null}
     </article>

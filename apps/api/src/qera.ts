@@ -74,7 +74,7 @@ function toolbox(db: Db, ctx: RequestContext, payments: PaymentProvider, marketI
   const remembered = async () => (ctx.session ? memoryItems(db, ctx.session.userId) : []);
   /** What QÉRA may say about Quintara: what members are told elsewhere in the apps, never internal figures. */
   const facts = async (): Promise<QeraFact[]> => {
-    const [e, p, sv, tiers] = await Promise.all([experiences(), partners(), services(), db.query<{ name: string }>('SELECT name FROM membership_tiers WHERE is_active AND market_id = $1 ORDER BY price_minor', [marketId])]);
+    const [e, p, sv, tiers] = await Promise.all([experiences(), partners(), services(), db.query<{ name: string }>('SELECT name FROM membership_tiers WHERE is_active AND NOT is_charter AND market_id = $1 ORDER BY price_minor', [marketId])]);
     const kinds = [...new Set(e.map((x) => x.category))];
     return [
       { topic: 'overview', text: 'Quintara is a private membership for founders, investors, creatives and executives, based in Cape Town. Members book signature experiences, are introduced to one another by the Quintara team, and are looked after through its lifestyle partners and services.' },

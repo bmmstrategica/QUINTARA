@@ -26,18 +26,22 @@ const DAY = 86_400_000;
 type MemberRow = {
   id: string; user_id: string; member_number: string; status: string; market_id: string; term_ends_at: Date | null; auto_renew: boolean;
   renewal_attempts: number; next_renewal_attempt_at: Date | null; last_renewal_failure: string | null; lapsed_at: Date | null;
-  tier_name: string; price_minor: string; currency_code: string; months: number | null; timezone: string;
+  tier_name: string; renewal_name: string; price_minor: string; currency_code: string; months: number | null; timezone: string;
 };
 type CardRow = { id: string; provider_token: string; brand: string; last4: string; exp_month: number; exp_year: number };
 
 const MEMBER_SQL = `
   SELECT m.id, m.user_id, m.member_number, m.status, m.home_market_id AS market_id, m.term_ends_at, m.auto_renew, m.renewal_attempts,
-         m.next_renewal_attempt_at, m.last_renewal_failure, m.lapsed_at, t.name AS tier_name, t.price_minor, t.currency_code,
+         m.next_renewal_attempt_at, m.last_renewal_failure, m.lapsed_at, cur.name AS tier_name, t.name AS renewal_name, t.price_minor, t.currency_code,
          COALESCE(t.term_months, CASE t.billing_period WHEN 'year' THEN 12 WHEN 'month' THEN 1 END) AS months,
          COALESCE((SELECT c.timezone FROM markets k JOIN cities c ON c.id = k.city_id WHERE k.id = m.home_market_id), 'UTC') AS timezone
-    FROM members m JOIN membership_tiers t ON t.id = m.tier_id`;
+    FROM members m JOIN membership_tiers cur ON cur.id = m.tier_id
+    -- What the next term costs: the member's tier, or the plan a Charter Member moves onto once the waived term ends.
+    JOIN membership_tiers t ON t.id = COALESCE(m.renewal_tier_id, m.tier_id)`;
 
 const day = (at: Date, zone: string) => new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone }).format(at);
+/** For a Charter Member, the plan the membership continues on once the fee-waived term ends. */
+const onto = (m: MemberRow) => (m.renewal_name !== m.tier_name ? ` as ${m.renewal_name}` : '');
 const money = (m: MemberRow) => formatMoney(Number(m.price_minor), m.currency_code.trim());
 /** The card is still valid on a date: cards work to the end of their expiry month. */
 const cardValidOn = (c: Pick<CardRow, 'exp_month' | 'exp_year'>, at: Date) => new Date(Date.UTC(c.exp_year, c.exp_month, 1)) > at;
@@ -75,7 +79,7 @@ export async function getMembership(db: Queryable, ctx: RequestContext): Promise
     expired: !cardValidOn(card, new Date()), expiresBeforeRenewal: Boolean(end && !cardValidOn(card, end)),
   } : null;
   return {
-    memberNumber: m.member_number, tierName: m.tier_name, priceMinor: Number(m.price_minor), currency: m.currency_code.trim(),
+    memberNumber: m.member_number, tierName: m.tier_name, renewalTierName: m.renewal_name !== m.tier_name ? m.renewal_name : null, priceMinor: Number(m.price_minor), currency: m.currency_code.trim(),
     termMonths: m.months, termEndsAt: end?.toISOString() ?? null, state,
     graceEndsAt: end && state === 'grace' ? new Date(end.getTime() + RENEWAL_GRACE_DAYS * DAY).toISOString() : null,
     autoRenew: m.auto_renew, card: saved,
@@ -179,7 +183,7 @@ async function chargeRenewal(db: Db, provider: PaymentProvider, m: MemberRow, ca
   if (payment.status === 'paid') return { paid: true };
 
   const result = cardValidOn(card, new Date())
-    ? await provider.charge({ amountMinor: amount, currency, description: `${m.tier_name} membership renewal`, idempotencyKey, customerReference: m.user_id, paymentMethodToken: card.provider_token })
+    ? await provider.charge({ amountMinor: amount, currency, description: `${m.renewal_name} membership renewal`, idempotencyKey, customerReference: m.user_id, paymentMethodToken: card.provider_token })
     : { status: 'failed' as const, reason: 'The saved card has expired.' };
 
   if (result.status === 'failed') {
@@ -202,10 +206,12 @@ async function chargeRenewal(db: Db, provider: PaymentProvider, m: MemberRow, ca
     // to mark it paid moves the term on and tells the member.
     const first = await tx.query(`UPDATE payments SET status = 'paid', provider_payment_id = $2, paid_at = now(), updated_at = now() WHERE id = $1 AND status <> 'paid' RETURNING id`, [payment.id, result.providerPaymentId]);
     if (!first[0]) return;
-    await tx.query(`UPDATE members SET term_ends_at = $2, status = 'active', lapsed_at = NULL, renewal_attempts = 0, next_renewal_attempt_at = NULL, last_renewal_failure = NULL WHERE id = $1`, [m.id, newEnd]);
+    // A Charter Member's paid renewal puts them on the plan they renewed onto.
+    await tx.query(`UPDATE members SET term_ends_at = $2, status = 'active', lapsed_at = NULL, renewal_attempts = 0, next_renewal_attempt_at = NULL, last_renewal_failure = NULL,
+                           tier_id = COALESCE(renewal_tier_id, tier_id), renewal_tier_id = NULL WHERE id = $1`, [m.id, newEnd]);
     await audit(tx, actor, 'membership.renewed', 'member', m.id, { amountMinor: amount, currency, termEndsAt: newEnd, reinstated: m.status === 'lapsed' });
     await tx.query(`INSERT INTO notifications (user_id, category, title) VALUES ($1, 'membership_update', $2)`, [m.user_id,
-      `${m.status === 'lapsed' ? 'Welcome back. ' : ''}Your ${m.tier_name} membership is renewed until ${day(newEnd, m.timezone)}. ${money(m)} was charged to your ${card.brand} ending ${card.last4}.`]);
+      `${m.status === 'lapsed' ? 'Welcome back. ' : ''}Your ${m.renewal_name} membership is renewed until ${day(newEnd, m.timezone)}. ${money(m)} was charged to your ${card.brand} ending ${card.last4}.`]);
   });
   return { paid: true };
 }
@@ -228,8 +234,8 @@ export async function runRenewals(db: Db, provider: PaymentProvider): Promise<{ 
       const title = m.auto_renew && card
         ? !cardValidOn(card, new Date(m.term_ends_at!))
           ? `Your membership renews on ${end}, but your ${card.brand} ending ${card.last4} will have expired by then. Add a new card under Membership.`
-          : `Your ${m.tier_name} membership renews automatically on ${end}. ${money(m)} will be charged to your ${card.brand} ending ${card.last4}. You can change this under Membership.`
-        : `Your ${m.tier_name} membership ends on ${end}. Renew it under Membership, or turn on automatic renewal.`;
+          : `Your ${m.tier_name} membership renews automatically on ${end}${onto(m)}. ${money(m)} will be charged to your ${card.brand} ending ${card.last4}. You can change this under Membership.`
+        : `Your ${m.tier_name} membership ends on ${end}. Renew it under Membership${onto(m)}, or turn on automatic renewal.`;
       await db.tx(async (tx) => {
         const fresh = await tx.query('INSERT INTO membership_notices (member_id, term_ends_at, kind) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING member_id', [m.id, m.term_ends_at, `reminder_${days}`]);
         if (fresh[0]) { await tx.query(`INSERT INTO notifications (user_id, category, title) VALUES ($1, 'membership_update', $2)`, [m.user_id, title]); out.reminded++; }
@@ -276,7 +282,7 @@ export async function listRenewals(db: Queryable, ctx: RequestContext): Promise<
   const rows = await db.query(
     `SELECT m.id, p.full_name, m.member_number, t.name AS tier_name, m.term_ends_at, m.auto_renew, m.renewal_attempts, m.next_renewal_attempt_at, m.last_renewal_failure,
             m.status, m.lapsed_at, t.price_minor, t.currency_code, pm.id AS card, pm.exp_month, pm.exp_year
-       FROM members m JOIN membership_tiers t ON t.id = m.tier_id JOIN profiles p ON p.user_id = m.user_id
+       FROM members m JOIN membership_tiers t ON t.id = COALESCE(m.renewal_tier_id, m.tier_id) JOIN profiles p ON p.user_id = m.user_id
        LEFT JOIN payment_methods pm ON pm.user_id = m.user_id AND pm.removed_at IS NULL
       WHERE m.home_market_id = $1 AND (
             (m.status = 'active' AND m.term_ends_at <= now() + interval '60 days')
