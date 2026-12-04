@@ -129,10 +129,10 @@ function Search() {
             <ul className="xlist">
               {shown.map((r) => (
                 <li key={`${r.kind}:${r.id}`}>
-                  <Link href={HREF[r.kind](r.id)} className="xrow">
+                  <Link href={HREF[r.kind](r.id)} className="srow">
                     <span className="ph" aria-hidden="true">{r.imagePath ? <Photo path={r.imagePath} sizes="96px" /> : <ItemImage photos={r.photos} scene={r.scene ?? sceneFor(r.title, r.id)} sizes="96px" />}</span>
-                    <span className="xrow-main"><span className="kind">{LABEL[r.kind]}</span><strong>{r.title}</strong>{r.detail ? <small>{r.detail}</small> : null}</span>
-                    {r.aside ? <span className="xrow-aside">{r.aside}</span> : null}
+                    <span className="srow-main"><span className="kind">{LABEL[r.kind]}</span><strong>{r.title}</strong>{r.detail ? <small>{r.detail}</small> : null}</span>
+                    {r.aside ? <span className="srow-aside">{r.aside}</span> : null}
                   </Link>
                 </li>
               ))}

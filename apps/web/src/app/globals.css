@@ -346,6 +346,21 @@ a:hover .ph > img, .ph.zoom:hover > img { transform: scale(1.04); }
 .actions { display: flex; flex-direction: column; gap: .5rem; align-items: flex-end; }
 /* An experience as a card: photograph, date plate, access, then the words. */
 article.item-row.xrow { display: block; padding: 0; border: 0; }
+/* An experience card, as the mockup: a bordered card, the photograph across the top with the date at the top left and
+   who can come at the top right, then the title, the venue and the type with the seats left. The title's link covers
+   the whole card. */
+.xrow .xcard { position: relative; height: 100%; border: 1px solid var(--q-line); border-radius: var(--r); background: var(--q-surface); overflow: hidden; }
+.xrow .ph { aspect-ratio: 12 / 5; border-radius: 0; }
+.xrow .datep { top: 12px; bottom: auto; width: 46px; padding: 7px 0 5px; border-radius: 6px; }
+.xrow .datep b { font-size: 1.35rem; }
+.xrow .meta { padding: 16px 18px 18px; }
+.xrow h3 { font-size: 1.45rem; }
+.xrow h3 a { text-decoration: none; color: inherit; }
+.xrow h3 a::after { content: ""; position: absolute; inset: 0; }
+.xrow h3 a:focus-visible { outline: none; }
+.xrow .xcard:has(h3 a:focus-visible) { outline: 2px solid var(--q-accent); outline-offset: 2px; }
+.xrow .meta p { margin: 6px 0 0; font-size: .92rem; }
+.xrow .why { position: relative; }
 .xgrid { display: grid; gap: clamp(18px, 2vw, 28px) clamp(18px, 2vw, 28px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
 /* Detail pages: a full-bleed photograph with the title, then the story beside a booking card. */
 .dhero { position: relative; height: min(74svh, 720px); min-height: 440px; color: var(--q-ivory); background: #000; }
@@ -1066,22 +1081,22 @@ a.portrait { text-decoration: none; }
 .explore .chips-row { margin-bottom: 18px; }
 .xlist { list-style: none; margin: 10px 0 40px; padding: 0; }
 .xlist li + li { border-top: 1px solid var(--q-line); }
-.xrow { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 16px; padding: 12px 4px; color: inherit; text-decoration: none; }
-.xrow:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.xrow .ph { width: 76px; height: 50px; border-radius: 8px; overflow: hidden; position: relative; display: block; }
-.xrow .ph img { width: 100%; height: 100%; object-fit: cover; }
-.xrow-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.xrow-main .kind { color: var(--q-champagne, #c9a96e); font-size: .72rem; }
-.xrow-main strong { font-weight: 600; font-size: .95rem; }
-.xrow-main small { color: var(--q-muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.xrow-aside { font-size: .85rem; font-weight: 500; white-space: nowrap; }
+.srow { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 16px; padding: 12px 4px; color: inherit; text-decoration: none; }
+.srow:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.srow .ph { width: 76px; height: 50px; border-radius: 8px; overflow: hidden; position: relative; display: block; }
+.srow .ph img { width: 100%; height: 100%; object-fit: cover; }
+.srow-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.srow-main .kind { color: var(--q-champagne, #c9a96e); font-size: .72rem; }
+.srow-main strong { font-weight: 600; font-size: .95rem; }
+.srow-main small { color: var(--q-muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srow-aside { font-size: .85rem; font-weight: 500; white-space: nowrap; }
 @media (max-width: 760px) {
   .sbar { grid-template-columns: 1fr 1fr auto; border-radius: 22px; }
   .sbar-what { grid-column: 1 / -1; border-bottom: 1px solid var(--q-line); padding-bottom: 10px !important; }
   .sbar-when { border-left: 0 !important; }
-  .xrow { grid-template-columns: 64px 1fr; }
-  .xrow .ph { width: 64px; height: 44px; }
-  .xrow-aside { grid-column: 2; font-size: .8rem; color: var(--q-muted); }
+  .srow { grid-template-columns: 64px 1fr; }
+  .srow .ph { width: 64px; height: 44px; }
+  .srow-aside { grid-column: 2; font-size: .8rem; color: var(--q-muted); }
 }
 
 /* ---------- The Club, locked for visitors and guests ---------- */
@@ -1098,4 +1113,31 @@ a.portrait { text-decoration: none; }
 .lock-blur .ghost-line.short { width: 45%; height: 10px; margin-top: 8px; }
 @media (max-width: 760px) { .club-lock { grid-template-columns: 1fr; } .lock-blur { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .msg-panel.msg-idle { display: none; } }
-:root[data-theme="light"] .xrow-main .kind { color: #6f5524; }
+:root[data-theme="light"] .srow-main .kind { color: #6f5524; }
+
+/* ---------- QÉRA, as the web mockup: title, two columns of panels, then the conversation ---------- */
+.qera-page .qera-title em { font-style: italic; font-weight: 400; }
+.qera-page .head .lede { max-width: 38rem; }
+.qera-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 3rem; align-items: start; max-width: 66rem; margin-bottom: 2rem; }
+.qera-cols .panel { border-radius: 4px; display: flex; flex-direction: column; gap: .8rem; }
+.qera-cols .panel h3 { font: 500 1.05rem/1.3 var(--body); padding: 0; border: 0; }
+.qera-cols .panel p { margin: 0; font-size: .92rem; }
+.qera-cols .panel .row { gap: 10px; flex-wrap: wrap; }
+.qera-cols .panel form { margin-top: 0 !important; }
+.qera-cols .panel .btn.full { width: 100%; justify-content: center; }
+.qera-cols .brief-section h4 { margin-top: .4rem; }
+.qera-chat { max-width: 66rem; }
+.qera-chat > div { max-width: none !important; }
+.qera-chat .thread { max-width: 34rem !important; }
+.qera-chat .composer { max-width: 42rem !important; }
+.qera-page > .panel { max-width: 32rem; margin-top: 2rem; border-radius: 4px; }
+.qera-page > .panel h3 { font: 500 1.05rem/1.3 var(--body); padding: 0; border: 0; }
+.qera-invite { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; max-width: 30rem; margin: clamp(32px, 8vw, 88px) auto; }
+.qera-invite .ring { width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--q-champagne); display: grid; place-items: center; }
+.qera-invite h1 { font-size: clamp(1.8rem, 3.4vw, 2.2rem); }
+.qera-invite .row { justify-content: center; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 860px) { .qera-cols { grid-template-columns: 1fr; } }
+/* Badges on an experience photograph sit on a dark glass so they read over any picture, in both themes. */
+.xrow .tr .tag { background: rgba(10, 11, 12, .7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.xrow .tr .tag.positive { color: #8fd3a8; }
+.xrow .tr .tag.gold { color: var(--q-champagne); border-color: rgba(201, 171, 114, .55); }

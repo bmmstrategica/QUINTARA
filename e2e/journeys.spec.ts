@@ -54,7 +54,7 @@ test.describe.serial('staff publish, members book, staff see it', () => {
     const member = await browser.newPage();
     await webSignIn(member, MEMBER);
     await member.goto(`${WEB}/experiences`);
-    await member.locator('article.item-row').filter({ hasText: title }).getByRole('link', { name: 'View details' }).click();
+    await member.locator('article.item-row').filter({ hasText: title }).getByRole('heading').getByRole('link').click();
     await expect(member.getByRole('heading', { name: title })).toBeVisible();
     // Complimentary experiences offer RSVP; paid ones, Reserve.
     const book = member.getByRole('button', { name: /^(RSVP|Reserve)$/ });
@@ -160,7 +160,7 @@ test('a paid experience is paid through the checkout: out to the provider’s pa
   page.on('dialog', (dialog) => void dialog.accept());
   await webSignIn(page, 'daniel@example.com');
   await page.goto(`${WEB}/experiences`);
-  await page.locator('article.item-row').filter({ hasText: 'The Aura Enclave' }).getByRole('link', { name: 'View details' }).click();
+  await page.locator('article.item-row').filter({ hasText: 'The Aura Enclave' }).getByRole('heading').getByRole('link').click();
   await page.getByRole('button', { name: /^(RSVP|Reserve)$/ }).click();
   // Seats are held; paying sends the member to the provider's checkout (the test checkout in development).
   await page.getByRole('button', { name: /^Pay R/ }).click();
@@ -179,7 +179,7 @@ test('a declined payment says so plainly and keeps the seats held', async ({ pag
   page.on('dialog', (dialog) => void dialog.accept());
   await webSignIn(page, 'aisha@example.com');
   await page.goto(`${WEB}/experiences`);
-  await page.locator('article.item-row').filter({ hasText: 'The Aura Enclave' }).getByRole('link', { name: 'View details' }).click();
+  await page.locator('article.item-row').filter({ hasText: 'The Aura Enclave' }).getByRole('heading').getByRole('link').click();
   await page.getByRole('button', { name: /^(RSVP|Reserve)$/ }).click();
   await page.getByRole('button', { name: /^Pay R/ }).click();
   await page.waitForURL(/\/v1\/payments\/test-checkout\//);
@@ -223,7 +223,7 @@ test('staff cancel a booking from the guest list; the member sees it cancelled, 
   member.on('dialog', (dialog) => void dialog.accept());
   await webSignIn(member, 'chloe@example.com');
   await member.goto(`${WEB}/experiences`);
-  await member.locator('article.item-row').filter({ hasText: 'The Executive Yacht Club' }).getByRole('link', { name: 'View details' }).click();
+  await member.locator('article.item-row').filter({ hasText: 'The Executive Yacht Club' }).getByRole('heading').getByRole('link').click();
   const book = member.getByRole('button', { name: /^(RSVP|Reserve)$/ });
   await book.click();
   await expect(book).toHaveCount(0);
@@ -384,7 +384,7 @@ test('finance refund part of a payment from the ledger; the member is told, and 
   member.on('dialog', (dialog) => void dialog.accept());
   await webSignIn(member, 'chloe@example.com');
   await member.goto(`${WEB}/experiences`);
-  await member.locator('article.item-row').filter({ hasText: 'The Aura Enclave' }).getByRole('link', { name: 'View details' }).click();
+  await member.locator('article.item-row').filter({ hasText: 'The Aura Enclave' }).getByRole('heading').getByRole('link').click();
   await member.getByRole('button', { name: /^(RSVP|Reserve)$/ }).click();
   await member.getByRole('button', { name: /^Pay R/ }).click();
   await member.waitForURL(/\/v1\/payments\/test-checkout\//);

@@ -38,36 +38,36 @@ export function priceLine(e: Pick<Experience, 'priceMinor' | 'memberPriceMinor' 
   return formatMoney(member ? e.memberPriceMinor : e.priceMinor, e.currency);
 }
 
+/** Seats left, when the viewer is sent seat numbers (guests and visitors are not). */
+const seatsLine = (e: Pick<Experience, 'capacity' | 'seatsTaken'>) => {
+  if (e.capacity === null || e.seatsTaken === null) return null;
+  const left = e.capacity - e.seatsTaken;
+  return left > 0 ? `${left} ${left === 1 ? 'seat' : 'seats'} left.` : 'Waitlist open.';
+};
+
 /**
- * An experience as a card: its photograph with a date plate and who can come, then the title, the line and the facts.
- * `why` adds a reason under it (on the home page).
+ * An experience as the mockup's card: the photograph with the date plate at the top left and, at the top right, the
+ * member's booking or who can come (nothing for experiences open to guests); then the title, the venue and the type
+ * with the seats left. The whole card opens the experience. `why` adds a reason under it (on the home page).
  */
-export function ExperienceCard({ experience: e, status, member = false, why }: { experience: Experience; status?: BookingStatus; member?: boolean; why?: string }) {
-  const seatsLeft = e.capacity === null ? null : e.capacity - (e.seatsTaken ?? 0);
+export function ExperienceCard({ experience: e, status, why }: { experience: Experience; status?: BookingStatus; member?: boolean; why?: string }) {
   const when = e.startsAt ? formatDateTime(e.startsAt, e.timezone) : null;
-  const href = `/experiences/${e.id}`;
+  const open = e.admission === 'open' && e.openToGuests;
+  const seats = seatsLine(e);
   return (
     <article className="item-row xrow" aria-label={e.title}>
-      <Link className="xcard" href={href} tabIndex={-1} aria-hidden="true">
-        <div className="ph r32">
+      <div className="xcard">
+        <div className="ph">
           <ItemImage photos={e.photos} scene={experienceScene(e)} sizes="(max-width: 760px) 90vw, (max-width: 1200px) 45vw, 420px" />
-          <div className="tl">
-            {status ? <BookingStatusTag status={status} /> : <span className={`tag glass${e.admission === 'open' && e.openToGuests ? '' : ' gold'}`}>{accessLabel(e)}</span>}
-          </div>
           {when ? <div className="datep"><b>{when.day}</b><small>{when.month}</small></div> : null}
+          {status || !open ? <div className="tr">{status ? <BookingStatusTag status={status} /> : <span className="tag glass gold">{accessLabel(e)}</span>}</div> : null}
         </div>
-      </Link>
-      <div className="xcard meta">
-        <h3><Link href={href} style={{ textDecoration: 'none' }}>{e.title}</Link></h3>
-        <p>{e.summary}</p>
-        <div className="facts row">
-          <span>{e.category}</span>
-          <span className="sep" aria-hidden="true" />
-          <span>{priceLine(e, member)}</span>
-          {seatsLeft !== null && seatsLeft <= 8 ? <><span className="sep" aria-hidden="true" /><span className="left">{seatsLeft > 0 ? `${seatsLeft} left` : 'Waitlist open'}</span></> : null}
+        <div className="meta">
+          <h3><Link href={`/experiences/${e.id}`}>{e.title}</Link></h3>
+          <p>{[e.venueName, e.area].filter(Boolean).join(', ')}</p>
+          <p>{e.category}.{seats ? ` ${seats}` : ''}</p>
+          {why ? <div className="why"><span className="orb" aria-hidden="true" />{why}</div> : null}
         </div>
-        {why ? <div className="why"><span className="orb" aria-hidden="true" />{why}</div> : null}
-        <p style={{ marginTop: 10 }}><Link className="link muted" href={href}>View details</Link></p>
       </div>
     </article>
   );

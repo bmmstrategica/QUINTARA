@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { useMarket, usePermission, useResource, useSession } from '@quintara/app-core';
+import { usePermission, useResource, useSession } from '@quintara/app-core';
 import type { BookingStatus, Experience } from '@quintara/domain';
 import { ExperienceCard } from '@/components/experience';
 import { EmptyState, ResourceView } from '@/components/states';
@@ -24,7 +24,6 @@ function Experiences() {
   const canBook = usePermission('experiences.book');
   const isMember = usePermission('directory.view');
   const { session, guest } = useSession();
-  const { market } = useMarket();
   const intro = useSection('experiences');
   const guestIntro = useSection('experiences_guests');
   const [category, setCategory] = useQueryFilter('category');
@@ -39,9 +38,8 @@ function Experiences() {
     <div className="view">
       <div className="head">
         <div>
-          <p className="kick">Quintara {intro.title}{market ? ` · ${market.name}` : ''}</p>
-          <h2 className="page-title">{isEdited(intro, 'experiences') ? intro.summary : 'The season’s evenings, retreats and journeys'}</h2>
-          <p className="lede">{isMember ? (isEdited(intro, 'experiences') ? intro.description : 'Members reserve first, at member prices.') : isEdited(guestIntro, 'experiences_guests') ? guestIntro.description : 'Open experiences can be booked with a free guest account. Members-only evenings are marked.'}</p>
+          <h2 className="page-title">{isEdited(intro, 'experiences') ? intro.summary : 'Experiences'}</h2>
+          <p className="lede">{isMember ? (isEdited(intro, 'experiences') ? intro.description : 'Members reserve first, and at member prices.') : isEdited(guestIntro, 'experiences_guests') ? guestIntro.description : 'Open experiences can be booked with a free guest account. Members-only evenings are marked.'}</p>
         </div>
         {canBook ? null : <Link className="btn quiet" href="/apply">Apply for membership</Link>}
       </div>

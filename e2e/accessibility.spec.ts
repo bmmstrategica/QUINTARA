@@ -35,7 +35,7 @@ for (const theme of ['dark', 'light'] as const) {
       await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
       for (const path of ['/', '/experiences', '/bookings', '/profile', '/messages', '/notifications', '/concierge', '/members', '/qera', '/business', '/search?q=cape']) { await page.goto(WEB + path); await check(page, `web member ${path}`); }
       await page.goto(`${WEB}/experiences`);
-      await page.locator('article.item-row').first().getByRole('link', { name: 'View details' }).click();
+      await page.locator('article.item-row').first().getByRole('heading').getByRole('link').click();
       await check(page, 'web experience detail');
       await page.goto(`${WEB}/messages`);
       await page.getByRole('region', { name: 'Conversations' }).getByRole('link').first().click();
