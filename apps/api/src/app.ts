@@ -49,6 +49,8 @@ import { deliverEmails } from './email.ts';
 import * as partnerBookings from './partner-bookings.ts';
 import * as guests from './guests.ts';
 import * as markets from './markets.ts';
+import * as upcoming from './upcoming-cities.ts';
+import * as collections from './collections.ts';
 import * as content from './content.ts';
 import { formatMoney, MARKET_HEADER } from '@quintara/domain';
 import * as chief from './chief.ts';
@@ -267,12 +269,19 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.get('/v1/content/sections', () => content.listSections(db));
   // The city's own photographs in place of the house photography's, by scene (from the console's Photography section).
   app.get('/v1/house-photos', (request) => photography.housePhotos(db, request.ctx.marketId));
+  app.get('/v1/upcoming-cities', (request) => upcoming.listUpcomingCities(db, request.ctx));
+  app.put<{ Params: { id: string } }>('/v1/upcoming-cities/:id/interest', (request) => upcoming.setInterest(db, request.ctx, request.params.id, true));
+  app.delete<{ Params: { id: string } }>('/v1/upcoming-cities/:id/interest', (request) => upcoming.setInterest(db, request.ctx, request.params.id, false));
   app.get('/admin/v1/content/sections', (request) => content.listSectionsForStaff(db, request.ctx));
   app.put<{ Params: { key: string } }>('/admin/v1/content/sections/:key', (request) => content.updateSection(db, request.ctx, request.params.key, request.body));
   app.delete<{ Params: { key: string } }>('/admin/v1/content/sections/:key', (request) => content.resetSection(db, request.ctx, request.params.key));
   app.get('/admin/v1/markets', (request) => markets.listMarketsForStaff(db, request.ctx));
   app.post('/admin/v1/markets', (request) => markets.createMarket(db, request.ctx, request.body));
   app.patch<{ Params: { id: string } }>('/admin/v1/markets/:id', (request) => markets.setMarketOpen(db, request.ctx, request.params.id, request.body));
+  app.get('/admin/v1/upcoming-cities', (request) => upcoming.listUpcomingCitiesForStaff(db, request.ctx));
+  app.post('/admin/v1/upcoming-cities', (request) => upcoming.createUpcomingCity(db, request.ctx, request.body));
+  app.patch<{ Params: { id: string } }>('/admin/v1/upcoming-cities/:id', (request) => upcoming.updateUpcomingCity(db, request.ctx, request.params.id, request.body));
+  app.delete<{ Params: { id: string } }>('/admin/v1/upcoming-cities/:id', async (request, reply) => { await upcoming.deleteUpcomingCity(db, request.ctx, request.params.id); return reply.code(204).send(); });
 
   /* ---------- Sign-in by one-time code ---------- */
   app.get('/v1/auth/config', async () => ({ method: config.authMode }));
@@ -456,6 +465,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
 
   // Lifestyle services and the home page slides are open to everyone.
   app.get('/v1/home/slides', async (request) => lifestyle.listHomeSlides(db, request.ctx.marketId));
+  app.get('/v1/home/collections', async (request) => collections.listCollections(db, request.ctx.marketId));
   // Experiences, partners and services come with their photographs (from the Photography section), cover first.
   app.get('/v1/lifestyle/services', async (request) => photography.withPhotos(db, 'service', await lifestyle.listServices(db, request.ctx.marketId, Boolean(request.ctx.session))));
   app.get<{ Params: { id: string } }>('/v1/lifestyle/services/:id', async (request) => (await photography.withPhotos(db, 'service', [await lifestyle.getService(db, request.ctx, request.params.id)]))[0]);
@@ -785,6 +795,10 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.post('/admin/v1/home-slides', async (request) => lifestyle.createHomeSlide(db, request.ctx, request.ctx.marketId, request.body));
   app.patch<Id>('/admin/v1/home-slides/:id', (request, reply) => done(lifestyle.updateHomeSlide(db, request.ctx, request.params.id, request.body), reply));
   app.delete<Id>('/admin/v1/home-slides/:id', (request, reply) => done(lifestyle.deleteHomeSlide(db, request.ctx, request.params.id), reply));
+  app.get('/admin/v1/home-collections', (request) => collections.listCollectionsForStaff(db, request.ctx));
+  app.post('/admin/v1/home-collections', (request) => collections.createCollection(db, request.ctx, request.ctx.marketId, request.body));
+  app.patch<Id>('/admin/v1/home-collections/:id', (request) => collections.updateCollection(db, request.ctx, request.params.id, request.body));
+  app.delete<Id>('/admin/v1/home-collections/:id', (request, reply) => done(collections.deleteCollection(db, request.ctx, request.params.id), reply));
   app.get('/admin/v1/partners', (request) => partners.listPartnersForStaff(db, request.ctx));
   app.post('/admin/v1/partners', async (request) => partners.createPartner(db, request.ctx, request.ctx.marketId, request.body));
   app.patch<Id>('/admin/v1/partners/:id', (request, reply) => done(partners.updatePartner(db, request.ctx, request.params.id, request.body), reply));

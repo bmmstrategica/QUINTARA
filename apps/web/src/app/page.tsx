@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useMarket, usePermission, useResource, useSession } from '@quintara/app-core';
+import { useApi, useMarket, usePermission, useResource, useSession } from '@quintara/app-core';
 import { cityScenes, DIVISION_SCENE, sceneFor } from '@quintara/design-tokens';
 import type { Scene as SceneName } from '@quintara/design-tokens';
 import { formatDateTime, formatMoney } from '@quintara/domain';
-import type { Booking, Experience, HomeSlide, Product } from '@quintara/domain';
+import type { Booking, Experience, HomeCollection, HomeSlide, Product, UpcomingCity } from '@quintara/domain';
 import { ExperienceCard } from '@/components/experience';
 import { Photo } from '@/components/media';
 import { Scene } from '@/components/scene';
@@ -27,13 +27,15 @@ const LIVE = new Set(['confirmed', 'applied', 'waitlisted', 'awaiting_payment'])
 function Home({ isMember }: { isMember: boolean }) {
   const { session, guest } = useSession();
   const home = useResource(async (api) => {
-    const [experiences, bookings, notifications, products] = await Promise.all([
+    const [experiences, bookings, notifications, products, collections, upcoming] = await Promise.all([
       api.listExperiences(),
       isMember ? api.listBookings() : Promise.resolve([] as Booking[]),
       isMember ? api.listNotifications() : Promise.resolve([]),
       api.listProducts().catch(() => [] as Product[]),
+      api.listHomeCollections().catch(() => [] as HomeCollection[]),
+      api.listUpcomingCities().catch(() => [] as UpcomingCity[]),
     ]);
-    return { experiences, bookings, notifications, products };
+    return { experiences, bookings, notifications, products, collections, upcoming };
   }, [isMember]);
   const data = home.data;
   const live = (data?.bookings ?? []).filter((b) => LIVE.has(b.status));
@@ -50,10 +52,10 @@ function Home({ isMember }: { isMember: boolean }) {
       <Welcome isMember={isMember} firstName={session?.fullName.split(' ')[0] ?? guest?.fullName.split(' ')[0]} />
       {isMember && data ? <Briefing bookings={live} invitations={experiences.filter((e) => e.invited && !booked.has(e.id))} unread={data.notifications.filter((n) => !n.readAt).length} /> : null}
       {chosen.length ? <Season list={chosen.slice(0, 8)} isMember={isMember} statusOf={statusOf} /> : null}
-      {experiences.length ? <Collections experiences={experiences} /> : null}
+      {data?.collections.length ? <Curated collections={data.collections} /> : experiences.length ? <Collections experiences={experiences} /> : null}
       <Divisions isMember={isMember} />
       {data && data.products.length ? <MaisonEdit products={data.products} /> : null}
-      <Cities />
+      <Cities upcoming={data?.upcoming ?? []} signedIn={Boolean(session || guest)} />
       {!isMember ? <Invitation hasAccount={Boolean(session || guest)} /> : null}
     </div>
   );
@@ -189,7 +191,26 @@ function Season({ list, isMember, statusOf }: { list: Experience[]; isMember: bo
   );
 }
 
-/** The calendar by type of experience: a card each for the three largest. */
+/** Collections curated by the house in the console: each opens the experiences of one type. */
+function Curated({ collections }: { collections: HomeCollection[] }) {
+  return (
+    <section className="band" aria-labelledby="collections-title">
+      <div className="sec-h"><div><p className="kick">Collections</p><h2 id="collections-title">Curated by the house</h2></div></div>
+      <div className="coll">
+        {collections.map((c) => (
+          <Link key={c.id} className="xcard" href={c.category ? `/experiences?category=${encodeURIComponent(c.category)}` : '/experiences'}>
+            <div className="ph">
+              {c.src ? <Photo path={c.src} alt={c.altText} sizes="(max-width: 760px) 72vw, 33vw" /> : <Scene name={sceneFor(c.category)} sizes="(max-width: 760px) 72vw, 33vw" />}
+              <div className="over"><h3>{c.title}</h3>{c.subtitle ? <p>{c.subtitle}</p> : null}</div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Without curated collections: the calendar by type of experience, a card each for the three largest. */
 function Collections({ experiences }: { experiences: Experience[] }) {
   const counts = new Map<string, number>();
   for (const e of experiences) counts.set(e.category, (counts.get(e.category) ?? 0) + 1);
@@ -289,9 +310,9 @@ function MaisonEdit({ products }: { products: Product[] }) {
 }
 
 /** The cities Quintara is open in; choosing one switches the app to it. */
-function Cities() {
+function Cities({ upcoming, signedIn }: { upcoming: UpcomingCity[]; signedIn: boolean }) {
   const { markets, market, setMarket } = useMarket();
-  if (markets.length < 2) return null;
+  if (markets.length < 2 && !upcoming.length) return null;
   return (
     <section className="band" aria-labelledby="cities-title">
       <div className="sec-h"><div><p className="kick">Quintara cities</p><h2 id="cities-title">One membership. Every city.</h2></div></div>
@@ -305,7 +326,39 @@ function Cities() {
           </button>
         ))}
       </div>
+      {upcoming.length ? <OpeningNext initial={upcoming} signedIn={signedIn} /> : null}
     </section>
+  );
+}
+
+/** The cities Quintara opens next. Signed in, anyone can ask to hear when one opens; asking again withdraws it. */
+function OpeningNext({ initial, signedIn }: { initial: UpcomingCity[]; signedIn: boolean }) {
+  const api = useApi();
+  const [cities, setCities] = useState(initial);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => setCities(initial), [initial]);
+  const toggle = async (c: UpcomingCity) => {
+    setBusy(c.id); setError('');
+    try { setCities(await api.setCityInterest(c.id, !c.interested)); }
+    catch { setError('That did not go through. Please try again.'); }
+    finally { setBusy(null); }
+  };
+  return (
+    <div className="opening-next">
+      <h3 id="opening-next-title">Opening next</h3>
+      <ul>
+        {cities.map((c) => (
+          <li key={c.id}>
+            <div><b>{c.name}</b>{c.openingLabel ? <small>{c.openingLabel}</small> : null}{c.note ? <small>{c.note}</small> : null}</div>
+            {signedIn
+              ? <button type="button" className={c.interested ? 'btn ghost small' : 'btn small'} aria-pressed={c.interested} disabled={busy === c.id} onClick={() => void toggle(c)}>{c.interested ? 'You will hear first' : 'Register interest'}</button>
+              : <Link className="btn ghost small" href="/sign-in">Sign in to register interest</Link>}
+          </li>
+        ))}
+      </ul>
+      {error ? <p className="error" role="alert">{error}</p> : null}
+    </div>
   );
 }
 

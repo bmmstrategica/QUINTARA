@@ -530,3 +530,48 @@ test('a house photograph replaced in the Photography section shows in its place 
   await visitor.reload();
   await expect(visitor.locator('.div-hero .ph img')).toHaveAttribute('src', /^\/photos\/spa/);
 });
+
+test('collections curated and a city announced in the console appear on the home page; a member registers interest, counted for staff', async ({ browser }) => {
+  const stamp = Date.now().toString(36);
+  const collection = `The Winelands Edit ${stamp}`, city = `Lisbon ${stamp}`;
+
+  const content = await browser.newPage();
+  await adminSignIn(content, 'content@example.com');
+  await content.goto(`${ADMIN}/collections`);
+  const add = content.getByRole('form', { name: 'Add a collection' });
+  await add.getByLabel('Title', { exact: true }).fill(collection);
+  await add.getByLabel('Line under the title').fill('Long lunches and slow weekends an hour from town');
+  await add.getByLabel('Type of experience it opens').fill('Retreats');
+  await add.getByRole('button', { name: 'Add collection' }).click();
+  await expect(content.getByRole('textbox', { name: 'Title' }).first()).toHaveValue(collection);
+
+  const admin = await browser.newPage();
+  await adminSignIn(admin, 'admin@example.com');
+  await admin.goto(`${ADMIN}/cities`);
+  const announce = admin.getByRole('form', { name: 'Announce a city' });
+  await announce.getByLabel('City', { exact: true }).fill(city);
+  await announce.getByLabel('Opening', { exact: true }).fill('Summer 2027');
+  await announce.getByRole('button', { name: 'Announce city' }).click();
+  const row = admin.getByRole('row').filter({ has: admin.locator(`input[value="${city}"]`) });
+  await expect(row.getByRole('cell').nth(4)).toHaveText('0');
+
+  // A visitor sees both; the collection opens its type of experience.
+  const visitor = await browser.newPage();
+  await visitor.goto(WEB);
+  const card = visitor.getByRole('link', { name: new RegExp(collection) });
+  await expect(card).toContainText('Long lunches and slow weekends an hour from town');
+  await expect(card).toHaveAttribute('href', '/experiences?category=Retreats');
+  const item = visitor.locator('.opening-next li').filter({ hasText: city });
+  await expect(item).toContainText('Summer 2027');
+  await expect(item.getByRole('link', { name: 'Sign in to register interest' })).toBeVisible();
+
+  // A member registers interest; staff see the count.
+  const member = await browser.newPage();
+  await webSignIn(member, MEMBER);
+  await member.goto(WEB);
+  const mine = member.locator('.opening-next li').filter({ hasText: city });
+  await mine.getByRole('button', { name: 'Register interest' }).click();
+  await expect(mine.getByRole('button', { name: 'You will hear first' })).toHaveAttribute('aria-pressed', 'true');
+  await admin.reload();
+  await expect(admin.getByRole('row').filter({ has: admin.locator(`input[value="${city}"]`) }).getByRole('cell').nth(4)).toHaveText('1');
+});

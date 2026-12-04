@@ -563,6 +563,8 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
     getSession: () => call(() => state.session),
     listMarkets: () => call(() => MARKETS.filter((m) => m.isOpen)),
     getHousePhotos: () => call(() => ({})),
+    listUpcomingCities: () => call(() => []),
+    setCityInterest: () => call(() => []),
     listSectionCopy: () => call(() => SECTION_KEYS.map((key) => ({ key, ...SECTION_DEFAULTS[key], updatedAt: null }))),
     setMarket: (slug) => { marketSlug = slug; },
 
@@ -892,6 +894,7 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
       }),
     removeMyAvatar: () => call(() => { requireMember('profile.edit'); state.avatar = null; return { ...state.myProfile, avatarPath: null, connection: 'none' as const }; }),
     listHomeSlides: () => call(() => []),
+    listHomeCollections: () => call(() => []),
     listLifestyleServices: () => call(() => servicesHere().map(forViewer)),
     getLifestyleService: (serviceId) => call(() => {
       const service = servicesHere().find((x) => x.id === serviceId);

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { StaffMarket } from '@quintara/api-client';
+import { UpcomingCities } from '@/components/upcoming-cities';
 import { Loaded, useAdmin, useLoad, useRun } from '@/lib/admin';
 
 const ZONES = ['Africa/Johannesburg', 'Africa/Nairobi', 'Africa/Lagos', 'Africa/Cairo', 'Indian/Mauritius', 'Asia/Dubai', 'Europe/London', 'Europe/Paris', 'Europe/Lisbon', 'America/New_York'];
@@ -57,6 +58,7 @@ export default function CitiesPage() {
         <p className="muted" style={{ fontSize: 13, margin: 0 }}>A new city starts closed, with its own time zone and currency, so it can be prepared first.</p>
         <div><button className="btn" disabled={pending}>{pending ? 'Adding' : 'Add city'}</button></div>
       </form>
+      <UpcomingCities />
     </>
   );
 }

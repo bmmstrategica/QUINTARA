@@ -3,7 +3,7 @@ import type { TvEpisode, TvEpisodeInput, TvSeries, TvSeriesInput,
   AdvanceOrderInput, DeliveryOption, DeliveryOptionInput, DispatchInput, Order, OrderEvent, Product, ProductInput,
   PartnerBooking, HomeSlide, PhotoArea, PhotoSubjectArea, SitePhoto, LifestyleService, LifestyleServiceInput, ServicePackage, ServicePackageInput, ServiceRequest, ServiceRequestStatus,
   BusinessListing, BusinessPerson, BusinessRole, BusinessUpdate, BusinessUpdateInput, ListingEdit, RmEnquiry, Introduction,
-  Admission, ApplicationData, ApplicationStatus, ConciergeRequest, ConciergeStatus, Experience, Partner, PartnerInput, Privilege, PrivilegeInput, PublishStatus, ReportReason, StaffRole, Market, MarketInput, SectionCopy, SectionCopyInput, SectionKey, Residency, ApplicationQuestions, BuiltinQuestionKey, BuiltinQuestionInput, CustomQuestionInput, TwoFactorStatus, TwoFactorSetup } from '@quintara/domain';
+  Admission, ApplicationData, ApplicationStatus, ConciergeRequest, ConciergeStatus, Experience, Partner, PartnerInput, Privilege, PrivilegeInput, PublishStatus, ReportReason, StaffRole, Market, MarketInput, StaffUpcomingCity, UpcomingCityInput, StaffHomeCollection, HomeCollectionInput, SectionCopy, SectionCopyInput, SectionKey, Residency, ApplicationQuestions, BuiltinQuestionKey, BuiltinQuestionInput, CustomQuestionInput, TwoFactorStatus, TwoFactorSetup } from '@quintara/domain';
 import type { QeraConversationSummary, QeraConversationView, QeraDashboard, QeraEscalation, QeraKnowledgeEntry, QeraKnowledgeInput, QeraModelCall, QeraPromptVersion, QeraSettingsInput, QeraSettingsView } from '@quintara/domain';
 import { createRequester, queryString } from './http.ts';
 import type { HttpApiOptions } from './http.ts';
@@ -160,6 +160,11 @@ export interface AdminApi {
   /** Adds a city, closed. */
   createMarket(input: MarketInput): Promise<Market>;
   setMarketOpen(id: string, isOpen: boolean): Promise<Market>;
+  /** Cities announced as opening next, with how many people asked to hear when each opens. */
+  listUpcomingCities(): Promise<StaffUpcomingCity[]>;
+  createUpcomingCity(input: UpcomingCityInput): Promise<StaffUpcomingCity>;
+  updateUpcomingCity(id: string, changes: Partial<UpcomingCityInput>): Promise<StaffUpcomingCity>;
+  deleteUpcomingCity(id: string): Promise<void>;
   listSectionCopy(): Promise<SectionCopy[]>;
   updateSectionCopy(key: SectionKey, input: SectionCopyInput): Promise<SectionCopy>;
   /** Back to Quintara's default wording. */
@@ -288,6 +293,11 @@ export interface AdminApi {
   createHomeSlide(input: { kind: 'image'; imageId: string; caption?: string; position?: number } | { kind: 'video'; videoUrl: string; caption?: string; position?: number }): Promise<{ id: string }>;
   updateHomeSlide(id: string, changes: { caption?: string; position?: number; isActive?: boolean; imageId?: string }): Promise<void>;
   deleteHomeSlide(id: string): Promise<void>;
+  /** The home page's collections, curated by the house, in the city being worked in. */
+  listHomeCollections(): Promise<StaffHomeCollection[]>;
+  createHomeCollection(input: HomeCollectionInput): Promise<StaffHomeCollection>;
+  updateHomeCollection(id: string, changes: Partial<HomeCollectionInput>): Promise<StaffHomeCollection>;
+  deleteHomeCollection(id: string): Promise<void>;
   listPartners(): Promise<StaffPartner[]>;
   createPartner(input: PartnerInput): Promise<{ id: string }>;
   updatePartner(id: string, changes: Partial<PartnerInput>): Promise<void>;
@@ -341,6 +351,10 @@ export function createAdminApi(options: HttpApiOptions): AdminApi {
     listMarkets: () => request('GET', '/admin/v1/markets'),
     createMarket: (input) => request('POST', '/admin/v1/markets', input),
     setMarketOpen: (marketId, isOpen) => request('PATCH', `/admin/v1/markets/${encodeURIComponent(marketId)}`, { isOpen }),
+    listUpcomingCities: () => request('GET', '/admin/v1/upcoming-cities'),
+    createUpcomingCity: (input) => request('POST', '/admin/v1/upcoming-cities', input),
+    updateUpcomingCity: (cityId, changes) => request('PATCH', `/admin/v1/upcoming-cities/${id(cityId)}`, changes),
+    deleteUpcomingCity: (cityId) => request('DELETE', `/admin/v1/upcoming-cities/${id(cityId)}`),
     listSectionCopy: () => request('GET', '/admin/v1/content/sections'),
     updateSectionCopy: (key, input) => request('PUT', `/admin/v1/content/sections/${encodeURIComponent(key)}`, input),
     resetSectionCopy: (key) => request('DELETE', `/admin/v1/content/sections/${encodeURIComponent(key)}`),
@@ -437,6 +451,10 @@ export function createAdminApi(options: HttpApiOptions): AdminApi {
     createHomeSlide: (input) => request('POST', '/admin/v1/home-slides', input),
     updateHomeSlide: (slideId, changes) => request('PATCH', `/admin/v1/home-slides/${id(slideId)}`, changes),
     deleteHomeSlide: (slideId) => request('DELETE', `/admin/v1/home-slides/${id(slideId)}`),
+    listHomeCollections: () => request('GET', '/admin/v1/home-collections'),
+    createHomeCollection: (input) => request('POST', '/admin/v1/home-collections', input),
+    updateHomeCollection: (collectionId, changes) => request('PATCH', `/admin/v1/home-collections/${id(collectionId)}`, changes),
+    deleteHomeCollection: (collectionId) => request('DELETE', `/admin/v1/home-collections/${id(collectionId)}`),
     listPartners: () => request('GET', '/admin/v1/partners'),
     createPartner: (input) => request('POST', '/admin/v1/partners', input),
     updatePartner: (partnerId, changes) => request('PATCH', `/admin/v1/partners/${id(partnerId)}`, changes),

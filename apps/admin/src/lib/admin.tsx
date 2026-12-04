@@ -86,6 +86,7 @@ const NAV: [href: string, label: string, permissions: StaffPermission[]][] = [
   ['/boutique', 'Maison Quintara', ['admin.boutique.manage']],
   ['/tv', 'Quintara TV', ['admin.content.manage']],
   ['/home', 'Home page', ['admin.content.manage']],
+  ['/collections', 'Collections', ['admin.content.manage']],
   ['/photography', 'Photography', ['admin.content.manage', 'admin.experiences.manage', 'admin.providers.manage']],
   ['/descriptions', 'Descriptions', ['admin.content.manage']],
   ['/check-in', 'Check-in', ['admin.bookings.manage']],

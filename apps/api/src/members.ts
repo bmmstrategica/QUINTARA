@@ -121,7 +121,7 @@ export async function setMyAvatar(db: Queryable, ctx: RequestContext, mediaId: s
   const session = requireMember(ctx, 'profile.edit');
   await db.query('UPDATE profiles SET avatar_media_id = $2, updated_at = now() WHERE user_id = $1', [session.userId, mediaId]);
   // Earlier pictures of theirs that nothing uses any more are removed, not kept.
-  await db.query('DELETE FROM media m WHERE m.uploaded_by = $1 AND NOT EXISTS (SELECT 1 FROM profiles p WHERE p.avatar_media_id = m.id) AND NOT EXISTS (SELECT 1 FROM products p WHERE p.image_id = m.id) AND NOT EXISTS (SELECT 1 FROM home_slides h WHERE h.media_id = m.id)', [session.userId]);
+  await db.query('DELETE FROM media m WHERE m.uploaded_by = $1 AND NOT EXISTS (SELECT 1 FROM profiles p WHERE p.avatar_media_id = m.id) AND NOT EXISTS (SELECT 1 FROM products p WHERE p.image_id = m.id) AND NOT EXISTS (SELECT 1 FROM home_slides h WHERE h.media_id = m.id) AND NOT EXISTS (SELECT 1 FROM home_collections c WHERE c.media_id = m.id)', [session.userId]);
   await audit(db, session.userId, mediaId ? 'profile.picture_set' : 'profile.picture_removed', 'user', session.userId);
   return getMyProfile(db, ctx);
 }

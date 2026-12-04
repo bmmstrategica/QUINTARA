@@ -9,6 +9,7 @@ import { ActionError, ResourceView } from '@/components/states';
 import { Gallery } from '@/components/media';
 import { ItemImage } from '@/components/scene';
 import { sceneFor } from '@quintara/design-tokens';
+import { Story } from '@/components/story';
 
 export default function PartnerPage() {
   const { id } = useParams<{ id: string }>();
@@ -30,7 +31,7 @@ export default function PartnerPage() {
             <div className="dgrid">
               <div>
                 <div className="backrow"><Link href="/lifestyle" className="backlink"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M15 5l-7 7 7 7" /></svg>All partners</Link></div>
-                {p.description ? <p className="story">{p.description}</p> : null}
+                {p.description ? <Story text={p.description} /> : null}
                 <Gallery photos={p.photos} />
                 <h3>Privileges for members</h3>
                 {p.privileges.length === 0 ? <p className="muted" style={{ marginTop: '0.8rem' }}>Nothing on offer at the moment.</p> : null}

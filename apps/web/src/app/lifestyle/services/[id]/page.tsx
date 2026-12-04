@@ -10,6 +10,7 @@ import { Gallery } from '@/components/media';
 import { ItemImage } from '@/components/scene';
 import { sceneFor } from '@quintara/design-tokens';
 import { useSection } from '@/components/section-copy';
+import { Story } from '@/components/story';
 
 export default function ServicePage() {
   const { id } = useParams<{ id: string }>();
@@ -33,7 +34,7 @@ export default function ServicePage() {
             <div className="dgrid">
               <div>
                 <div className="backrow"><Link href="/lifestyle" className="backlink"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M15 5l-7 7 7 7" /></svg>The directory</Link></div>
-                {x.description ? <p className="story">{x.description}</p> : null}
+                {x.description ? <Story text={x.description} /> : null}
                 <Gallery photos={x.photos} />
                 <h3>Packages</h3>
                 <p className="muted" style={{ margin: '0.6rem 0 0' }}>{intro.description}</p>

@@ -21,7 +21,7 @@ export interface TestServer {
   payments: MockPaymentProvider;
   email: MockEmailProvider;
   /** A signed-in staff browser: call(method, url, body) returns { status, body }. */
-  staff(email: string): Promise<(method: string, url: string, body?: unknown) => Promise<{ status: number; body: any }>>;
+  staff(email: string): Promise<(method: string, url: string, body?: unknown, headers?: Record<string, string>) => Promise<{ status: number; body: any }>>;
   /** A fresh client with its own cookie jar, like a separate browser. */
   client(): QuintaraApi;
   /** What QÉRA sent on WhatsApp. */
@@ -64,8 +64,8 @@ export async function startServer(overrides: Partial<import('../src/app.ts').App
   const staff = async (email: string) => {
     const signIn = await app.inject({ method: 'POST', url: '/admin/v1/session', payload: { email } });
     const cookie = signIn.cookies.map((c) => `${c.name}=${c.value}`).join('; ');
-    return async (method: string, url: string, body?: unknown) => {
-      const response = await app.inject({ method: method as 'GET', url, headers: { cookie }, payload: body as object | undefined });
+    return async (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) => {
+      const response = await app.inject({ method: method as 'GET', url, headers: { ...headers, cookie }, payload: body as object | undefined });
       return { status: response.statusCode, body: response.body ? JSON.parse(response.body) : null };
     };
   };

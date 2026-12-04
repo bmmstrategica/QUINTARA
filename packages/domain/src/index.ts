@@ -201,6 +201,18 @@ export const marketInputSchema = z.object({
   currency: z.string().trim().length(3, 'Use a three-letter currency code, for example ZAR').transform((v) => v.toUpperCase()),
 });
 export type MarketInput = z.input<typeof marketInputSchema>;
+
+/** A city Quintara will open next, announced in the apps ("London, Spring 2027"). */
+export interface UpcomingCity { id: string; name: string; openingLabel: string; note: string; interested: boolean }
+export interface StaffUpcomingCity extends Omit<UpcomingCity, 'interested'> { position: number; isPublished: boolean; interestCount: number }
+export const upcomingCityInputSchema = z.object({
+  name: z.string().trim().min(2, 'Enter the city').max(60),
+  openingLabel: z.string().trim().max(60).default(''),
+  note: z.string().trim().max(240).default(''),
+  position: z.number().int().min(0).max(10000).default(0),
+  isPublished: z.boolean().default(true),
+});
+export type UpcomingCityInput = z.input<typeof upcomingCityInputSchema>;
 /** The instant of a local date and time in a city's time zone, as an ISO string: 18:30 on 2026-11-20 in Africa/Nairobi. */
 export function localToInstant(date: string, time: string, zone: string): string {
   const guess = new Date(`${date}T${time}:00Z`);
@@ -754,6 +766,23 @@ export type ServiceRequestInput = z.input<typeof serviceRequestInputSchema>;
 
 /** One item in the welcome area of the home page: a photograph, or a film by link. */
 export interface HomeSlide { id: string; kind: 'image' | 'video'; src: string; caption: string }
+
+/**
+ * A collection "curated by the house": a card on the home page opening the experiences of one type. `src` is its own
+ * photograph, or null for the house photograph of that type.
+ */
+export interface HomeCollection { id: string; title: string; subtitle: string; category: string; src: string | null; altText: string }
+export interface StaffHomeCollection extends HomeCollection { imageId: string | null; position: number; isActive: boolean }
+export const homeCollectionInputSchema = z.object({
+  title: z.string().trim().min(2, 'Give the collection a title').max(80),
+  subtitle: z.string().trim().max(160).default(''),
+  category: z.string().trim().max(60).default(''),
+  imageId: z.uuid().nullable().default(null),
+  altText: z.string().trim().max(200).default(''),
+  position: z.number().int().min(0).max(10000).default(0),
+  isActive: z.boolean().default(true),
+});
+export type HomeCollectionInput = z.input<typeof homeCollectionInputSchema>;
 
 /** Where a photograph added in the Photography section is shown. The library keeps photographs for later; it is not shown anywhere. */
 export const PHOTO_AREAS = ['experience', 'partner', 'service', 'library', 'house'] as const;

@@ -459,6 +459,26 @@ kept the ivory text meant for the header over a photograph.
   device.
 - Not yet run against a PostgreSQL server or in production. Nothing has been deployed.
 
+## 4k. Redesign content imported; Collections and Opening next (December 2026)
+
+Requested by Quintara: put the redesign mockup's experiences, partners and services, with their photographs, into the live system, editable in the admin console; and add the mockup's **Collections, curated by the house** and the cities **opening next**.
+
+**One-time import** (`apps/api/src/import-content-cli.ts`, `pnpm --filter @quintara/api run import:content`, with `-- --dry` to preview). It adds, through the same functions the console uses (validation, audit log, acting as the first administrator):
+
+- 14 experiences (8 Cape Town, 3 Johannesburg, 3 Durban), published, with their real capacity, prices, admission and times in South African time. The description holds the story, then "The programme" and "Included" as paragraphs, shown as such on the web. No seats are marked as sold.
+- 8 partners, each with its member privilege (unlimited uses), and 3 services, each with packages priced on request.
+- 9 collections (three per city) and four cities opening next: London (Spring 2027), Lisbon (Summer 2027), Dubai (Autumn 2027), Mauritius (2028).
+- One photograph per item, downloaded from Unsplash at up to 2400 px (the web app's copy if Unsplash is unreachable), with a description for screen readers. See `docs/PHOTO-CREDITS.md`.
+- Durban, absent from production, is added **closed**; staff open it under Cities when ready.
+
+It is safe to run again: whatever it imported once (recorded in the audit log as `content.imported`) is never added back, even if staff renamed or deleted it, and anything already present by name in its city is left alone.
+
+**Collections** (migration 0045, `home_collections`). On the console's new **Collections** page (Content Manager permission), staff add, edit, reorder, hide and remove each city's cards: a title, a line, the type of experience it opens, and an optional photograph (cropped or replaced in place; without one, the house photograph for that type). With no collections, the home page shows the three largest types, as before.
+
+**Opening next** (migration 0045, `upcoming_cities`, `upcoming_city_interest`). On **Cities** (cities permission), staff announce, edit, reorder, hide and remove upcoming cities. The web home page lists them under the cities. Anyone signed in can **Register interest** (and withdraw it); staff see the count for each city. Interest is personal data: it is in the person's data export and is erased with their account.
+
+**Evidence**: `test/import-content.test.ts` (a production-like database: everything added, existing content untouched, dry run writes nothing, staff edits shown, a second run adds nothing), `test/home-collections-and-upcoming-cities.test.ts` (curation per city, ordering, hiding, photograph or house photograph, permissions, audit; interest, counts, hiding, export, removal), the route guard, and an end-to-end journey (console to web, interest counted).
+
 ## 5. Security assessment
 
 Already strong before this work (docs/SECURITY.md): two-factor for every account, hashed tokens, separate staff
@@ -542,6 +562,9 @@ Statuses: **Tested** = implemented and tested. **Credentials** = implemented, aw
 | | Support role: guest lists and check-in | Tested | Phase 4 fix |
 | | Deployment pipeline, preflight, smoke test, release workflow | Tested | release workflow not run: needs hosts and secrets |
 | | Production deployment | Blocked | needs approval, hosting accounts and DNS (LAUNCH_CHECKLIST.md) |
+| | Redesign content imported (experiences, partners, services, photographs), editable in the console | Tested | 4k; import run on production, see DEPLOYMENT.md |
+| | Collections curated by the house, per city, edited in the console | Tested | 4k; API and e2e |
+| | Opening next: cities announced, interest registered and counted | Tested | 4k; API and e2e |
 
 ## 7. GitHub and approvals
 

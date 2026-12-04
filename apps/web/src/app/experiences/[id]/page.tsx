@@ -11,6 +11,7 @@ import { Gallery } from '@/components/media';
 import { ItemImage } from '@/components/scene';
 import { PayBooking } from '@/components/pay';
 import { ActionError, ResourceView } from '@/components/states';
+import { Story } from '@/components/story';
 
 const OFFER_LABEL: Partial<Record<BookingOffer, string>> = { reserve: 'Reserve', rsvp: 'RSVP', apply: 'Apply to attend', waitlist: 'Join waitlist' };
 
@@ -59,7 +60,7 @@ function ExperienceDetail({ experience, booking, onChanged }: { experience: Expe
             <div><dt>Dress</dt><dd>{experience.dressCode}</dd></div>
             <div><dt>Hosted by</dt><dd>{experience.host}</dd></div>
           </dl>
-          {experience.description ? <p className="story">{experience.description}</p> : null}
+          {experience.description ? <Story text={experience.description} /> : null}
           <Gallery photos={experience.photos} />
           {experience.programme.length > 0 ? (
             <>
