@@ -4,10 +4,13 @@ import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useAction, usePermission, useResource } from '@quintara/app-core';
 import { BUSINESS_ROLE_LABEL, BUSINESS_ROLES, INTRODUCTION_STATUS_LABEL, LISTING_KIND_LABEL, LISTING_KINDS, listingInputSchema } from '@quintara/domain';
-import type { BusinessListing, BusinessRole, Introduction, ListingInput, ListingKind } from '@quintara/domain';
-import { QuintaraBusiness } from '@/components/relationship-manager';
-import { ActionError, ResourceView } from '@/components/states';
-import { useSection } from '@/components/section-copy';
+import type { BusinessListing, BusinessRole, BusinessUpdate, Introduction, ListingInput, ListingKind } from '@quintara/domain';
+import { QuintaraUpdates, RelationshipManagerPanel } from '@/components/relationship-manager';
+import { ClubHeader, ClubLock, useClubAccess } from '@/components/club-header';
+import { Icon } from '@/components/header';
+import { LIcon } from '@/components/qera-lodestar';
+import { ActionError, Loading, ResourceView } from '@/components/states';
+import { isEdited, useSection } from '@/components/section-copy';
 import { FilterChips, useQueryFilter } from '@/components/filter-chips';
 
 const LISTING_STATUS: Record<BusinessListing['status'], string> = { pending: 'With the team for review', published: 'Published', declined: 'Not published', closed: 'Closed' };
@@ -23,39 +26,46 @@ function Business() {
   const intro = useSection('business');
   const reload = () => { listings.reload(); introductions.reload(); };
   const [kind, setKind] = useQueryFilter('kind', LISTING_KINDS);
+  const [about, setAbout] = useState<BusinessUpdate | null>(null);
+  const [adding, setAdding] = useState(false);
+  const pursue = (u: BusinessUpdate) => { setAbout(u); document.getElementById('relationship-manager')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const access = useClubAccess();
+  if (!access.ready) return <Loading />;
+  if (!access.member) return <ClubLock active="business" />;
   return (
     <>
-      <div className="head">
+      <ClubHeader active="business">{isEdited(intro, 'business') ? <p className="lede">{intro.description}</p> : null}</ClubHeader>
+      <div className="biz-split">
         <div>
-          <h2>Business</h2>
-          <p className="lede">{intro.description}</p>
+          <ResourceView resource={listings} isEmpty={() => false}>
+            {(list) => {
+              const shown = list.filter((l) => !kind || l.kind === kind);
+              return <>
+                {list.length ? <FilterChips label="Kind of listing" value={kind} onChange={setKind} options={[['', 'All'], ...LISTING_KINDS.filter((k) => list.some((l) => l.kind === k)).map((k) => [k, LISTING_KIND_LABEL[k]] as const)]} /> : null}
+                <div className="biz-list">
+                  {kind ? null : <QuintaraUpdates onPursue={pursue} />}
+                  {shown.map((listing) => <ListingItem key={listing.id} listing={listing} onChanged={reload} />)}
+                  {!shown.length && (kind || !list.length) ? <p className="muted biz-empty">{kind ? 'Nothing of this kind at the moment.' : 'Nothing from members is addressed to your role at the moment.'}</p> : null}
+                </div>
+              </>;
+            }}
+          </ResourceView>
+          <p className="secure"><LIcon name="shield" /><span>Quintara is not an investment marketplace. It introduces members to one another; it does not offer, arrange or advise on investments, and takes no part in anything members agree between themselves.</span></p>
+
+          <ResourceView resource={introductions}>
+            {(list) => list.length ? (
+              <section className="panel" style={{ marginTop: '2rem' }}>
+                <h3>Introductions</h3>
+                {list.map((i) => <IntroductionItem key={i.id} introduction={i} onChanged={reload} />)}
+              </section>
+            ) : null}
+          </ResourceView>
+
+          {canPost ? (adding ? <NewListing onCreated={reload} onClose={() => setAdding(false)} /> : <div style={{ marginTop: '2rem' }}><button className="btn quiet" onClick={() => setAdding(true)}>Add a listing</button></div>)
+            : <p className="muted" style={{ marginTop: '2rem' }}>Posting is open to members the team has recognised as a founder, investor, creative or executive. Ask the concierge desk if that should include you.</p>}
         </div>
+        <RelationshipManagerPanel about={about} onClear={() => setAbout(null)} />
       </div>
-      <p className="notice">Quintara introduces members to one another. It does not offer, arrange or advise on investments, and takes no part in anything members agree between themselves.</p>
-
-      <QuintaraBusiness />
-
-      <ResourceView resource={introductions}>
-        {(list) => list.length ? (
-          <section className="panel" style={{ marginBottom: '2.5rem' }}>
-            <h3>Introductions</h3>
-            {list.map((i) => <IntroductionItem key={i.id} introduction={i} onChanged={reload} />)}
-          </section>
-        ) : null}
-      </ResourceView>
-
-      <h3 style={{ fontStyle: 'italic', marginBottom: '0.6rem' }}>From members</h3>
-      <ResourceView resource={listings} isEmpty={(list) => list.length === 0} empty={<p className="muted">Nothing is addressed to your role at the moment.</p>}>
-        {(list) => {
-          const shown = list.filter((l) => !kind || l.kind === kind);
-          return <>
-            <FilterChips label="Kind of listing" value={kind} onChange={setKind} options={[['', 'All', list.length], ...LISTING_KINDS.filter((k) => list.some((l) => l.kind === k)).map((k) => [k, LISTING_KIND_LABEL[k], list.filter((l) => l.kind === k).length] as const)]} />
-            {shown.length ? shown.map((listing) => <ListingItem key={listing.id} listing={listing} onChanged={reload} />) : <p className="muted">Nothing of this kind at the moment.</p>}
-          </>;
-        }}
-      </ResourceView>
-
-      {canPost ? <NewListing onCreated={reload} /> : <p className="muted" style={{ marginTop: '2rem' }}>Posting is open to members the team has recognised as a founder, investor, creative or executive. Ask the concierge desk if that should include you.</p>}
     </>
   );
 }
@@ -67,15 +77,12 @@ function ListingItem({ listing: l, onChanged }: { listing: BusinessListing; onCh
   const close = useAction(async (api) => { await api.closeBusinessListing(l.id); return true; });
   const open = l.myRequest === 'requested' || l.myRequest === 'offered';
   return (
-    <article className="item-row plain">
+    <article className="biz-row" aria-label={l.title}>
       <div>
+        <p className="biz-kind">{LISTING_KIND_LABEL[l.kind]}{l.sector ? ` · ${l.sector}` : ''}</p>
         <h3>{l.title}</h3>
         <p>{l.summary}</p>
-        <div className="facts row">
-          <span className="tag accent">{LISTING_KIND_LABEL[l.kind]}</span>
-          {l.sector ? <span className="tag">{l.sector}</span> : null}
-          <span>{l.mine ? `Shown to ${l.audience.map((role) => BUSINESS_ROLE_LABEL[role].toLowerCase()).join(', ')}.` : `${l.postedBy.fullName}, ${l.postedBy.position}, ${l.postedBy.company}.`}</span>
-        </div>
+        <small>{l.mine ? `Yours. Shown to ${l.audience.map((role) => BUSINESS_ROLE_LABEL[role].toLowerCase()).join(', ')}.` : `${l.postedBy.fullName}, ${l.postedBy.company}`}</small>
         {l.mine && l.reviewNote ? <p className="notice">From the team: {l.reviewNote}</p> : null}
         {asking ? (
           <form className="stack" style={{ marginTop: '1rem' }} onSubmit={async (event) => { event.preventDefault(); if (await request.run()) { setAsking(false); onChanged(); } }}>
@@ -92,7 +99,7 @@ function ListingItem({ listing: l, onChanged }: { listing: BusinessListing; onCh
         {l.mine ? <span className={`tag ${l.status === 'published' ? 'positive' : l.status === 'pending' ? 'accent' : ''}`}>{LISTING_STATUS[l.status]}</span> : null}
         {l.mine && (l.status === 'pending' || l.status === 'published') ? <button className="btn quiet small" disabled={close.pending} onClick={async () => { if (window.confirm('Close this listing?') && (await close.run())) onChanged(); }}>Close listing</button> : null}
         {!l.mine && l.myRequest ? <span className={`tag ${l.myRequest === 'accepted' ? 'positive' : 'accent'}`}>{INTRODUCTION_STATUS_LABEL[l.myRequest]}</span> : null}
-        {!l.mine && !open && l.myRequest !== 'accepted' && !asking ? <button className="btn small" onClick={() => setAsking(true)}>Request an introduction</button> : null}
+        {!l.mine && !open && l.myRequest !== 'accepted' && !asking ? (l.kind === 'capital' ? <><span className="tag gold"><Icon name="lock" size={14} />Verified investors</span><button className="btn quiet small" onClick={() => setAsking(true)}>Request an introduction</button></> : <button className="btn quiet small" onClick={() => setAsking(true)}>Express interest</button>) : null}
       </div>
     </article>
   );
@@ -124,7 +131,7 @@ function IntroductionItem({ introduction: i, onChanged }: { introduction: Introd
   );
 }
 
-function NewListing({ onCreated }: { onCreated: () => void }) {
+function NewListing({ onCreated, onClose }: { onCreated: () => void; onClose: () => void }) {
   const [form, setForm] = useState<{ kind: ListingKind; title: string; summary: string; sector: string; audience: BusinessRole[] }>({ kind: 'partnership', title: '', summary: '', sector: '', audience: [] });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
@@ -176,7 +183,7 @@ function NewListing({ onCreated }: { onCreated: () => void }) {
         </fieldset>
         <ActionError error={create.error} />
         {sent ? <p className="notice" role="status">Sent to the team for review. You will be told when it is published.</p> : null}
-        <div><button className="btn" disabled={create.pending}>{create.pending ? 'Sending' : 'Send for review'}</button></div>
+        <div className="row"><button className="btn" disabled={create.pending}>{create.pending ? 'Sending' : 'Send for review'}</button><button type="button" className="btn quiet" onClick={onClose}>Close</button></div>
       </form>
     </section>
   );

@@ -7,7 +7,7 @@ import { useAction, useResource, useSession } from '@quintara/app-core';
 import { CONCIERGE_SPECIALIST, earliestDate, leadTimeLabel, longDay, packagePriceLabel, SERVICE_REQUEST_STATUS_LABEL } from '@quintara/domain';
 import type { DirectoryEntry, LifestyleService, Partner, ServiceRequest } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
-import { useSection } from '@/components/section-copy';
+import { isEdited, useSection } from '@/components/section-copy';
 import { sceneFor } from '@quintara/design-tokens';
 import { ItemImage } from '@/components/scene';
 
@@ -21,30 +21,33 @@ export function LifestyleCurator() {
   const [details, setDetails] = useState('');
   const [sent, setSent] = useState<string | null>(null);
   const write = useAction((api) => api.createConciergeRequest({ category: 'personal', subject, details, neededBy: null }));
+  const initials = CONCIERGE_SPECIALIST.shortName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2);
   return (
-    <section id="curator" className="panel" style={{ marginBottom: '2.5rem', scrollMarginTop: '9rem' }} aria-label="Your Lifestyle Curator">
-      <div className="curator">
-      <span className="mono" aria-hidden="true">{CONCIERGE_SPECIALIST.shortName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2)}</span>
-      <div>
-      <p className="kick" style={{ margin: 0 }}>Your Lifestyle Curator</p>
-      <h3>{CONCIERGE_SPECIALIST.name}</h3>
-      <p style={{ marginTop: '0.5rem' }}>{curator.summary ? `${curator.summary.charAt(0).toUpperCase()}${curator.summary.slice(1)}. ` : ''}{curator.description}</p>
-      {sent ? <p className="notice" role="status">Thank you. {CONCIERGE_SPECIALIST.shortName} has your message. <Link href={`/concierge/${sent}`}>Follow her reply</Link>.</p> : null}
-      {!session ? <p className="muted">Members can write to her directly. Guests reach her by asking to book a service below.</p> : open ? (
-        <form className="stack" aria-label={`Write to ${CONCIERGE_SPECIALIST.shortName}`} onSubmit={async (event) => { event.preventDefault(); const made = await write.run(); if (made) { setSent(made.id); setOpen(false); setSubject(''); setDetails(''); } }}>
-          <label>Subject<input value={subject} maxLength={120} onChange={(event) => setSubject(event.target.value)} />{write.error?.fields?.subject ? <span className="field-error" role="alert">{write.error.fields.subject}</span> : null}</label>
-          <label>What you would like arranged<textarea value={details} maxLength={2000} onChange={(event) => setDetails(event.target.value)} placeholder="Dates, number of people, preferences" />{write.error?.fields?.details ? <span className="field-error" role="alert">{write.error.fields.details}</span> : null}</label>
-          <ActionError error={write.error} />
-          <div className="row"><button className="btn small" disabled={write.pending}>{write.pending ? 'Sending' : `Send to ${CONCIERGE_SPECIALIST.shortName}`}</button><button type="button" className="btn quiet small" onClick={() => setOpen(false)}>Cancel</button></div>
-        </form>
-      ) : <div className="row"><button className="btn small" onClick={() => { setSent(null); setOpen(true); }}>Write to {CONCIERGE_SPECIALIST.shortName}</button><Link className="btn quiet small" href="/qera">Ask QÉRA first</Link></div>}
+    <section id="curator" className="panel curator-panel" aria-label="Your Lifestyle Curator">
+      <div className="curator-who">
+        <span className="face tone-0" aria-hidden="true">{initials}</span>
+        <div>
+          <p className="kick">Your Lifestyle Curator</p>
+          <h3>{CONCIERGE_SPECIALIST.shortName}</h3>
+          <p className="small muted">{CONCIERGE_SPECIALIST.role}</p>
+        </div>
       </div>
+      <div>
+        <p>QÉRA handles bookings with our partners. {CONCIERGE_SPECIALIST.shortName.split(' ')[0]} steps in for what needs a person: the impossible table, a surprise, a problem at midnight.{curator.updatedAt && curator.description ? ` ${curator.description}` : ''}</p>
+        {sent ? <p className="notice" role="status">Thank you. {CONCIERGE_SPECIALIST.shortName} has your message. <Link href={`/concierge/${sent}`}>Follow her reply</Link>.</p> : null}
+        {!session ? <p className="muted small">Members can write to her directly. Guests reach her by asking to book a service.</p> : open ? (
+          <form className="stack" aria-label={`Write to ${CONCIERGE_SPECIALIST.shortName}`} onSubmit={async (event) => { event.preventDefault(); const made = await write.run(); if (made) { setSent(made.id); setOpen(false); setSubject(''); setDetails(''); } }}>
+            <label>Subject<input value={subject} maxLength={120} onChange={(event) => setSubject(event.target.value)} />{write.error?.fields?.subject ? <span className="field-error" role="alert">{write.error.fields.subject}</span> : null}</label>
+            <label>What you would like arranged<textarea value={details} maxLength={2000} onChange={(event) => setDetails(event.target.value)} placeholder="Dates, number of people, preferences" />{write.error?.fields?.details ? <span className="field-error" role="alert">{write.error.fields.details}</span> : null}</label>
+            <ActionError error={write.error} />
+            <div className="row"><button className="btn small" disabled={write.pending}>{write.pending ? 'Sending' : `Send to ${CONCIERGE_SPECIALIST.shortName}`}</button><button type="button" className="btn quiet small" onClick={() => setOpen(false)}>Cancel</button></div>
+          </form>
+        ) : <div className="row"><button className="btn small" onClick={() => { setSent(null); setOpen(true); }}>Message {CONCIERGE_SPECIALIST.shortName.split(' ')[0]}</button><span className="small muted">Replies within the hour, 08:00 to 20:00</span></div>}
       </div>
     </section>
   );
 }
 
-/** Who to ask for and how to reach them: members only (the server sends nothing to visitors). */
 export function ContactFacts({ entry }: { entry: Pick<LifestyleService, 'contactName' | 'contactEmail' | 'contactPhone'> }) {
   if (!entry.contactName && !entry.contactEmail && !entry.contactPhone) return null;
   return (
@@ -71,55 +74,46 @@ export function LifestyleDirectory({ isMember }: { isMember: boolean }) {
   // Kept in the address (?show=partner|service, ?category=…), so the menu's shortcuts land here. Partners are for members only.
   const [kind, setKind] = useQueryFilter<Exclude<Kind, ''>>('show', isMember ? ['partner', 'service'] : ['service']);
   const [category, setCategory] = useQueryFilter('category');
-  const [version, setVersion] = useState(0);
+  const [version] = useState(0);
   const entries: DirectoryEntry[] = [
     ...(partners.data ?? []).map((p) => ({ kind: 'partner' as const, ...p })),
     ...(services.data ?? []).map((x) => ({ kind: 'service' as const, ...x })),
   ];
   const shown = entries.filter((e) => (!kind || e.kind === kind) && (!category || e.category === category));
+  const own = isEdited(intro, 'partners');
+  const ofKind = entries.filter((e) => !kind || e.kind === kind);
   return (
-    <section style={{ marginBottom: '3rem' }} aria-label={intro.title}>
-      <div className="head" style={{ marginBottom: 0 }}>
-        <div>
-          <p className="kick">The directory</p>
-          <h2>{intro.title}</h2>
-          <p className="muted" style={{ margin: '0.6rem 0 0.4rem' }}>{intro.description}{isMember ? ` ${privileges.description}` : ' Members also see our partners and their privileges.'}</p>
-        </div>
-      </div>
-      {isMember ? <div style={{ marginTop: '1rem' }}><FilterChips label="Partners or services" value={kind} onChange={setKind} options={[['', 'Partners and services'], ['partner', 'Partners'], ['service', 'Services']]} /></div> : null}
-      {entries.length ? <FilterChips label="Category" value={category} onChange={setCategory} options={[['', 'Every category'], ...[...new Set(entries.filter((e) => !kind || e.kind === kind).map((e) => e.category))].sort().map((c) => [c, c] as const)]} /> : null}
+    <section className="lsdir" aria-labelledby="lsdir-title">
+      <h2 id="lsdir-title">{own ? intro.title : 'Partners and services'}</h2>
+      <p className="muted lsdir-lede">{own ? intro.description : isMember ? 'Members see each partner’s benefit and codes.' : 'Services you can ask Quintara to arrange. Members also see our partners and their privileges.'}{isMember && isEdited(privileges, 'privileges') ? ` ${privileges.description}` : ''}</p>
+      {isMember ? <FilterChips label="Partners or services" value={kind} onChange={setKind} options={[['', 'Everything'], ['partner', 'Partners'], ['service', 'Services']]} /> : null}
+      {entries.length ? <FilterChips label="Category" value={category} onChange={setCategory} options={[['', 'Every category'], ...[...new Set(ofKind.map((e) => e.category))].sort().map((c) => [c, c, ofKind.filter((e) => e.category === c).length] as const)]} /> : null}
       <ResourceView resource={services}>
-        {() => !shown.length ? <p className="muted">{entries.length ? 'Nothing in this category yet.' : 'The directory will fill as partners and services join.'}</p>
-          : [...new Set(shown.map((e) => e.category))].sort().map((group) => (
-            <div key={group} role="group" aria-label={group}>
-              <h4 className="group-label">{group}</h4>
-              {shown.filter((e) => e.category === group).sort((x, y) => x.name.localeCompare(y.name)).map((e) => e.kind === 'partner'
-                ? <PartnerItem key={e.id} partner={e} />
-                : <ServiceItem key={e.id} service={e} isMember={Boolean(session)} onRequested={() => setVersion(version + 1)} />)}
-            </div>
-          ))}
+        {() => !shown.length ? <p className="muted">{entries.length ? 'Nothing in this category yet.' : 'The directory will fill as partners and services join.'}</p> : (
+          <div className="lgrid">
+            {[...shown].sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'partner' ? -1 : 1) || x.category.localeCompare(y.category) || x.name.localeCompare(y.name)).map((e) => <DirectoryCard key={e.id} entry={e} />)}
+          </div>
+        )}
       </ResourceView>
       {session ? <MyRequests key={version} /> : null}
     </section>
   );
 }
 
-function PartnerItem({ partner }: { partner: Partner }) {
-  const open = partner.privileges.filter((v) => v.available).length;
+/** A partner or service as a card, as the mockup: the photograph, what it is, where, and the member benefit. Opens its own page (packages, privileges, booking). */
+function DirectoryCard({ entry: e }: { entry: DirectoryEntry }) {
+  const href = e.kind === 'partner' ? `/lifestyle/${e.id}` : `/lifestyle/services/${e.id}`;
+  const benefit = e.kind === 'partner' ? (e.privileges.find((v) => v.available)?.title ?? e.offer) : e.offer;
   return (
-    <article className="item-row plain lcard" aria-label={partner.name}>
-      <Link className="ph" href={`/lifestyle/${partner.id}`} tabIndex={-1} aria-hidden="true"><ItemImage photos={partner.photos} scene={sceneFor(`${partner.category} ${partner.name}`, partner.id)} sizes="(max-width: 760px) 90vw, 220px" /></Link>
-      <div>
-        <h3><Link href={`/lifestyle/${partner.id}`}>{partner.name}</Link></h3>
-        <p>{partner.summary}</p>
-        {partner.offer && partner.offer !== partner.summary ? <p className="muted">{partner.offer}</p> : null}
-        <div className="facts row"><span className="tag gold">Partner</span>{partner.address || partner.area ? <span>{partner.address || partner.area}.</span> : null}</div>
-        <ContactFacts entry={partner} />
-      </div>
-      <div className="actions">
-        {open ? <span className="tag accent">{open} privilege{open > 1 ? 's' : ''}</span> : null}
-        <Link className="btn quiet small" href={`/lifestyle/${partner.id}`}>View</Link>
-      </div>
+    <article className="lcard2" aria-label={e.name}>
+      <Link className="ph" href={href} tabIndex={-1} aria-hidden="true">
+        <ItemImage photos={e.photos} scene={sceneFor(`${e.category} ${e.name}`, e.id)} sizes="(max-width: 760px) 90vw, (max-width: 1200px) 45vw, 320px" />
+        <span className="tl"><span className="tag glass">{e.kind === 'partner' ? 'Partner' : 'Service'}</span></span>
+      </Link>
+      <h3><Link href={href}>{e.name}</Link></h3>
+      <p>{e.summary}</p>
+      <div className="facts row"><span>{e.category}</span>{e.area ? <><span className="sep" aria-hidden="true" /><span>{e.area}</span></> : null}</div>
+      {benefit ? <div className="why"><span className="orb" aria-hidden="true" />{benefit}</div> : null}
     </article>
   );
 }

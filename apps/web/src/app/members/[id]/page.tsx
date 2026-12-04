@@ -1,6 +1,8 @@
 'use client';
 
-import { Avatar } from '@/components/media';
+import { Photo } from '@/components/media';
+import { initialsOf, kindOf, toneOf } from '@/components/people';
+import { LIcon } from '@/components/qera-lodestar';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -14,7 +16,7 @@ export default function MemberPage() {
   const member = useResource((api) => api.getMember(id), [id]);
   return (
     <>
-      <p><Link href="/members" className="muted">All members</Link></p>
+      <p className="person-back"><Link href="/members" className="backlink"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M15 5l-7 7 7 7" /></svg>The Club</Link></p>
       <ResourceView resource={member}>{(profile) => <Profile profile={profile} onChanged={member.reload} />}</ResourceView>
     </>
   );
@@ -22,31 +24,32 @@ export default function MemberPage() {
 
 function Profile({ profile, onChanged }: { profile: MemberProfile; onChanged: () => void }) {
   const connect = useAction((api) => api.requestConnection(profile.id));
+  const mine = useResource((api) => api.getMyProfile().then((p) => p.interests).catch(() => [] as string[]));
   const act = async () => { if (await connect.run()) onChanged(); };
+  const first = profile.fullName.split(' ')[0];
+  const shared = profile.interests.filter((i) => (mine.data ?? []).some((m) => m.toLowerCase() === i.toLowerCase()));
   return (
-    <div className="split">
-      <div className="stack">
-        <div className="row" style={{ gap: '1rem' }}><Avatar name={profile.fullName} path={profile.avatarPath} size={72} /><h2>{profile.fullName}</h2></div>
-        <p>{profile.position}, {profile.company}</p>
-        <div className="row">{profile.roles.filter((role) => role !== 'member').map((role) => <span className="tag" key={role}>{role[0]?.toUpperCase() + role.slice(1)}</span>)}</div>
+    <div className="pside">
+      <div className={`ph r45 portrait tone-${toneOf(profile.id)}`} aria-hidden="true">{profile.avatarPath ? <Photo path={profile.avatarPath} sizes="(max-width: 760px) 100vw, 40vw" /> : initialsOf(profile.fullName)}</div>
+      <div>
+        <p className="kick">{[kindOf(profile), profile.industry !== kindOf(profile) ? profile.industry : ''].filter(Boolean).join(' · ')}</p>
+        <h1 className="person-name">{profile.fullName}</h1>
+        <p className="lede">{[profile.position, profile.company].filter(Boolean).join(', ')}{profile.city ? ` · ${profile.city}` : ''}</p>
+        {profile.biography ? <p className="person-bio">“{profile.biography}”</p> : null}
+        <dl className="facts-grid person-facts">
+          <div><dt>Looking for</dt><dd>{profile.lookingFor || 'Not said'}</dd></div>
+          <div><dt>Can offer</dt><dd>{profile.canOffer || 'Not said'}</dd></div>
+          <div><dt>{shared.length ? 'Shared interests' : 'Interests'}</dt><dd>{(shared.length ? shared : profile.interests).join(', ') || 'Not said'}</dd></div>
+        </dl>
         <ActionError error={connect.error} />
-        <div className="row">
+        <div className="row person-actions">
           {profile.connection === 'none' ? <button className="btn" disabled={connect.pending} onClick={act}>{connect.pending ? 'Sending' : 'Connect'}</button> : null}
           {profile.connection === 'incoming' ? <button className="btn" disabled={connect.pending} onClick={act}>{connect.pending ? 'Accepting' : 'Accept connection'}</button> : null}
           {profile.connection === 'requested' ? <span className="tag accent">Connection requested</span> : null}
-          {profile.connection === 'connected' ? <><span className="tag positive">Connected</span><Link className="btn" href={`/messages/${profile.id}`}>Send a message</Link></> : null}
+          {profile.connection === 'connected' ? <><span className="tag positive"><LIcon name="check" />Connected</span><Link className="btn" href={`/messages/${profile.id}`}>Send a message</Link></> : null}
+          <Link className="btn quiet" href={`/qera?ask=${encodeURIComponent(`Tell me about ${profile.fullName}`)}#qera-chat`}>Ask QÉRA about {first}</Link>
         </div>
-        <p className="muted" style={{ fontSize: '0.9rem' }}>Messaging opens once you are connected.</p>
-      </div>
-      <div>
-        <p className="lede">{profile.biography}</p>
-        <dl>
-          <dt>Industry</dt><dd>{profile.industry}</dd>
-          <dt>Location</dt><dd>{profile.city}</dd>
-          <dt>Interests</dt><dd>{profile.interests.join(', ') || 'Not said'}</dd>
-          <dt>Looking for</dt><dd>{profile.lookingFor || 'Not said'}</dd>
-          <dt>Can offer</dt><dd>{profile.canOffer || 'Not said'}</dd>
-        </dl>
+        <p className="secure"><LIcon name="shield" /><span>{first}’s email and phone number are private.{profile.connection === 'connected' ? ' You can message each other here.' : ' Messaging opens once you are connected.'}</span></p>
         <Safety profile={profile} />
       </div>
     </div>

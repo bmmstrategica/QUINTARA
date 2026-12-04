@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useAction, usePermission, useResource, useSession } from '@quintara/app-core';
 import { bookingOffer, formatDateTime, formatMoney } from '@quintara/domain';
 import type { Booking, BookingOffer, Experience } from '@quintara/domain';
-import { accessLabel, BookingStatusTag, experienceScene } from '@/components/experience';
+import { accessLabel, BookingStatusTag, ExperienceCard, experienceScene } from '@/components/experience';
 import { Gallery } from '@/components/media';
 import { ItemImage } from '@/components/scene';
 import { PayBooking } from '@/components/pay';
@@ -19,19 +19,24 @@ export default function ExperiencePage() {
   const { id } = useParams<{ id: string }>();
   const canBook = usePermission('experiences.book');
   const resource = useResource(async (api) => {
-    const [experience, bookings] = await Promise.all([api.getExperience(id), canBook ? api.listBookings() : Promise.resolve([])]);
-    const booking = bookings.find((b) => b.experienceId === id && b.status !== 'cancelled' && b.status !== 'declined') ?? null;
-    return { experience, booking };
+    const [experience, bookings, all] = await Promise.all([api.getExperience(id), canBook ? api.listBookings() : Promise.resolve([]), api.listExperiences().catch(() => [] as Experience[])]);
+    const live = bookings.filter((b) => b.status !== 'cancelled' && b.status !== 'declined');
+    const booking = live.find((b) => b.experienceId === id) ?? null;
+    // You may also like: the same kind of experience first, then the soonest others.
+    const others = all.filter((e) => e.id !== id);
+    const related = [...others.filter((e) => e.category === experience.category), ...others.filter((e) => e.category !== experience.category)].slice(0, 2);
+    const statusOf = Object.fromEntries(live.map((b) => [b.experienceId, b.status]));
+    return { experience, booking, related, statusOf };
   }, [id, canBook]);
 
   return (
     <ResourceView resource={resource}>
-      {({ experience, booking }) => <ExperienceDetail experience={experience} booking={booking} onChanged={resource.reload} />}
+      {({ experience, booking, related, statusOf }) => <ExperienceDetail experience={experience} booking={booking} related={related} statusOf={statusOf} onChanged={resource.reload} />}
     </ResourceView>
   );
 }
 
-function ExperienceDetail({ experience, booking, onChanged }: { experience: Experience; booking: Booking | null; onChanged: () => void }) {
+function ExperienceDetail({ experience, booking, related, statusOf, onChanged }: { experience: Experience; booking: Booking | null; related: Experience[]; statusOf: Record<string, Booking['status']>; onChanged: () => void }) {
   const { session, guest } = useSession();
   const isMember = usePermission('directory.view');
   // Guests and visitors are not sent the date or the seat counts.
@@ -76,6 +81,12 @@ function ExperienceDetail({ experience, booking, onChanged }: { experience: Expe
           ) : null}
           <p className="muted"><strong style={{ fontWeight: 600, color: 'var(--q-ink)' }}>Guests:</strong> {experience.guestPolicy}</p>
           {session || guest ? <Link className="qstrip" href="/qera" style={{ marginTop: '1.5rem' }}><span className="orb" aria-hidden="true" /><p><b>QÉRA</b> · Make an evening of it: ask for a car or a table nearby, and QÉRA asks you before booking either.</p><span className="go">Ask</span></Link> : null}
+          {related.length ? (
+            <section className="related" aria-labelledby="related-title">
+              <h3 id="related-title" className="section-title">You may also like</h3>
+              <div className="xgrid two">{related.map((e) => <ExperienceCard key={e.id} experience={e} member={isMember} status={statusOf[e.id]} />)}</div>
+            </section>
+          ) : null}
         </div>
         <aside className="bookcard" aria-label="Booking">
           <div className="from">{experience.priceMinor ? 'Per seat' : 'Price'}</div>

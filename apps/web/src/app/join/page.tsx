@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ApiError, useSession } from '@quintara/app-core';
 import { guestAccountSchema } from '@quintara/domain';
-import { useSection } from '@/components/section-copy';
-import { Emblem } from '@/components/logo';
+import { isEdited, useSection } from '@/components/section-copy';
+import { Emblem, Wordmark } from '@/components/logo';
 
 /** A personal account for guests: no membership, a daily allowance with QÉRA, and an easy path to apply. */
 export default function JoinPage() {
@@ -61,9 +61,9 @@ export default function JoinPage() {
     <div className="split centred">
       <div>
         <Emblem className="auth-mark" />
-        <h2>Create a guest account</h2>
-        <p className="lede" style={{ marginTop: '1rem' }}>{intro.description}</p>
-        <p className="muted">Membership is separate and by application. You can apply at any time from your account.</p>
+        <Wordmark className="auth-word" />
+        <h2>A guest account</h2>
+        <p className="lede" style={{ marginTop: '1rem' }}>{isEdited(intro, 'guest') ? intro.description : 'Free, and ready in a minute. Book open experiences, shop Maison Quintara and use QÉRA for your bookings.'}</p>
       </div>
       <form className="stack" onSubmit={submit} noValidate>
         {field('fullName', 'Full name', fullName, setFullName, { autoComplete: 'name' })}
@@ -84,10 +84,8 @@ export default function JoinPage() {
           </>
         ) : null}
         {errors.form && !errors.code ? <p className="field-error" role="alert">{errors.form}</p> : null}
-        <div className="row">
-          <button className="btn" disabled={pending || (codeSent && code.length !== 6)}>{pending ? 'One moment' : authMethod === 'code' && !codeSent ? 'Send me a code' : 'Create account'}</button>
-          <Link href="/sign-in">I already have an account</Link>
-        </div>
+        <button className="btn full" disabled={pending || (codeSent && code.length !== 6)}>{pending ? 'One moment' : authMethod === 'code' && !codeSent ? 'Send me a code' : 'Create account'}</button>
+        <p className="muted small auth-links">Have an account? <Link href="/sign-in">Sign in</Link> · Membership is separate and by application: <Link href="/membership">what it includes</Link></p>
       </form>
     </div>
   );

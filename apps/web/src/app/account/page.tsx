@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useAction, useResource, useSession } from '@quintara/app-core';
 import { ActionError, ResourceView } from '@/components/states';
 import { TwoFactorSettings } from '@/components/two-factor';
+import { MemberCard, YouHeader } from '@/components/you-header';
 
 const hours = (seconds: number) => { const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`; };
 
@@ -26,14 +27,15 @@ export default function AccountPage() {
   const remove = useAction(async () => { await deleteGuestAccount(); return true; });
 
   if (status === 'loading') return null;
-  if (session) return <div className="state"><h2>You are a member</h2><Link className="btn" href="/profile">Your profile</Link></div>;
+  if (session) return <MemberOverview />;
   if (!guest) return <div className="state"><h2>Your account</h2><p className="lede">Sign in, or create a free guest account.</p><div className="row"><Link className="btn" href="/join">Create a guest account</Link><Link className="btn quiet" href="/sign-in">Sign in</Link></div></div>;
 
   return (
+    <>
+    <YouHeader active="overview" />
     <div className="split">
       <div>
-        <h2>Your account</h2>
-        <p className="lede" style={{ marginTop: '1rem' }}>{guest.fullName}, guest of Quintara since {new Date(guest.createdAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+        <p className="lede">{guest.fullName}, guest of Quintara since {new Date(guest.createdAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
         <p className="muted">{guest.email}</p>
         <section className="panel" aria-label="QÉRA today">
           <h3>QÉRA today</h3>
@@ -62,5 +64,39 @@ export default function AccountPage() {
         <div className="row"><button className="btn quiet" disabled={confirm !== 'DELETE' || remove.pending} onClick={async () => { if (await remove.run()) router.push('/'); }}>{remove.pending ? 'Deleting' : 'Delete guest account'}</button></div>
       </div>
     </div>
+    </>
+  );
+}
+
+/** For members, as the mockup: the member card, and how much is in each part of the account. */
+function MemberOverview() {
+  const counts = useResource(async (api) => {
+    const [bookings, orders, products, introductions] = await Promise.all([
+      api.listBookings().catch(() => []),
+      api.listOrders().catch(() => []),
+      api.listProducts().catch(() => []),
+      api.listIntroductions().catch(() => []),
+    ]);
+    return {
+      bookings: bookings.filter((b) => b.status !== 'cancelled' && b.status !== 'declined').length,
+      orders: orders.length,
+      saved: products.filter((p) => p.wished).length,
+      introductions: introductions.length,
+    };
+  });
+  const c = counts.data;
+  return (
+    <>
+      <YouHeader active="overview" />
+      <div className="you-overview">
+        <MemberCard />
+        <div className="kpi you-kpi">
+          <Link href="/bookings"><b>{c?.bookings ?? '–'}</b><small>Bookings</small></Link>
+          <Link href="/boutique#orders"><b>{c?.orders ?? '–'}</b><small>Orders</small></Link>
+          <Link href="/boutique?saved=1#shop"><b>{c?.saved ?? '–'}</b><small>Saved</small></Link>
+          <Link href="/business"><b>{c?.introductions ?? '–'}</b><small>Introductions</small></Link>
+        </div>
+      </div>
+    </>
   );
 }

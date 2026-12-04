@@ -7,7 +7,7 @@ import { follow, paymentReturnUrl } from '@/components/pay';
 import { APPLICATION_PATH, APPLICATION_STATUS_LABEL, APPLICATION_STEPS, APPLICATION_WAITING_LIST_MESSAGE, BUILTIN_QUESTION_KEYS, builtinQuestion, checkAnswers, EMPTY_APPLICATION, applicationStepSchemas, formatHandle, formatMoney, RESIDENCIES, RESIDENCY_HELP, RESIDENCY_LABEL, SOCIAL_PLATFORM_LABEL, SOCIAL_PLATFORMS, termLabel } from '@quintara/domain';
 import type { Application, ApplicationData, ApplicationQuestions, ApplicationStepKey, BuiltinQuestionKey, CustomQuestion, MembershipPlan, Residency, SocialPlatform } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
-import { useSection } from '@/components/section-copy';
+import { isEdited, useSection } from '@/components/section-copy';
 
 const STEP_TITLES: Record<ApplicationStepKey, string> = {
   account: 'Create your account', personal: 'About you', professional: 'Your work', interests: 'Your interests', motivation: 'Why Quintara',
@@ -96,15 +96,13 @@ function ApplicationForm({ draft, plans, questions, onSubmitted }: { draft: Appl
   const current = steps[step];
 
   return (
-    <div className="split centred wide">
-      <div>
-        <h2>Apply for membership</h2>
-        <p className="lede" style={{ marginTop: '1rem' }}>{intro.description}</p>
-        <p className="muted">Step {step + 1} of {steps.length + 1}</p>
-        <progress max={steps.length + 1} value={step + 1} aria-label="Application progress" />
-      </div>
+    <div className="apply-flow">
+      <h2 className="vh">Apply for membership</h2>
+      {step === 0 && isEdited(intro, 'membership') ? <p className="lede">{intro.description}</p> : null}
       <form className="stack" onSubmit={next} noValidate>
-        <h3>{current ? STEP_TITLES[current] : 'Review and send'}</h3>
+        <p className="kick">Apply for membership · step {step + 1} of {steps.length + 1}</p>
+        <h3 className="apply-title">{current ? STEP_TITLES[current] : 'Review and send'}</h3>
+        <progress max={steps.length + 1} value={step + 1} aria-label="Application progress" />
         {current === 'account' ? text('email', 'email', { type: 'email', autoComplete: 'email' }) : null}
         {current === 'personal' ? <>{text('fullName', 'fullName', { autoComplete: 'name' })}{text('phone', 'phone', { type: 'tel', autoComplete: 'tel', inputMode: 'tel', placeholder: '+27 82 123 4567' })}{text('city', 'city')}</> : null}
         {current === 'professional' ? (
@@ -196,6 +194,7 @@ function ApplicationForm({ draft, plans, questions, onSubmitted }: { draft: Appl
           <button className="btn" disabled={pending}>{pending ? 'Saving' : step === reviewStep ? 'Send application' : 'Continue'}</button>
         </div>
       </form>
+      {guest ? null : <p className="small muted" style={{ marginTop: 18 }}>Already a member? <Link href="/sign-in">Sign in</Link> · <Link href="/membership">What membership includes</Link></p>}
     </div>
   );
 }

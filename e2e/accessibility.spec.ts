@@ -38,7 +38,7 @@ for (const theme of ['dark', 'light'] as const) {
       await page.locator('article.item-row').first().getByRole('link', { name: 'View details' }).click();
       await check(page, 'web experience detail');
       await page.goto(`${WEB}/messages`);
-      await page.getByRole('link', { name: 'Open' }).first().click();
+      await page.getByRole('region', { name: 'Conversations' }).getByRole('link').first().click();
       await check(page, 'web conversation');
     });
 

@@ -85,6 +85,19 @@ export function cityScenes(slug: string | undefined): Scene[] {
   return known ? CITY[known]! : CITY['cape-town']!;
 }
 
+/** A line of mood for each city, shown under its name (the welcome's caption, the cities on the home page). */
+export const CITY_LINE: Record<string, string> = {
+  'cape-town': 'Mountain, ocean and the long Atlantic light.',
+  johannesburg: 'Ambition, art and the Highveld after dark.',
+  durban: 'Warm water, spice and Indian Ocean mornings.',
+};
+export function cityLine(slug: string | undefined): string {
+  if (!slug) return '';
+  if (CITY_LINE[slug]) return CITY_LINE[slug]!;
+  const known = Object.keys(CITY_LINE).find((k) => slug.includes(k.split('-')[0]!));
+  return known ? CITY_LINE[known]! : '';
+}
+
 /** The scene that sets the mood of each part of the house (menu panels and page headers). */
 export const DIVISION_SCENE = {
   discover: 'cape-town',

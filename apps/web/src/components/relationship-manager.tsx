@@ -9,40 +9,46 @@ import { useSection } from '@/components/section-copy';
 
 const when = (iso: string) => new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
 
-/** Opportunities published by Quintara, and the member's conversations with the relationship manager. */
-export function QuintaraBusiness() {
+/** Opportunities published by Quintara, as rows in the Business list. "Pursue this" opens a conversation with the relationship manager about it. */
+export function QuintaraUpdates({ onPursue }: { onPursue: (update: BusinessUpdate) => void }) {
   const updates = useResource((api) => api.listBusinessUpdates());
-  const enquiries = useResource((api) => api.listRmEnquiries());
-  const [about, setAbout] = useState<BusinessUpdate | null>(null);
-  const manager = useSection('relationship');
   return (
-    <>
-      <section className="panel" style={{ marginBottom: '2.5rem' }}>
-        <h3>From Quintara</h3>
-        <ResourceView resource={updates} isEmpty={(list) => list.length === 0} empty={<p className="muted" style={{ marginTop: '0.8rem' }}>No opportunities are addressed to you at the moment.</p>}>
-          {(list) => list.map((u) => (
-            <div className="panel-item" key={u.id} style={{ alignItems: 'flex-start' }}>
-              <div>
-                <strong style={{ fontWeight: 500 }}>{u.title}</strong>
-                <small>{[u.sector, u.audience.length ? `For ${u.audience.map((role) => BUSINESS_ROLE_LABEL[role].toLowerCase()).join(', ')}` : 'For all members'].filter(Boolean).join('. ')}.</small>
-                <p style={{ margin: '0.5rem 0 0' }}>{u.summary}</p>
-              </div>
-              <button className="btn small" onClick={() => { setAbout(u); document.getElementById('relationship-manager')?.scrollIntoView({ behavior: 'smooth' }); }}>Pursue this</button>
-            </div>
-          ))}
-        </ResourceView>
-      </section>
+    <ResourceView resource={updates} isEmpty={(list) => list.length === 0} empty={null}>
+      {(list) => <>{list.map((u) => (
+        <article className="biz-row" key={u.id} aria-label={u.title}>
+          <div>
+            <p className="biz-kind">From Quintara{u.sector ? ` · ${u.sector}` : ''}</p>
+            <h3>{u.title}</h3>
+            <p>{u.summary}</p>
+            <small>{u.audience.length ? `For ${u.audience.map((role) => BUSINESS_ROLE_LABEL[role].toLowerCase()).join(', ')}` : 'For all members'}</small>
+          </div>
+          <div className="actions"><button className="btn quiet small" onClick={() => onPursue(u)}>Pursue this</button></div>
+        </article>
+      ))}</>}
+    </ResourceView>
+  );
+}
 
-      <section className="panel" id="relationship-manager" style={{ marginBottom: '2.5rem' }}>
-        <h3>Your relationship manager</h3>
-        <p style={{ marginTop: '0.8rem' }}><strong style={{ fontWeight: 500 }}>{RELATIONSHIP_MANAGER.name}</strong>, {manager.summary}. {manager.description}</p>
-        <p className="notice">{RM_NOTICE}</p>
-        <ResourceView resource={enquiries}>
-          {(list) => <>{list.map((e) => <Enquiry key={e.id} enquiry={e} onChanged={enquiries.reload} />)}</>}
-        </ResourceView>
-        <NewEnquiry key={about?.id ?? 'general'} about={about} onClear={() => setAbout(null)} onCreated={() => { setAbout(null); enquiries.reload(); }} />
-      </section>
-    </>
+/** The relationship manager, as the mockup's side panel: who he is, a conversation to arrange, and the member's enquiries. */
+export function RelationshipManagerPanel({ about, onClear }: { about: BusinessUpdate | null; onClear: () => void }) {
+  const enquiries = useResource((api) => api.listRmEnquiries());
+  const manager = useSection('relationship');
+  const [writing, setWriting] = useState(false);
+  const open = writing || Boolean(about);
+  return (
+    <aside className="panel rm-panel" id="relationship-manager" aria-labelledby="rm-title">
+      <div className="rm-who">
+        <span className="face tone-4" aria-hidden="true">{RELATIONSHIP_MANAGER.shortName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2)}</span>
+        <div><h3 id="rm-title">{RELATIONSHIP_MANAGER.shortName}</h3><p className="small muted">{RELATIONSHIP_MANAGER.role}, {RELATIONSHIP_MANAGER.organisation}</p></div>
+      </div>
+      <p className="rm-about">{manager.description}</p>
+      {open ? null : <button className="btn full" onClick={() => setWriting(true)}>Arrange a conversation</button>}
+      {open ? <NewEnquiry key={about?.id ?? 'general'} about={about} onClear={onClear} onCancel={() => { setWriting(false); onClear(); }} onCreated={() => { setWriting(false); onClear(); enquiries.reload(); }} /> : null}
+      <ResourceView resource={enquiries}>
+        {(list) => list.length ? <div className="rm-enquiries"><p className="kick">Your conversations</p>{list.map((e) => <Enquiry key={e.id} enquiry={e} onChanged={enquiries.reload} />)}</div> : null}
+      </ResourceView>
+      <p className="small muted rm-notice">{RM_NOTICE}</p>
+    </aside>
   );
 }
 
@@ -77,7 +83,7 @@ function Enquiry({ enquiry: e, onChanged }: { enquiry: RmEnquiry; onChanged: () 
   );
 }
 
-function NewEnquiry({ about, onClear, onCreated }: { about: BusinessUpdate | null; onClear: () => void; onCreated: () => void }) {
+function NewEnquiry({ about, onClear, onCancel, onCreated }: { about: BusinessUpdate | null; onClear: () => void; onCancel: () => void; onCreated: () => void }) {
   const [topic, setTopic] = useState<RmTopic>('partnership');
   const [subject, setSubject] = useState(about ? about.title : '');
   const [message, setMessage] = useState('');
@@ -102,7 +108,7 @@ function NewEnquiry({ about, onClear, onCreated }: { about: BusinessUpdate | nul
       <label>Your message<textarea value={message} maxLength={2000} onChange={(event) => setMessage(event.target.value)} placeholder="What you would like to understand, or the dealing you would like help with." /></label>
       {problem ? <span className="field-error" role="alert">{problem}</span> : null}
       <ActionError error={create.error} />
-      <div><button className="btn" disabled={create.pending}>{create.pending ? 'Sending' : `Send to ${RELATIONSHIP_MANAGER.shortName}`}</button></div>
+      <div className="row"><button className="btn" disabled={create.pending}>{create.pending ? 'Sending' : `Send to ${RELATIONSHIP_MANAGER.shortName}`}</button><button type="button" className="btn quiet" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }

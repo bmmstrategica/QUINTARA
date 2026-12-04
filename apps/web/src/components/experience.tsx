@@ -49,7 +49,7 @@ export function ExperienceCard({ experience: e, status, member = false, why }: {
   return (
     <article className="item-row xrow" aria-label={e.title}>
       <Link className="xcard" href={href} tabIndex={-1} aria-hidden="true">
-        <div className="ph r43">
+        <div className="ph r32">
           <ItemImage photos={e.photos} scene={experienceScene(e)} sizes="(max-width: 760px) 90vw, (max-width: 1200px) 45vw, 420px" />
           <div className="tl">
             {status ? <BookingStatusTag status={status} /> : <span className={`tag glass${e.admission === 'open' && e.openToGuests ? '' : ' gold'}`}>{accessLabel(e)}</span>}
@@ -64,7 +64,7 @@ export function ExperienceCard({ experience: e, status, member = false, why }: {
           <span>{e.category}</span>
           <span className="sep" aria-hidden="true" />
           <span>{priceLine(e, member)}</span>
-          {seatsLeft !== null ? <><span className="sep" aria-hidden="true" /><span className={seatsLeft > 0 && seatsLeft <= 8 ? 'left' : undefined}>{seatsLeft > 0 ? `${seatsLeft} seats left` : 'Waitlist open'}</span></> : null}
+          {seatsLeft !== null && seatsLeft <= 8 ? <><span className="sep" aria-hidden="true" /><span className="left">{seatsLeft > 0 ? `${seatsLeft} left` : 'Waitlist open'}</span></> : null}
         </div>
         {why ? <div className="why"><span className="orb" aria-hidden="true" />{why}</div> : null}
         <p style={{ marginTop: 10 }}><Link className="link muted" href={href}>View details</Link></p>

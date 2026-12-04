@@ -19,6 +19,11 @@ export function askQera(text?: string) {
   else window.setTimeout(() => chat?.querySelector('textarea')?.focus({ preventScroll: true }), 400);
 }
 
+/** From another page: opens the QÉRA conversation with the question asked. Visitors are first invited to make a free guest account. */
+export function askQeraElsewhere(router: { push: (href: string) => void }, text: string, signedIn: boolean) {
+  router.push(signedIn ? `/qera?ask=${encodeURIComponent(text.slice(0, 300))}#qera-chat` : '/join');
+}
+
 /** The Lodestar: a four-point star inside the ring and tail of a Q, white on heritage green. */
 export function QeraMark({ size = 40, className = '' }: { size?: number; className?: string }) {
   const id = useId().replace(/:/g, '');

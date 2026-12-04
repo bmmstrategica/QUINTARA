@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
 
 const WEB = 'http://localhost:3000';
 const START = ['/', '/experiences', '/lifestyle', '/members', '/concierge', '/qera', '/qera/today', '/qera/calendar', '/qera/memory', '/qera/whatsapp',
-  '/bookings', '/boutique', '/business', '/messages', '/notifications', '/profile', '/account', '/search', '/tv', '/apply', '/join', '/sign-in'];
+  '/bookings', '/boutique', '/business', '/messages', '/notifications', '/profile', '/account', '/search', '/tv', '/apply', '/join', '/sign-in', '/membership'];
 // Pages that act when opened (signing out, a payment's return) are not visited from a link.
 const SKIP = [/^\/sign-out/, /^\/payments\/return/, /^\/partner-booking\//];
 const LIMIT = 80, PER_KIND = 3;

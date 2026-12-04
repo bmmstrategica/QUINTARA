@@ -1,5 +1,6 @@
 'use client';
 
+import { YouHeader } from '@/components/you-header';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useAction, useResource } from '@quintara/app-core';
@@ -19,10 +20,11 @@ export default function QeraMemoryPage() {
   const clear = useAction(async (api) => { await api.clearQeraMemory(); return true; });
   return (
     <>
-      <p><Link href="/qera" className="muted">Back to Q&Eacute;RA</Link></p>
+      <YouHeader active="privacy" />
       <div className="head"><div>
         <h2>What Q&Eacute;RA remembers</h2>
         <p className="lede">Q&Eacute;RA uses this to recommend, plan and book for you. It remembers only what you add here or ask it to remember, and it always asks first. Restaurants and chefs are told your dietary needs when Q&Eacute;RA books them; nothing else here is shared. It is in your data download, and it is erased with your account.</p>
+        <p className="small"><Link href="/qera">Back to Q&Eacute;RA</Link> · <Link href="/qera/calendar">Calendar</Link> · <Link href="/qera/whatsapp">WhatsApp</Link> · <Link href="/profile#privacy">Privacy settings</Link></p>
       </div></div>
       <ResourceView resource={memory}>
         {(m: QeraMemory) => (

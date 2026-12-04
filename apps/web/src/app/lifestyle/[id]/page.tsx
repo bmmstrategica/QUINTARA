@@ -32,22 +32,24 @@ export default function PartnerPage() {
               <div>
                 <div className="backrow"><Link href="/lifestyle" className="backlink"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M15 5l-7 7 7 7" /></svg>All partners</Link></div>
                 {p.description ? <Story text={p.description} /> : null}
-                <Gallery photos={p.photos} />
-                <h3>Privileges for members</h3>
-                {p.privileges.length === 0 ? <p className="muted" style={{ marginTop: '0.8rem' }}>Nothing on offer at the moment.</p> : null}
-                {p.privileges.map((privilege) => <PrivilegeItem key={privilege.id} privilege={privilege} partnerName={p.name} />)}
-              </div>
-              <aside className="bookcard">
-                <dl>
-                  <dt>Category</dt><dd>{p.category}</dd>
-                  {p.address || p.area ? <><dt>Location</dt><dd>{p.address || p.area}</dd></> : null}
-                  {p.offer ? <><dt>They offer</dt><dd>{p.offer}</dd></> : null}
-                  {p.contactName ? <><dt>Focal point</dt><dd>{p.contactName}</dd></> : null}
-                  {p.contactEmail ? <><dt>Email</dt><dd><a href={`mailto:${p.contactEmail}`}>{p.contactEmail}</a></dd></> : null}
-                  {p.contactPhone ? <><dt>Contact</dt><dd><a href={`tel:${p.contactPhone.replace(/[^0-9+]/g, '')}`}>{p.contactPhone}</a></dd></> : null}
-                  {p.website ? <><dt>Website</dt><dd><a href={p.website} target="_blank" rel="noopener noreferrer">{new URL(p.website).hostname}</a></dd></> : null}
+                <dl className="facts-grid">
+                  {p.offer ? <div><dt>What they offer</dt><dd>{p.offer}</dd></div> : null}
+                  {p.address || p.area ? <div><dt>Area</dt><dd>{p.address || p.area}</dd></div> : null}
+                  <div><dt>Booking</dt><dd>Through QÉRA or the Concierge</dd></div>
+                  {p.contactName ? <div><dt>Focal point</dt><dd>{p.contactName}</dd></div> : null}
+                  {p.contactEmail ? <div><dt>Email</dt><dd><a href={`mailto:${p.contactEmail}`}>{p.contactEmail}</a></dd></div> : null}
+                  {p.contactPhone ? <div><dt>Contact</dt><dd><a href={`tel:${p.contactPhone.replace(/[^0-9+]/g, '')}`}>{p.contactPhone}</a></dd></div> : null}
+                  {p.website ? <div><dt>Website</dt><dd><a href={p.website} target="_blank" rel="noopener noreferrer">{new URL(p.website).hostname}</a></dd></div> : null}
                 </dl>
-                <p className="muted" style={{ fontSize: '0.9rem' }}>Quintara shares nothing about you with a partner. The code is your proof of membership.</p>
+                <Gallery photos={p.photos} />
+                <Link className="qstrip" href={`/qera?ask=${encodeURIComponent(`I would like to book ${p.name}`)}#qera-chat`}><span className="orb" aria-hidden="true" /><p><b>QÉRA</b> · Tell me what you’d like from {p.name} and I’ll arrange it, then ask you before confirming.</p><span className="go">Ask</span></Link>
+              </div>
+              <aside className="bookcard benefit-card" aria-label="Member benefit">
+                <p className="kick">Member benefit{p.privileges.length > 1 ? 's' : ''}</p>
+                {p.privileges.length === 0 ? <p className="muted">Nothing on offer at the moment.</p> : null}
+                {p.privileges.map((privilege) => <PrivilegeItem key={privilege.id} privilege={privilege} partnerName={p.name} />)}
+                <Link className="btn full" href={`/qera?ask=${encodeURIComponent(`I would like to book ${p.name}`)}#qera-chat`}>Request a booking</Link>
+                <p className="muted small" style={{ marginTop: 12 }}>The partner replies through Quintara. Quintara shares nothing about you with a partner; the code is your proof of membership.</p>
               </aside>
             </div>
           </>
@@ -63,9 +65,9 @@ function PrivilegeItem({ privilege: v, partnerName }: { privilege: Privilege; pa
   const ended = Boolean(v.validUntil && v.validUntil < new Date().toISOString().slice(0, 10));
   const limit = v.usesPerMember === 0 ? 'No limit on use' : v.usesPerMember === 1 ? 'Once per member' : `${v.usesPerMember} times per member, ${v.myUses} used`;
   return (
-    <div className="item-row plain">
+    <div className="benefit">
       <div>
-        <h3 style={{ fontSize: '1.2rem' }}>{v.title}</h3>
+        <h3>{v.title}</h3>
         <p>{v.details}</p>
         <div className="facts muted">{limit}.{v.validUntil ? ` Until ${new Date(v.validUntil).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}.` : ''} {v.terms}</div>
         {issued ? <p className="notice" role="status">Your code is <strong>{issued.code}</strong>. Show it at {partnerName}. It is also kept under Lifestyle.</p> : null}

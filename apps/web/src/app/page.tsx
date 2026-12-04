@@ -4,15 +4,19 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useApi, useMarket, usePermission, useResource, useSession } from '@quintara/app-core';
-import { cityScenes, DIVISION_SCENE, sceneFor } from '@quintara/design-tokens';
+import { cityLine, cityScenes, sceneFor } from '@quintara/design-tokens';
 import type { Scene as SceneName } from '@quintara/design-tokens';
 import { formatDateTime, formatMoney } from '@quintara/domain';
-import type { Booking, Experience, HomeCollection, HomeSlide, Product, UpcomingCity } from '@quintara/domain';
+import { CONCIERGE_SPECIALIST } from '@quintara/domain';
+import type { Booking, Experience, HomeCollection, HomeSlide, Product, TvSeries, UpcomingCity } from '@quintara/domain';
 import { ExperienceCard } from '@/components/experience';
+import { Icon } from '@/components/header';
 import { Photo } from '@/components/media';
+import { initialsOf, kindOf, toneOf } from '@/components/people';
 import { Scene } from '@/components/scene';
 import { Loading } from '@/components/states';
-import { useSection } from '@/components/section-copy';
+import { isEdited, useSection } from '@/components/section-copy';
+import { askQeraElsewhere } from '@/components/qera-lodestar';
 
 /** The home page: a cinematic welcome, then QÉRA's briefing (members), the season's experiences and each part of the house. */
 export default function HomePage() {
@@ -27,15 +31,17 @@ const LIVE = new Set(['confirmed', 'applied', 'waitlisted', 'awaiting_payment'])
 function Home({ isMember }: { isMember: boolean }) {
   const { session, guest } = useSession();
   const home = useResource(async (api) => {
-    const [experiences, bookings, notifications, products, collections, upcoming] = await Promise.all([
+    const [experiences, bookings, notifications, products, collections, upcoming, tv, profile] = await Promise.all([
       api.listExperiences(),
       isMember ? api.listBookings() : Promise.resolve([] as Booking[]),
       isMember ? api.listNotifications() : Promise.resolve([]),
       api.listProducts().catch(() => [] as Product[]),
       api.listHomeCollections().catch(() => [] as HomeCollection[]),
       api.listUpcomingCities().catch(() => [] as UpcomingCity[]),
+      api.listTvSeries().catch(() => [] as TvSeries[]),
+      isMember ? api.getMyProfile().then((p) => p.interests).catch(() => [] as string[]) : Promise.resolve([] as string[]),
     ]);
-    return { experiences, bookings, notifications, products, collections, upcoming };
+    return { experiences, bookings, notifications, products, collections, upcoming, tv, interests: profile };
   }, [isMember]);
   const data = home.data;
   const live = (data?.bookings ?? []).filter((b) => LIVE.has(b.status));
@@ -46,17 +52,19 @@ function Home({ isMember }: { isMember: boolean }) {
   const chosen = isMember
     ? [...experiences.filter((e) => e.invited && !booked.has(e.id)), ...experiences.filter((e) => !e.invited && !booked.has(e.id)), ...experiences.filter((e) => booked.has(e.id))]
     : experiences;
+  const upcoming = [...live].filter((b) => Date.parse(b.startsAt) >= Date.now() - 3_600_000).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const picks = Math.min(3, chosen.filter((e) => !booked.has(e.id)).length);
 
   return (
     <div className="view">
-      <Welcome isMember={isMember} firstName={session?.fullName.split(' ')[0] ?? guest?.fullName.split(' ')[0]} />
+      <Welcome isMember={isMember} signedIn={Boolean(session || guest)} firstName={session?.fullName.split(' ')[0] ?? guest?.fullName.split(' ')[0]} next={upcoming[0]} picks={data ? picks : 0} />
       {isMember && data ? <Briefing bookings={live} invitations={experiences.filter((e) => e.invited && !booked.has(e.id))} unread={data.notifications.filter((n) => !n.readAt).length} /> : null}
-      {chosen.length ? <Season list={chosen.slice(0, 8)} isMember={isMember} statusOf={statusOf} /> : null}
+      {chosen.length ? <Season list={chosen.slice(0, 8)} isMember={isMember} statusOf={statusOf} interests={data?.interests ?? []} /> : null}
       {data?.collections.length ? <Curated collections={data.collections} /> : experiences.length ? <Collections experiences={experiences} /> : null}
-      <Divisions isMember={isMember} />
-      {data && data.products.length ? <MaisonEdit products={data.products} /> : null}
+      <Divisions isMember={isMember} signedIn={Boolean(session || guest)} tv={data?.tv ?? []} />
+      {data && data.products.length ? <MaisonEdit products={data.products} canSave={isMember} onChanged={home.reload} /> : null}
       <Cities upcoming={data?.upcoming ?? []} signedIn={Boolean(session || guest)} />
-      {!isMember ? <Invitation hasAccount={Boolean(session || guest)} /> : null}
+      {!isMember ? <Invitation /> : null}
     </div>
   );
 }
@@ -65,8 +73,13 @@ function Home({ isMember }: { isMember: boolean }) {
 
 type Slide = { id: string; kind: 'image' | 'video'; src: string; caption: string; scene?: SceneName };
 
-function Welcome({ isMember, firstName }: { isMember: boolean; firstName?: string }) {
+const NUMBER = ['no', 'one', 'two', 'three'];
+
+function Welcome({ isMember, signedIn, firstName, next, picks }: { isMember: boolean; signedIn: boolean; firstName?: string; next?: Booking; picks: number }) {
   const words = useSection('home');
+  // Staff wording from the console wins; until they write some, the mockup's.
+  const edited = isEdited(words, 'home');
+  const nextWhen = next ? formatDateTime(next.startsAt, next.timezone) : null;
   const { market } = useMarket();
   const uploaded = useResource((api) => api.listHomeSlides());
   // Slides added in the console come first; until there are some, the city's own photographs.
@@ -97,18 +110,33 @@ function Welcome({ isMember, firstName }: { isMember: boolean; firstName?: strin
         ))}
       </figure>
       <div className="hero-copy">
-        {firstName ? <p className="kick">{greeting}, {firstName}</p> : null}
-        <h1 className={words.summary.length > 60 ? 'long' : undefined}>{words.summary}</h1>
-        <p className="lede">{words.description}</p>
-        {isMember ? <HomeSearch /> : (
+        <p className="kick">{isMember || firstName ? `${greeting}, ${firstName}` : `Quintara · ${market?.name ?? 'South Africa'}`}</p>
+        {isMember ? (
+          <>
+            <h1>Your season, considered.</h1>
+            <p className="lede">{next && nextWhen ? `${next.experienceTitle} is ${nextWhen.long}. ` : ''}{picks ? `QÉRA has ${NUMBER[picks]} suggestion${picks > 1 ? 's' : ''} for your week in ${market?.name ?? 'the city'}.` : `QÉRA is keeping an eye on your week in ${market?.name ?? 'the city'}.`}</p>
+          </>
+        ) : edited ? (
+          <>
+            <h1 className={words.summary.length > 60 ? 'long' : undefined}>{words.summary}</h1>
+            <p className="lede">{words.description}</p>
+          </>
+        ) : (
+          <>
+            <h1>The private house for extraordinary living.</h1>
+            <p className="lede">Members’ evenings, a discreet concierge and an intelligence that knows the city. For founders, investors, creatives and executives.</p>
+          </>
+        )}
+        <HomeSearch />
+        {isMember ? null : (
           <div className="row ctas">
-            <Link className="btn" href="/apply">Apply for membership</Link>
-            <Link className="btn quiet" href="/experiences">See experiences</Link>
+            <Link className="btn champ" href="/apply">Apply for membership</Link>
+            <Link className="btn quiet" href={signedIn ? '/experiences' : '/join'}>{signedIn ? 'See what’s on' : 'Explore as a guest'}</Link>
           </div>
         )}
       </div>
       <div className="hero-caption">
-        <p>{current.caption || market?.name}</p>
+        <p>{[current.caption || market?.name, current.scene ? cityLine(market?.slug).replace(/\.$/, '') : ''].filter(Boolean).join(' · ')}</p>
         {slides.length > 1 ? (
           <div className="hero-dots">
             {slides.map((s, i) => <button key={s.id} type="button" aria-label={`Show photograph ${i + 1} of ${slides.length}`} aria-pressed={i === at} onClick={() => setIndex(i)} />)}
@@ -175,17 +203,32 @@ function Briefing({ bookings, invitations, unread }: { bookings: Booking[]; invi
 
 /* ---------- The season ---------- */
 
-function Season({ list, isMember, statusOf }: { list: Experience[]; isMember: boolean; statusOf: Map<string, Booking['status']> }) {
+function Season({ list, isMember, statusOf, interests }: { list: Experience[]; isMember: boolean; statusOf: Map<string, Booking['status']>; interests: string[] }) {
   const guests = useSection('experiences_guests');
-  const intro = useSection('experiences');
+  const { market } = useMarket();
+  const own = isEdited(guests, 'experiences_guests');
+  const likes = new Set(interests.map((i) => i.toLowerCase()));
+  // Why QÉRA suggests it, from what is known: an invitation, the member's own interests, few places left, or simply new.
+  const why = (e: Experience) => {
+    if (e.invited) return 'You hold an invitation';
+    if (statusOf.get(e.id)) return undefined;
+    if (likes.has(e.category.toLowerCase())) return `Because you enjoy ${e.category.toLowerCase()}`;
+    const left = e.capacity === null ? null : e.capacity - (e.seatsTaken ?? 0);
+    if (left !== null && left > 0 && left < 8) return `Only ${left} place${left > 1 ? 's' : ''} left`;
+    return market ? `New in ${market.name}` : undefined;
+  };
   return (
     <section className="band" aria-labelledby="season-title">
       <div className="sec-h">
-        <div><p className="kick">{isMember ? 'Chosen for you' : guests.summary}</p><h2 id="season-title">{isMember ? 'This season' : intro.summary}</h2><p className="muted">{isMember ? 'Invitations first, then what you have not booked.' : guests.description}</p></div>
-        <Link className="btn quiet small" href="/experiences">All experiences →</Link>
+        <div>
+          <p className="kick">{isMember ? 'Chosen for you' : own ? guests.summary : `This season in ${market?.name ?? 'the city'}`}</p>
+          <h2 id="season-title">{isMember ? 'Recommended by QÉRA' : 'Experiences'}</h2>
+          <p className="muted">{isMember ? 'Drawn from your interests, your diary and what members like you enjoy.' : own ? guests.description : 'Some evenings are kept for members. Many are open to guests.'}</p>
+        </div>
+        <Link className="btn quiet small" href="/experiences">All experiences <span aria-hidden="true">→</span></Link>
       </div>
       <div className="rail">
-        {list.map((e) => <ExperienceCard key={e.id} experience={e} member={isMember} status={statusOf.get(e.id)} why={e.invited ? 'You hold an invitation' : undefined} />)}
+        {list.map((e) => <ExperienceCard key={e.id} experience={e} member={isMember} status={statusOf.get(e.id)} why={isMember ? why(e) : undefined} />)}
       </div>
     </section>
   );
@@ -233,83 +276,134 @@ function Collections({ experiences }: { experiences: Experience[] }) {
   );
 }
 
-/* ---------- The house: Lifestyle, The Club, Quintara TV ---------- */
+/* ---------- The house: Lifestyle and Concierge, The Club, Quintara TV ---------- */
 
-function Divisions({ isMember }: { isMember: boolean }) {
-  const life = useSection('lifestyle');
+const ASK_IDEAS = ['A table for four on Saturday', 'Flowers to a friend tomorrow', 'A villa for New Year'];
+
+function Divisions({ isMember, signedIn, tv }: { isMember: boolean; signedIn: boolean; tv: TvSeries[] }) {
   const club = useSection('club');
-  const tv = useSection('tv');
-  const concierge = useSection('concierge');
+  const clubOwn = isEdited(club, 'club');
+  const { markets } = useMarket();
+  const [ask, setAsk] = useState('');
+  const router = useRouter();
+  // A sentence for QÉRA goes to the conversation; QÉRA hands what it cannot arrange to the Lifestyle Curator.
+  const send = (text: string) => { const t = text.trim(); if (t) askQeraElsewhere(router, t, signedIn); };
   return (
     <>
       <section className="bleed zone-green band" aria-labelledby="lifestyle-title">
-        <div className="zone-inner split-ed">
-          <div className="ph"><Scene name={DIVISION_SCENE.lifestyle} sizes="(max-width: 760px) 100vw, 50vw" /></div>
+        <div className="zone-inner split-ed home-conc">
           <div>
             <p className="kick">Lifestyle and Concierge</p>
-            <h2 id="lifestyle-title">The city, arranged.</h2>
-            <p className="lede" style={{ marginTop: 14 }}>{life.description} {isMember ? concierge.summary + '.' : ''}</p>
-            <div className="row" style={{ marginTop: 24 }}>
-              <Link className="btn" href="/lifestyle">Partners and services</Link>
-              <Link className="btn quiet" href={isMember ? '/concierge' : '/lifestyle#curator'}>{isMember ? 'Concierge' : 'Lifestyle Curator'}</Link>
-            </div>
+            <h2 id="lifestyle-title">Whatever the evening needs.</h2>
+            <p className="lede">Tell QÉRA in a sentence. It arranges what it can with our partners, and hands the rest to {CONCIERGE_SPECIALIST.shortName}, your Lifestyle Curator.</p>
+            <form className="search-bar ask-bar" onSubmit={(event) => { event.preventDefault(); send(ask); }}>
+              <label className="f">Ask the Concierge<input value={ask} maxLength={300} onChange={(event) => setAsk(event.target.value)} placeholder="A driver to the airport on Monday at 6" /></label>
+              <button className="go" aria-label="Ask"><span aria-hidden="true">→</span></button>
+            </form>
+            <div className="row ask-ideas">{ASK_IDEAS.map((idea) => <button key={idea} type="button" className="filter" onClick={() => send(idea)}>{idea}</button>)}</div>
+            <p className="small home-conc-more"><Link href="/lifestyle">Partners and services</Link> · <Link href={isMember ? '/concierge' : '/lifestyle#curator'}>{isMember ? 'Concierge requests' : 'Lifestyle Curator'}</Link></p>
+          </div>
+          <div className="ph r43">
+            <Scene name="spa" sizes="(max-width: 760px) 100vw, 50vw" />
+            <div className="over"><p className="small">{CONCIERGE_SPECIALIST.shortName}</p><h3>{CONCIERGE_SPECIALIST.role}</h3></div>
           </div>
         </div>
       </section>
       {isMember ? <PeopleWorthMeeting /> : (
-      <section className="band" aria-labelledby="club-title">
-        <div className="split-ed rev">
-          <div className="ph"><Scene name={DIVISION_SCENE.club} sizes="(max-width: 760px) 100vw, 50vw" /></div>
-          <div>
-            <p className="kick">The Club</p>
-            <h2 id="club-title">A house of remarkable people.</h2>
-            <p className="lede" style={{ marginTop: 14 }}>{club.summary}. {club.description}</p>
-            <div className="row" style={{ marginTop: 24 }}>
-              {isMember ? <><Link className="btn" href="/members">Members</Link><Link className="btn quiet" href="/business">Business</Link></> : <Link className="btn" href="/apply">Apply for membership</Link>}
+        <section className="band" aria-labelledby="club-title">
+          <div className="sec-h">
+            <div><p className="kick">The Club</p><h2 id="club-title">A house of remarkable people</h2><p className="muted">{clubOwn ? club.description : 'Founders, investors, creatives and executives. Every profile approved by Quintara.'}</p></div>
+            <Link className="btn quiet small" href="/membership">The Club <span aria-hidden="true">→</span></Link>
+          </div>
+          <div className="split-ed">
+            <div className="ph r43"><Scene name="lounge" sizes="(max-width: 760px) 100vw, 50vw" /></div>
+            <div>
+              <p className="lede">Members meet at the house’s evenings, in the directory and through introductions QÉRA arranges only when both sides agree. Contact details stay private until a member chooses to share them.</p>
+              <div className="kpi">
+                <div><b>{markets.length || 1}</b><small>{markets.length === 1 ? 'city' : 'cities'}</small></div>
+                <div><b>100%</b><small>introductions by consent</small></div>
+                <div><b>Every</b><small>profile approved by Quintara</small></div>
+              </div>
+              <Link className="btn" href="/membership" style={{ marginTop: 22 }}>What membership includes</Link>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
       )}
-      <section className="bleed zone-dark band" aria-labelledby="tv-title">
-        <div className="zone-inner split-ed">
-          <div className="ph"><Scene name={DIVISION_SCENE.media} sizes="(max-width: 760px) 100vw, 50vw" /></div>
-          <div>
-            <p className="kick">Media</p>
-            <h2 id="tv-title">{tv.title}</h2>
-            <p className="lede" style={{ marginTop: 14 }}>{tv.description}</p>
-            <div className="row" style={{ marginTop: 24 }}><Link className="btn" href="/tv">Watch Quintara TV</Link></div>
-          </div>
-        </div>
-      </section>
+      <TvFeature series={tv} />
     </>
   );
 }
 
-/** Maison Quintara: the latest pieces with their own photographs. */
-function MaisonEdit({ products }: { products: Product[] }) {
+/** Quintara TV: the featured film (the first series with an episode, in the order staff set), shown wide. */
+function TvFeature({ series }: { series: TvSeries[] }) {
+  const tv = useSection('tv');
+  const featured = series.find((s) => s.episodes.length) ?? series[0];
+  const first = featured?.episodes[0];
+  return (
+    <section className="bleed zone-dark band" aria-labelledby="tv-title">
+      <div className="zone-inner">
+        <div className="sec-h">
+          <div><p className="kick">Quintara TV</p><h2 id="tv-title">Films from inside the club</h2>{featured ? null : <p className="muted">{tv.description}</p>}</div>
+          <Link className="btn quiet small" href="/tv">Watch <span aria-hidden="true">→</span></Link>
+        </div>
+        {featured ? (
+          <Link className="xcard tv-feature" href="/tv">
+            <div className="ph r239">
+              {featured.imagePath ? <Photo path={featured.imagePath} alt="" sizes="100vw" /> : <Scene name="safari" sizes="100vw" />}
+              <div className="over">
+                <p className="kick">Now showing</p>
+                <h3>{featured.title}</h3>
+                {featured.summary ? <p>{featured.summary}</p> : null}
+                {first ? <span className="btn small is-static"><Icon name={first.locked ? 'lock' : 'play'} />{first.locked ? 'For members' : first.videoUrl ? 'Play' : 'Coming soon'} · {Math.max(1, Math.round(first.durationSeconds / 60))} min</span> : null}
+              </div>
+            </div>
+          </Link>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** Maison Quintara: the latest pieces with their own photographs. Members can keep them on their wishlist from here. */
+function MaisonEdit({ products, canSave, onChanged }: { products: Product[]; canSave: boolean; onChanged: () => void }) {
   const words = useSection('boutique');
+  const own = isEdited(words, 'boutique');
+  const api = useApi();
+  const [busy, setBusy] = useState<string | null>(null);
+  const toggle = async (p: Product) => {
+    setBusy(p.id);
+    try { await api.setWishlist(p.id, !p.wished); onChanged(); } catch { /* the heart stays as it was */ } finally { setBusy(null); }
+  };
   return (
     <section className="band" aria-labelledby="maison-title">
       <div className="sec-h">
-        <div><p className="kick">Fashion</p><h2 id="maison-title">{words.title}</h2><p className="muted">{words.description}</p></div>
-        <Link className="btn quiet small" href="/boutique">Shop the edit →</Link>
+        <div><p className="kick">{words.title}</p><h2 id="maison-title">The house edit</h2><p className="muted">{own ? words.description : 'Made in South Africa, chosen by the house. Couriered countrywide.'}</p></div>
+        <Link className="btn quiet small" href="/boutique">Shop <span aria-hidden="true">→</span></Link>
       </div>
       <div className="grid four">
         {products.slice(0, 4).map((p) => (
-          <Link key={p.id} className="prod" href="/boutique">
-            <div className="ph">
-              {p.imagePath ? <Photo path={p.imagePath} alt={p.title} sizes="(max-width: 760px) 50vw, 25vw" /> : <div className={`portrait tone-${p.title.length % 6}`} style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', fontFamily: 'var(--display)', fontSize: '2.6rem', color: 'rgba(244,240,230,.85)' }} aria-hidden="true">{p.maker.slice(0, 1) || 'Q'}</div>}
-            </div>
-            <div className="by">{p.maker}</div>
-            <div className="t">{p.title}</div>
-            <div className="p">{formatMoney(p.priceMinor, p.currency)}{p.publicPriceMinor ? <s>{formatMoney(p.publicPriceMinor, p.currency)}</s> : null}</div>
-          </Link>
+          <div key={p.id} className="prod">
+            <Link href="/boutique#shop">
+              <div className="ph">
+                {p.imagePath ? <Photo path={p.imagePath} alt={p.title} sizes="(max-width: 760px) 50vw, 25vw" /> : <div className={`portrait tone-${p.title.length % 6}`} style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', fontFamily: 'var(--display)', fontSize: '2.6rem', color: 'rgba(244,240,230,.85)' }} aria-hidden="true">{p.maker.slice(0, 1) || 'Q'}</div>}
+              </div>
+              <div className="by">{p.maker}</div>
+              <div className="t">{p.title}</div>
+              <div className="p">{formatMoney(p.priceMinor, p.currency)}{p.publicPriceMinor ? <s>{formatMoney(p.publicPriceMinor, p.currency)}</s> : null}</div>
+            </Link>
+            {canSave ? (
+              <button type="button" className={`heart${p.wished ? ' on' : ''}`} aria-pressed={p.wished} aria-label={p.wished ? `Remove ${p.title} from your wishlist` : `Add ${p.title} to your wishlist`} disabled={busy === p.id} onClick={() => void toggle(p)}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={p.wished ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+              </button>
+            ) : null}
+          </div>
         ))}
       </div>
     </section>
   );
 }
+
+const COUNT = ['', 'One city', 'Two cities', 'Three cities', 'Four cities', 'Five cities', 'Six cities'];
 
 /** The cities Quintara is open in; choosing one switches the app to it. */
 function Cities({ upcoming, signedIn }: { upcoming: UpcomingCity[]; signedIn: boolean }) {
@@ -317,13 +411,14 @@ function Cities({ upcoming, signedIn }: { upcoming: UpcomingCity[]; signedIn: bo
   if (markets.length < 2 && !upcoming.length) return null;
   return (
     <section className="band" aria-labelledby="cities-title">
-      <div className="sec-h"><div><p className="kick">Quintara cities</p><h2 id="cities-title">One membership. Every city.</h2></div></div>
-      <div className="coll">
+      <div className="sec-h"><div><p className="kick">{COUNT[markets.length] ?? 'Quintara cities'}</p><h2 id="cities-title">One membership, wherever you are</h2><p className="muted">Your membership travels. Switch city to see what’s on.</p></div></div>
+      <div className="city-cards">
         {markets.map((m) => (
-          <button key={m.id} type="button" className="xcard" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer' }} aria-pressed={market?.id === m.id} onClick={() => { setMarket(m.slug); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-            <div className="ph">
-              <Scene name={cityScenes(m.slug)[0]!} sizes="(max-width: 760px) 72vw, 33vw" />
-              <div className="over"><h3>{m.name}</h3><p>{market?.id === m.id ? 'You are here' : 'Show this city'}</p></div>
+          <button key={m.id} type="button" className="xcard" aria-pressed={market?.id === m.id} onClick={() => { setMarket(m.slug); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+            <div className="ph r43">
+              <Scene name={cityScenes(m.slug)[0]!} sizes="(max-width: 760px) 90vw, 30vw" />
+              {market?.id === m.id ? <span className="tl"><span className="tag gold glass"><Icon name="pin" />You are here</span></span> : null}
+              <div className="over"><h3>{m.name}</h3><p>{cityLine(m.slug) || (market?.id === m.id ? 'You are here' : 'Show this city')}</p></div>
             </div>
           </button>
         ))}
@@ -364,32 +459,23 @@ function OpeningNext({ initial, signedIn }: { initial: UpcomingCity[]; signedIn:
   );
 }
 
-/* ---------- Visitors and guests: two ways in ---------- */
+/* ---------- Visitors and guests: membership ---------- */
 
-function Invitation({ hasAccount }: { hasAccount: boolean }) {
-  const guest = useSection('guest');
+function Invitation() {
   const membership = useSection('membership');
+  const own = isEdited(membership, 'membership');
   return (
-    <section className="band" aria-labelledby="membership-title">
-      <div className="sec-h"><div><p className="kick">Membership</p><h2 id="membership-title">Two ways into the house.</h2><p className="muted">Begin as a guest. Apply when you are ready. {membership.summary}.</p></div></div>
-      <div className="tiers">
-        <div className="tier">
-          <p className="kick" style={{ margin: 0 }}>Visitor</p>
-          <h3>Look around</h3>
-          <ul className="ticks"><li>Experiences open to guests</li><li>Quintara TV</li><li>Maison Quintara</li><li>Lifestyle services</li></ul>
-          <Link className="btn quiet" href="/experiences">Keep exploring</Link>
-        </div>
-        <div className="tier">
-          <p className="kick" style={{ margin: 0 }}>Guest · free</p>
-          <h3>Book and shop</h3>
-          <p className="muted" style={{ margin: 0 }}>{guest.description}</p>
-          <Link className={`btn${hasAccount ? ' quiet' : ''}`} href={hasAccount ? '/account' : '/join'}>{hasAccount ? 'Your account' : 'Create a guest account'}</Link>
-        </div>
-        <div className="tier feat">
-          <p className="kick" style={{ margin: 0 }}>Member · by application</p>
-          <h3>The whole house</h3>
-          <ul className="ticks"><li>Every experience, at member prices</li><li>The directory, introductions and Business</li><li>Partner privileges and the concierge</li><li>QÉRA as your Chief of Staff</li></ul>
-          <Link className="btn" href="/apply">Apply for membership</Link>
+    <section className="bleed zone-surface band" aria-labelledby="membership-title">
+      <div className="zone-inner split-ed rev">
+        <div className="ph r43"><Scene name="aura" sizes="(max-width: 760px) 100vw, 50vw" /></div>
+        <div>
+          <p className="kick">Membership</p>
+          <h2 id="membership-title">By application, for people who make things happen.</h2>
+          <p className="lede">{own ? membership.description : 'Start free as a guest: book open experiences, shop Maison and meet QÉRA. Apply when you’re ready; a person reads every application.'}</p>
+          <div className="row" style={{ marginTop: 22 }}>
+            <Link className="btn" href="/apply">Apply</Link>
+            <Link className="btn quiet" href="/membership">Compare guest and member</Link>
+          </div>
         </div>
       </div>
     </section>
@@ -421,7 +507,7 @@ function PeopleWorthMeeting() {
             <span className={`portrait tone-${toneOf(m.id)}`} aria-hidden="true">{m.avatarPath ? <Photo path={m.avatarPath} sizes="(max-width: 760px) 50vw, 300px" /> : initialsOf(m.fullName)}</span>
             <h3>{m.fullName}</h3>
             <p>{[m.position, m.company].filter(Boolean).join(', ')}</p>
-            <p className="home-people-meta">{[m.industry, m.city].filter(Boolean).join(' · ')}</p>
+            <p className="home-people-meta">{[kindOf(m), m.city].filter(Boolean).join(' · ')}</p>
           </Link>
         ))}
       </div>
@@ -429,5 +515,3 @@ function PeopleWorthMeeting() {
   );
 }
 
-const toneOf = (id: string) => [...id].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7) % 6;
-const initialsOf = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();

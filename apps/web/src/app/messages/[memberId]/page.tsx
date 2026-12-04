@@ -21,12 +21,12 @@ export default function ConversationPage() {
 
   return (
     <>
-      <p><Link href="/messages" className="muted">All messages</Link></p>
+      <p className="msg-back"><Link href="/messages" className="muted">All messages</Link></p>
       <ResourceView resource={thread}>
         {(data) => (
           <>
-            <div className="head">
-              <div><h2><Link href={`/members/${data.with.memberId}`} style={{ textDecoration: 'none' }}>{data.with.fullName}</Link></h2><p className="muted" style={{ margin: '0.4rem 0 0' }}>{data.with.position}, {data.with.company}</p></div>
+            <div className="msg-head">
+              <h2><Link href={`/members/${data.with.memberId}`} style={{ textDecoration: 'none' }}>{data.with.fullName}</Link></h2><p className="small muted">{data.with.position}, {data.with.company}</p>
             </div>
             <Thread empty="No messages yet." bubbles={data.messages.map((m) => ({ id: m.id, mine: m.mine, body: m.body, meta: timeOf(m.sentAt) }))} />
             {data.canSend

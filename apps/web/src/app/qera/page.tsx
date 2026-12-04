@@ -231,6 +231,14 @@ function Chat({ initial, guest = false, onTurn }: { initial: QeraThread; guest?:
   useEffect(() => {
     const onAsk = (event: Event) => { const q = (event as CustomEvent<string>).detail; if (typeof q === 'string') void submitRef.current(q); };
     window.addEventListener('qera:ask', onAsk);
+    // A question asked elsewhere (the home page's concierge line) arrives once in the address, then leaves it.
+    const url = new URL(window.location.href);
+    const asked = url.searchParams.get('ask');
+    if (asked) {
+      url.searchParams.delete('ask');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      void submitRef.current(asked);
+    }
     return () => window.removeEventListener('qera:ask', onAsk);
   }, []);
   async function answer(yes: boolean) {

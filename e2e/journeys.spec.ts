@@ -101,6 +101,7 @@ test('a concierge request goes from the member to the desk and back: reply, opti
   const member = await browser.newPage();
   await webSignIn(member, MEMBER);
   await member.goto(`${WEB}/concierge`);
+  await member.getByRole('button', { name: /^Ask .+ instead$/ }).click();
   await member.getByLabel('In a few words').fill(subject);
   await member.getByLabel('The details').fill('Two passengers from the V&A Waterfront to Franschhoek, Saturday at 10:00.');
   await member.getByRole('button', { name: 'Send to the desk' }).click();
@@ -197,7 +198,7 @@ test('a message appears for the other member without reloading, with an unread d
   // Aisha is reading elsewhere; then she opens her conversation with Thandi.
   await aisha.goto(`${WEB}/experiences`);
   await thandi.goto(`${WEB}/messages`);
-  await thandi.locator('main').locator('div, article, li').filter({ hasText: 'Aisha Parker' }).getByRole('link', { name: 'Open' }).last().click();
+  await thandi.getByRole('region', { name: 'Conversations' }).getByRole('link', { name: /Aisha Parker/ }).click();
   await thandi.getByLabel('Write a message').fill(body);
   await thandi.getByRole('button', { name: /^Send/ }).click();
   await expect(thandi.getByText(body)).toBeVisible();
@@ -209,7 +210,7 @@ test('a message appears for the other member without reloading, with an unread d
 
   // Open on both sides: Thandi's next message arrives on Aisha's screen by itself.
   await messagesLink.click();
-  await aisha.locator('main').locator('div, article, li').filter({ hasText: 'Thandi Mokoena' }).getByRole('link', { name: 'Open' }).last().click();
+  await aisha.getByRole('region', { name: 'Conversations' }).getByRole('link', { name: /Thandi Mokoena/ }).click();
   await expect(aisha.getByText(body)).toBeVisible();
   const reply = `See you there. ${Date.now().toString(36)}`;
   await thandi.getByLabel('Write a message').fill(reply);

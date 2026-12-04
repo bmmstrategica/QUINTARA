@@ -6,7 +6,7 @@ import { useMarket, usePermission, useResource, useSession } from '@quintara/app
 import type { BookingStatus, Experience } from '@quintara/domain';
 import { ExperienceCard } from '@/components/experience';
 import { EmptyState, ResourceView } from '@/components/states';
-import { useSection } from '@/components/section-copy';
+import { isEdited, useSection } from '@/components/section-copy';
 import { FilterChips, useQueryFilter } from '@/components/filter-chips';
 
 export default function ExperiencesPage() {
@@ -39,9 +39,9 @@ function Experiences() {
     <div className="view">
       <div className="head">
         <div>
-          <p className="kick">{intro.title}{market ? ` · ${market.name}` : ''}</p>
-          <h2>{intro.summary}</h2>
-          <p className="lede">{canBook ? intro.description : guestIntro.description}</p>
+          <p className="kick">Quintara {intro.title}{market ? ` · ${market.name}` : ''}</p>
+          <h2 className="page-title">{isEdited(intro, 'experiences') ? intro.summary : 'The season’s evenings, retreats and journeys'}</h2>
+          <p className="lede">{isMember ? (isEdited(intro, 'experiences') ? intro.description : 'Members reserve first, at member prices.') : isEdited(guestIntro, 'experiences_guests') ? guestIntro.description : 'Open experiences can be booked with a free guest account. Members-only evenings are marked.'}</p>
         </div>
         {canBook ? null : <Link className="btn quiet" href="/apply">Apply for membership</Link>}
       </div>

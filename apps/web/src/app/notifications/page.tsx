@@ -5,6 +5,7 @@ import { useApi, useLive, useResource } from '@quintara/app-core';
 import type { AppNotification } from '@quintara/domain';
 import { EmptyState, ResourceView } from '@/components/states';
 import { useSection } from '@/components/section-copy';
+import { YouHeader } from '@/components/you-header';
 
 const hrefFor = (link: NonNullable<AppNotification['link']>) =>
   link.type === 'experience' ? `/experiences/${link.id}` : link.type === 'member' ? `/members/${link.id}` : link.type === 'request' ? `/concierge/${link.id}` : link.type === 'conversation' ? `/messages/${link.id}` : link.type === 'qera' ? '/qera' : '/bookings';
@@ -25,7 +26,9 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <div className="head"><div><h2>Notifications</h2><p className="lede">{intro.description}</p></div></div>
+      <YouHeader active="notifications" />
+      <h2 className="vh">Notifications</h2>
+      <p className="muted you-lede">{intro.description}</p>
       <ResourceView
         resource={notifications}
         isEmpty={(list) => list.length === 0}

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useSession } from '@quintara/app-core';
 import { ApiError } from '@quintara/app-core';
-import { Emblem } from '@/components/logo';
+import { Emblem, Wordmark } from '@/components/logo';
 
 export default function SignInPage() {
   const router = useRouter();
@@ -41,7 +41,8 @@ export default function SignInPage() {
     <div className="split centred">
       <div>
         <Emblem className="auth-mark" />
-        <h2>Sign in</h2>
+        <Wordmark className="auth-word" />
+        <h2>Welcome back</h2>
         <p className="lede" style={{ marginTop: '1rem' }}>{authMethod === 'code' ? 'Members and guests sign in with their email address and a one-time code we send to it.' : 'Members and guests sign in with their email address.'}</p>
         {authMethod === 'dev' ? <p className="notice">Development build: the email address alone signs you in. In production a one-time code is sent to the address.</p> : null}
       </div>
@@ -60,13 +61,10 @@ export default function SignInPage() {
           </>
         ) : null}
         {error ? <span className="field-error" id="sign-in-error" role="alert">{error}</span> : null}
-        <div className="row">
-          <button className="btn" disabled={pending || (codeSent && code.length !== 6)}>{pending ? 'One moment' : authMethod === 'code' && !codeSent ? 'Send me a code' : 'Sign in'}</button>
-          {codeSent ? <button type="button" className="btn quiet" disabled={pending} onClick={() => { setCodeSent(false); setCode(''); setError(null); }}>Use another address</button> : null}
-          <Link href="/apply">Not a member? Apply</Link>
-        </div>
-        <p className="muted">No account yet? <Link href="/join">Create a free guest account</Link> to talk to QÉRA and keep your details in one place.</p>
-        <p className="muted" style={{ marginTop: '1.5rem' }}><a href="https://quintaralifestyle.com" target="_blank" rel="noopener noreferrer">About Quintara</a></p>
+        <button className="btn full" disabled={pending || (codeSent && code.length !== 6)}>{pending ? 'One moment' : authMethod === 'code' && !codeSent ? 'Send me a code' : 'Sign in'}</button>
+        {codeSent ? <button type="button" className="btn quiet full" disabled={pending} onClick={() => { setCodeSent(false); setCode(''); setError(null); }}>Use another address</button> : null}
+        <p className="muted small auth-links">New here? <Link href="/join">Create a guest account</Link> or <Link href="/apply">apply for membership</Link></p>
+        <p className="muted small auth-links"><a href="https://quintaralifestyle.com" target="_blank" rel="noopener noreferrer">About Quintara</a></p>
       </form>
     </div>
   );

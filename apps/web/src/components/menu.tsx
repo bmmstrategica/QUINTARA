@@ -38,14 +38,15 @@ function groups(experienceTypes: string[], productTypes: string[]): Group[] {
       title: 'The Club', summary: 'Members, introductions and Business',
       items: [
         { label: 'Members', path: '/members', access: 'member' },
-        { label: 'People to meet', path: '/members', hash: 'people-to-meet', access: 'member' },
+        { label: 'Membership', path: '/membership' },
+        { label: 'People to meet', path: '/members', query: { view: 'meet' }, access: 'member' },
         { label: 'Messages', path: '/messages', access: 'member' },
         { label: 'Business', path: '/business', access: 'member' },
         { label: 'Notifications', path: '/notifications', access: 'member' },
         { label: 'Your profile', path: '/profile', access: 'member' },
       ],
       filters: [{ title: 'Members by type', items: ROLE_FILTERS.map(([role, label]) => ({ label, path: '/members', query: { role }, access: 'member' as Access })) }],
-      owns: ['/members', '/messages', '/business', '/notifications', '/profile', '/account', '/apply'],
+      owns: ['/members', '/messages', '/business', '/notifications', '/profile', '/account', '/apply', '/membership'],
     },
     {
       title: 'Lifestyle', summary: 'Partners, services and your Curator',

@@ -9,11 +9,11 @@ import { Avatar } from '@/components/media';
 import { ActionError, ResourceView } from '@/components/states';
 import { TwoFactorSettings } from '@/components/two-factor';
 import { MembershipPanel } from '@/components/membership';
-import { Wordmark } from '@/components/logo';
+import { YouHeader } from '@/components/you-header';
 
 export default function ProfilePage() {
   const profile = useResource((api) => api.getMyProfile());
-  return <ResourceView resource={profile}>{(data) => <><ProfilePicture profile={data} onChanged={profile.reload} /><ProfileEditor profile={data} /><Privacy /></>}</ResourceView>;
+  return <><YouHeader active="settings" /><ResourceView resource={profile}>{(data) => <><ProfilePicture profile={data} onChanged={profile.reload} /><ProfileEditor profile={data} /><Privacy /></>}</ResourceView></>;
 }
 
 function ProfilePicture({ profile, onChanged }: { profile: MemberProfile; onChanged: () => void }) {
@@ -49,7 +49,7 @@ function ProfilePicture({ profile, onChanged }: { profile: MemberProfile; onChan
 
 function ProfileEditor({ profile }: { profile: MemberProfile }) {
   const router = useRouter();
-  const { session, signOut } = useSession();
+  const { signOut } = useSession();
   const [form, setForm] = useState({
     position: profile.position, company: profile.company, industry: profile.industry, city: profile.city,
     biography: profile.biography, interests: profile.interests.join(', '), lookingFor: profile.lookingFor, canOffer: profile.canOffer,
@@ -82,16 +82,6 @@ function ProfileEditor({ profile }: { profile: MemberProfile }) {
   return (
     <div className="split">
       <div className="stack">
-        {session ? (
-          <div className="card" aria-label="Membership card">
-            <div className="row" style={{ justifyContent: 'space-between' }}><Wordmark className="card-wordmark" label="Quintara" /><span>{session.tierName}</span></div>
-            <div>
-              <h2>{session.fullName}</h2>
-              <div>{session.memberNumber}</div>
-              <div>Member since {new Date(session.memberSince).toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' })}</div>
-            </div>
-          </div>
-        ) : null}
         <p className="muted">This is what other members see. Your email address is never shown.</p>
         <div><button className="btn quiet" onClick={async () => { await signOut(); router.push('/'); }}>Sign out</button></div>
       </div>
@@ -135,7 +125,7 @@ function Privacy() {
   };
 
   return (
-    <section className="panels" aria-label="Privacy">
+    <section className="panels" id="privacy" aria-label="Privacy">
       <div className="panel stack">
         <h3>Privacy</h3>
         <ResourceView resource={settings}>

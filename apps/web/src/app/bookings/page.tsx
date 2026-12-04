@@ -10,6 +10,7 @@ import { PayBooking, RefundNote } from '@/components/pay';
 import { Ticket } from '@/components/ticket';
 import { ActionError, EmptyState, ResourceView } from '@/components/states';
 import { useSection } from '@/components/section-copy';
+import { YouHeader } from '@/components/you-header';
 import { FilterChips, useQueryFilter } from '@/components/filter-chips';
 
 const BOOKING_FILTERS = ['upcoming', 'past', 'cancelled'] as const;
@@ -27,7 +28,9 @@ function Bookings() {
   const [show, setShow] = useQueryFilter('show', BOOKING_FILTERS);
   return (
     <>
-      <div className="head"><div><h2>Bookings</h2><p className="lede">{intro.description}</p></div></div>
+      <YouHeader active="bookings" />
+      <h2 className="vh">Bookings</h2>
+      <p className="muted you-lede">{intro.description}</p>
       <ResourceView
         resource={bookings}
         isEmpty={(list) => list.length === 0}
