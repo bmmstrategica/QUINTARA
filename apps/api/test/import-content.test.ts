@@ -114,8 +114,30 @@ test('the import adds every experience, partner and service with its photograph,
     assert.equal(again.filter((l) => l.startsWith('added')).length, 0);
     assert.equal(again.filter((l) => l.startsWith('kept')).length, 63);
     assert.equal(Number((await s.db.query<{ n: string }>(`SELECT count(*) AS n FROM experiences WHERE title LIKE 'House Feast%'`))[0]!.n), 1);
+
   } finally {
     await s.close();
+  }
+});
+
+test('a run stopped between adding an experience and its photograph is finished by the next run, once', async () => {
+  const db = await productionLike();
+  try {
+    const failing = async (art: string) => { if (art === 'golf') throw new Error('download failed'); return photo(art); };
+    await assert.rejects(importContent(db, { photo: failing }), /download failed/);
+    const golf = (await db.query<{ id: string }>(`SELECT id FROM experiences WHERE title = 'Quintara Golf Invitational'`))[0]!;
+    assert.equal(Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM photographs WHERE subject_id = $1', [golf.id]))[0]!.n), 0);
+    const lines: string[] = [];
+    await importContent(db, { photo, onLine: (line) => lines.push(line) });
+    assert.ok(lines.some((l) => l.startsWith('kept the existing experience "Quintara Golf Invitational", photograph added')), lines.join('\n'));
+    assert.equal(Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM photographs WHERE subject_id = $1', [golf.id]))[0]!.n), 1);
+    // The experience of the house's own (Costa Convivio, no photograph) is not given one.
+    assert.equal(Number((await db.query<{ n: string }>(`SELECT count(*) AS n FROM photographs p JOIN experiences e ON e.id = p.subject_id WHERE e.title = 'Costa Convivio'`))[0]!.n), 0);
+    const third = await importContent(db, { photo });
+    assert.ok(!third.some((l) => l.includes('photograph added')));
+    assert.equal(third.filter((l) => l.startsWith('added')).length, 0);
+  } finally {
+    await db.close();
   }
 });
 

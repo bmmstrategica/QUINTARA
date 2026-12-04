@@ -21,6 +21,7 @@ import { createPostgresDb } from './db.ts';
 import type { Db } from './db.ts';
 import { createService, createServicePackage } from './lifestyle.ts';
 import { createMarket } from './markets.ts';
+import sharp from 'sharp';
 import { createDbMediaStore, uploadPhoto } from './media.ts';
 import { createPartner, createPrivilege } from './partners.ts';
 import { createPhotograph } from './photography.ts';
@@ -236,10 +237,12 @@ export async function downloadPhoto(art: string): Promise<{ bytes: Buffer; type:
 }
 
 /** Adds what is missing and returns one line per item. Throws if there is no administrator to act as. */
-export async function importContent(db: Db, options: { dry?: boolean; photo?: PhotoSource } = {}): Promise<string[]> {
+export async function importContent(db: Db, options: { dry?: boolean; photo?: PhotoSource; onLine?: (line: string) => void } = {}): Promise<string[]> {
   const dry = options.dry ?? false, fetchPhoto = options.photo ?? downloadPhoto;
   const store = createDbMediaStore(db);
-  const log: string[] = [];
+  const lines: string[] = [];
+  // Each line is reported as it happens, so a run that stops part way shows how far it got.
+  const log = { push: (line: string) => { lines.push(line); options.onLine?.(line); }, filter: lines.filter.bind(lines) };
   {
     // Acting as the first administrator, so every addition is validated and audited as if made in the console.
     const admin = (await db.query<{ id: string }>(`SELECT u.id FROM users u JOIN user_roles r ON r.user_id = u.id AND r.role_key = 'admin' JOIN staff_accounts s ON s.user_id = u.id AND s.status = 'active' WHERE u.deleted_at IS NULL ORDER BY s.created_at LIMIT 1`))[0];
@@ -268,10 +271,23 @@ export async function importContent(db: Db, options: { dry?: boolean; photo?: Ph
       await createPhotograph(db, ctx, { area, subjectId, imageId: uploaded.id, altText: PHOTOS[art]!.alt, credit: 'Unsplash' });
       return `${uploaded.width}×${uploaded.height} from ${photo.from}`;
     };
+    // An item found by name that this import made but did not finish (a run stopped between adding it and its
+    // photograph) gets its photograph now. Items the staff made, or this import finished, are left as they are.
+    const repair = async (marketId: string, area: 'experience' | 'partner' | 'service', subjectId: string, art: string, key: string) => {
+      if (dry || await imported(area, key)) return '';
+      if ((await db.query('SELECT 1 FROM photographs WHERE area = $1 AND subject_id = $2', [area, subjectId]))[0]) return '';
+      const createdByImport = (await db.query(`SELECT 1 FROM audit_logs WHERE entity_id = $1 AND action LIKE '%.created' AND actor_user_id = $2`, [subjectId, admin.id]))[0];
+      if (!createdByImport) return '';
+      const pictured = await attach(marketId, area, subjectId, art);
+      await audit(db, admin.id, 'content.imported', area, subjectId, { key });
+      return `, photograph added ${pictured}`;
+    };
 
     for (const e of EXPERIENCES) {
       const marketId = markets.get(e.city);
-      if (await imported('experience', e.title) || (marketId && (await db.query('SELECT 1 FROM experiences WHERE market_id = $1 AND lower(title) = lower($2)', [marketId, e.title]))[0])) { log.push(`kept the existing experience "${e.title}"`); continue; }
+      const existing = marketId ? (await db.query<{ id: string }>('SELECT id FROM experiences WHERE market_id = $1 AND lower(title) = lower($2)', [marketId, e.title]))[0] : undefined;
+      if (existing) { log.push(`kept the existing experience "${e.title}"${await repair(marketId!, 'experience', existing.id, e.art, e.title)}`); continue; }
+      if (await imported('experience', e.title)) { log.push(`kept the existing experience "${e.title}"`); continue; }
       if (dry || !marketId) { log.push(`would add the experience "${e.title}" (${CITY_NAME[e.city]})`); continue; }
       const created = await createExperience(db, ctxFor(marketId), marketId, {
         title: e.title, category: e.cat, summary: e.sum, description: describe(e),
@@ -287,7 +303,9 @@ export async function importContent(db: Db, options: { dry?: boolean; photo?: Ph
     for (const p of PROVIDERS) {
       const marketId = markets.get(p.city);
       const table = p.kind === 'partner' ? 'partners' : 'lifestyle_services';
-      if (await imported(p.kind, p.name) || (marketId && (await db.query(`SELECT 1 FROM ${table} WHERE market_id = $1 AND lower(name) = lower($2)`, [marketId, p.name]))[0])) { log.push(`kept the existing ${p.kind} "${p.name}"`); continue; }
+      const existing = marketId ? (await db.query<{ id: string }>(`SELECT id FROM ${table} WHERE market_id = $1 AND lower(name) = lower($2)`, [marketId, p.name]))[0] : undefined;
+      if (existing) { log.push(`kept the existing ${p.kind} "${p.name}"${await repair(marketId!, p.kind, existing.id, p.art, p.name)}`); continue; }
+      if (await imported(p.kind, p.name)) { log.push(`kept the existing ${p.kind} "${p.name}"`); continue; }
       if (dry || !marketId) { log.push(`would add the ${p.kind} "${p.name}" (${CITY_NAME[p.city]})`); continue; }
       const ctx = ctxFor(marketId);
       const details = { name: p.name, category: p.cat, summary: p.desc, area: p.place, offer: p.benefit, status: 'published' };
@@ -386,17 +404,22 @@ export async function importContent(db: Db, options: { dry?: boolean; photo?: Ph
       log.push(`added the member ${m.name} (${CITY_NAME[m.city]}), ${memberId ? 'in the directory' : ''}`);
     }
   }
-  return log;
+  return lines;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dry = process.argv.includes('--dry');
   if (!process.env.DATABASE_URL) { console.error('Set DATABASE_URL.'); process.exit(1); }
+  // A small server: one photograph in memory at a time, and no image cache kept between them.
+  sharp.cache(false);
+  sharp.concurrency(1);
   const db: Db = createPostgresDb(process.env.DATABASE_URL);
   try {
-    const log = await importContent(db, { dry });
-    for (const line of log) console.log(`IMPORT ${line}`);
+    const log = await importContent(db, { dry, onLine: (line) => console.log(`IMPORT ${line}`) });
     console.log(`IMPORT done: ${log.filter((l) => l.startsWith('added')).length} added, ${log.filter((l) => l.startsWith('kept')).length} kept as they were${dry ? ' (dry run: nothing written)' : ''}.`);
+  } catch (error) {
+    console.error('IMPORT stopped:', error instanceof Error ? error.stack ?? error.message : error);
+    process.exitCode = 1;
   } finally {
     await db.close();
   }
