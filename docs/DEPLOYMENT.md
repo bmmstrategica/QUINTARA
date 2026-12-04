@@ -100,6 +100,12 @@ itself once the records resolve, usually within an hour.
     connection rule still allows only the API.
   - To roll back, promote the previous production deployment `dpl_5dEeeQHMit759vENmf5G8pumdDwZ` in Vercel
     (Project > Deployments > ... > Promote to Production).
+- **Redesigned admin console and Maison shop live (4 December 2026, approved by Quintara):** from the same commit.
+  - Admin console `dpl_51TgM3rnyd4tNLkxHevqqBp78UEh` (roll back to `dpl_Hwgx8AgRrgJbNNP55oN5WdXSJLwV`).
+  - Maison shop `dpl_33GgoFdPLJWUsSXRoKpnZwCd2KaF` (roll back to `dpl_CbzfYNXz4rVSpUV9PHCqvbotNXzt`).
+  - Checked at desktop and phone widths: no script errors, nothing wider than the screen, the new fonts load, and
+    the console's sign-in sends a code. The pages behind the console's sign-in were checked by the end-to-end
+    tests before the deploy, not on the live site.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
