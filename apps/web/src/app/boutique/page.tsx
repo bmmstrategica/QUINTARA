@@ -5,7 +5,7 @@ import { FilterChips, useQueryFilter } from '@/components/filter-chips';
 import Link from 'next/link';
 import { payThrough, useAction, usePermission, useResource } from '@quintara/app-core';
 import { follow, paymentReturnUrl } from '@/components/pay';
-import { deliveryFee, formatMoney, ORDER_STAGE_LABEL, ORDER_STAGES, ORDER_STATUS_LABEL, orderInputSchema, orderStageIndex } from '@quintara/domain';
+import { deliveryFee, formatMoney, SECTION_DEFAULTS, ORDER_STAGE_LABEL, ORDER_STAGES, ORDER_STATUS_LABEL, orderInputSchema, orderStageIndex } from '@quintara/domain';
 import type { Order, OrderInput, Product } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
 import { Photo } from '@/components/media';
@@ -38,75 +38,122 @@ function Boutique() {
     return found ? lines.map((l) => (l === found ? { ...l, quantity: Math.min(20, l.quantity + 1) } : l)) : [...lines, { product, option, quantity: 1 }];
   });
 
+  const deliveries = useResource((api) => api.listDeliveryOptions());
+  const all = products.data ?? [];
+  const shown = all.filter((p) => (!category || p.category === category) && (!wishOnly || p.wished));
+  const pieces = bag.reduce((n, l) => n + l.quantity, 0);
+  // The makers: the maker with the most pieces in the edit, told through their first piece.
+  const makerCounts = new Map<string, number>();
+  for (const p of all) if (p.maker) makerCounts.set(p.maker, (makerCounts.get(p.maker) ?? 0) + 1);
+  const topMaker = [...makerCounts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0];
+  const makerPiece = topMaker ? all.find((p) => p.maker === topMaker && p.imagePath) ?? all.find((p) => p.maker === topMaker) : undefined;
+  const courier = deliveries.data?.[0];
+  const lede = shop.updatedAt && shop.description !== SECTION_DEFAULTS.boutique.description ? shop.description : 'Leather from Gardens, mohair from the Karoo, scent from the fynbos. Chosen by the house, couriered countrywide.';
+
   return (
     <>
       <section className="mhero bleed" aria-labelledby="maison-title">
         <Scene name="weekender" sizes="(max-width: 760px) 100vw, 50vw" eager />
         <div className="copy">
           <p className="kick">Maison Quintara</p>
-          <h1 id="maison-title">Pieces made to be kept.</h1>
-          <p className="lede">{shop.description}</p>
-          <div className="row" style={{ marginTop: 22 }}><a className="btn" href={process.env.NEXT_PUBLIC_MAISON_URL ?? 'http://localhost:3002'} target="_blank" rel="noopener noreferrer">Visit the Maison Quintara shop</a></div>
+          <h1 id="maison-title">Made slowly, in South Africa.</h1>
+          <p className="lede">{lede}</p>
+          <div className="row" style={{ marginTop: 24 }}>
+            <a className="btn" href="#shop">Shop the edit</a>
+            {isMember ? <span className="tag gold">Member prices shown</span> : <span className="muted small">Members pay less on most pieces</span>}
+          </div>
+          <p className="small" style={{ marginTop: 18 }}><a href={process.env.NEXT_PUBLIC_MAISON_URL ?? 'http://localhost:3002'} target="_blank" rel="noopener noreferrer">Visit the Maison Quintara shop</a></p>
         </div>
       </section>
-      <div style={{ height: '2.5rem' }} />
-      <ResourceView resource={products}>
-        {(list) => list.length ? (
-          <div className="chips-row">
-            <FilterChips label="Category" value={category} onChange={setCategory} options={[['', 'All pieces', list.length], ...[...new Set(list.map((p) => p.category))].sort().map((c) => [c, c, list.filter((p) => p.category === c).length] as const)]} />
-            {isMember ? <FilterChips label="Wishlist" value={saved} onChange={() => setSaved(wishOnly ? '' : '1')} options={[['1', 'Wishlist only', list.filter((p) => p.wished).length]]} /> : null}
+      <section className="band" id="shop" aria-labelledby="edit-title" style={{ scrollMarginTop: '6rem' }}>
+        <div className="tv-series-head">
+          <h2 id="edit-title">{wishOnly ? 'Your wishlist' : category || 'The edit'}</h2>
+          <span className="row" style={{ gap: 14 }}>
+            <span className="muted small">{shown.length} piece{shown.length === 1 ? '' : 's'}</span>
+            {canShop ? <a className="btn quiet small" href="#bag">Bag ({pieces})</a> : null}
+          </span>
+        </div>
+        {all.length ? (
+          <div className="chips-row" style={{ marginBottom: 28 }}>
+            <FilterChips label="Category" value={category} onChange={(v) => { if (wishOnly) setSaved(''); setCategory(v); }}
+              options={[['', 'All pieces', all.length], ...[...new Set(all.map((p) => p.category))].sort().map((c) => [c, c, all.filter((p) => p.category === c).length] as const)]} />
+            {isMember ? <FilterChips label="Wishlist" value={saved} onChange={() => setSaved(wishOnly ? '' : '1')} options={[['1', 'Wishlist', all.filter((p) => p.wished).length]]} /> : null}
           </div>
         ) : null}
-      </ResourceView>
-      <div className="detail" style={{ marginTop: 0 }}>
-        <div>
-          <ResourceView resource={products} isEmpty={(list) => list.length === 0} empty={<p className="muted">The shelves are being filled.</p>}>
-            {(list) => {
-              const shown = list.filter((p) => (!category || p.category === category) && (!wishOnly || p.wished));
-              return shown.length ? shown.map((product) => <ProductItem key={product.id} product={product} canShop={canShop} isMember={isMember} onAdd={add} onChanged={products.reload} />) : <p className="muted">Nothing matches. {wishOnly ? 'Your wishlist is empty.' : ''}</p>;
-            }}
-          </ResourceView>
-        </div>
-        <aside className="aside">
-          <Bag bag={bag} setBag={setBag} isMember={isMember} onOrdered={reload} />
-          {isMember ? null : <p className="muted" style={{ fontSize: '0.9rem', marginTop: '1.5rem' }}>Members pay member prices and see pieces kept for members. <Link href="/apply">Apply for membership</Link> or <Link href="/sign-in">sign in</Link>.</p>}
-        </aside>
-      </div>
-      {canShop ? <section id="orders" className="panel" style={{ marginTop: '2.5rem', scrollMarginTop: '9rem' }}>
-        <h3>Your orders</h3>
-        <ResourceView resource={orders} isEmpty={(list) => list.length === 0} empty={<p className="muted" style={{ paddingTop: '0.8rem' }}>Orders appear here once you place one.</p>}>
-          {(list) => list.map((order) => <OrderItem key={order.id} order={order} onChanged={reload} />)}
+        <ResourceView resource={products} isEmpty={(list) => list.length === 0} empty={<p className="muted">The shelves are being filled.</p>}>
+          {() => shown.length ? (
+            <div className="edit-grid">{shown.map((product) => <ProductCard key={product.id} product={product} canShop={canShop} isMember={isMember} onAdd={add} onChanged={products.reload} />)}</div>
+          ) : <p className="muted">{wishOnly ? 'Nothing saved yet. Tap the heart on any piece.' : 'Nothing matches.'}</p>}
         </ResourceView>
-      </section> : null}
+        {isMember ? null : <p className="muted" style={{ fontSize: '0.9rem', marginTop: '1.5rem' }}>Members pay member prices and see pieces kept for members. <Link href="/apply">Apply for membership</Link> or <Link href="/sign-in">sign in</Link>.</p>}
+      </section>
+      {canShop ? (
+        <div className="bag-row" id="bag" style={{ scrollMarginTop: '6rem' }}>
+          <div className="panel"><Bag bag={bag} setBag={setBag} isMember={isMember} onOrdered={reload} /></div>
+          <section id="orders" className="panel" style={{ scrollMarginTop: '9rem' }}>
+            <h3>Your orders</h3>
+            <ResourceView resource={orders} isEmpty={(list) => list.length === 0} empty={<p className="muted" style={{ paddingTop: '0.8rem' }}>Orders appear here once you place one.</p>}>
+              {(list) => list.map((order) => <OrderItem key={order.id} order={order} onChanged={reload} />)}
+            </ResourceView>
+          </section>
+        </div>
+      ) : null}
+      {topMaker && makerPiece ? (
+        <section className="bleed makers" aria-labelledby="makers-title">
+          <div className="makers-in">
+            <div className="ph r43">{makerPiece.imagePath ? <Photo path={makerPiece.imagePath} sizes="(max-width: 760px) 100vw, 50vw" /> : <Scene name="weekender" sizes="(max-width: 760px) 100vw, 50vw" />}</div>
+            <div>
+              <p className="kick">The makers</p>
+              <h2 id="makers-title">{topMaker}</h2>
+              <p className="lede">{makerPiece.description}</p>
+              <p className="muted">{makerCounts.get(topMaker)} piece{makerCounts.get(topMaker) === 1 ? '' : 's'} in the edit{makerCounts.size > 1 ? `, alongside ${[...makerCounts.keys()].filter((m) => m !== topMaker).slice(0, 3).join(', ')}` : ''}.</p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+      <section className="band" aria-label="Delivery and membership">
+        <div className="promises">
+          {courier ? <div><b>{courier.name}</b><small>{courier.description || (courier.feeMinor ? formatMoney(courier.feeMinor, courier.currency) : 'No charge')}</small></div> : null}
+          {courier?.freeOverMinor ? <div><b>Free delivery</b><small>On orders over {formatMoney(courier.freeOverMinor, courier.currency)}</small></div> : null}
+          <div><b>Member prices</b><small>Members pay less on most pieces</small></div>
+          <div><b>Made to order</b><small>Most pieces are made for you by hand</small></div>
+        </div>
+      </section>
     </>
   );
 }
 
-function ProductItem({ product: p, canShop, isMember, onAdd, onChanged }: { product: Product; canShop: boolean; isMember: boolean; onAdd: (product: Product, option: string) => void; onChanged: () => void }) {
+/** One piece in the edit, as the mockup: a tall photograph with the heart, the maker, the name and the price. */
+function ProductCard({ product: p, canShop, isMember, onAdd, onChanged }: { product: Product; canShop: boolean; isMember: boolean; onAdd: (product: Product, option: string) => void; onChanged: () => void }) {
   const [option, setOption] = useState(p.options[0] ?? '');
   const wish = useAction(async (api) => { await api.setWishlist(p.id, !p.wished); return true; });
   const soldOut = p.stock !== null && p.stock <= 0;
   return (
-    <article className="item-row product-row">
-      {p.imagePath ? <Photo path={p.imagePath} sizes="(max-width: 640px) 100vw, 10rem" className="product-photo" /> : <div aria-hidden="true" className={`product-photo product-mono tone-${[...p.id].reduce((n, ch) => (n + ch.charCodeAt(0)) % 6, 0)}`}>{p.title.charAt(0)}</div>}
-      <div>
-        <h3>{p.title}</h3>
+    <article className="piece-card" aria-labelledby={`piece-${p.id}`}>
+      <div className="ph r45">
+        {p.imagePath ? <Photo path={p.imagePath} sizes="(max-width: 760px) 50vw, 20vw" /> : <div aria-hidden="true" className={`product-mono tone-${[...p.id].reduce((n, ch) => (n + ch.charCodeAt(0)) % 6, 0)}`}>{p.title.charAt(0)}</div>}
+        {p.membersOnly ? <span className="tl"><span className="tag gold glass">Members only</span></span> : null}
+        {isMember ? (
+          <button type="button" className={`heart${p.wished ? ' on' : ''}`} aria-pressed={p.wished} aria-label={p.wished ? `Remove ${p.title} from your wishlist` : `Add ${p.title} to your wishlist`} disabled={wish.pending} onClick={async () => { if (await wish.run()) onChanged(); }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={p.wished ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+          </button>
+        ) : null}
+      </div>
+      {p.maker ? <p className="maker">{p.maker}</p> : null}
+      <h3 id={`piece-${p.id}`}>{p.title}</h3>
+      <p className="price"><strong>{formatMoney(p.priceMinor, p.currency)}</strong>{p.publicPriceMinor ? <> <s>{formatMoney(p.publicPriceMinor, p.currency)}</s><span className="vh"> before the member price</span></> : null}</p>
+      <details className="piece-more">
+        <summary>Details</summary>
         <p>{p.description}</p>
-        <div className="facts row">
-          <span className="tag">{p.category}</span>
-          {p.membersOnly ? <span className="tag gold">Members only</span> : null}
-          {p.maker ? <span>By {p.maker}.</span> : null}
-          <span>{p.stock === null ? 'Made to order.' : soldOut ? 'Sold out.' : p.stock <= 3 ? `${p.stock} left.` : ''}</span>
+        <p className="muted small">{p.category}. {p.stock === null ? 'Made to order.' : soldOut ? 'Sold out.' : p.stock <= 3 ? `${p.stock} left.` : 'In stock.'}</p>
+      </details>
+      {canShop ? (
+        <div className="row piece-buy">
+          {p.options.length > 1 ? <select aria-label={`Option for ${p.title}`} value={option} onChange={(event) => setOption(event.target.value)}>{p.options.map((o) => <option key={o}>{o}</option>)}</select> : null}
+          <button className="btn small" disabled={soldOut} onClick={() => onAdd(p, option)}>{soldOut ? 'Sold out' : 'Add to bag'}</button>
         </div>
-        <ActionError error={wish.error} />
-      </div>
-      <div className="actions">
-        <strong style={{ fontWeight: 500 }}>{formatMoney(p.priceMinor, p.currency)}</strong>
-        {p.publicPriceMinor ? <small className="muted">Member price. <s>{formatMoney(p.publicPriceMinor, p.currency)}</s></small> : null}
-        {canShop && p.options.length ? <select aria-label={`Option for ${p.title}`} value={option} onChange={(event) => setOption(event.target.value)}>{p.options.map((o) => <option key={o}>{o}</option>)}</select> : null}
-        {canShop ? <button className="btn small" disabled={soldOut} onClick={() => onAdd(p, option)}>{soldOut ? 'Sold out' : 'Add to bag'}</button> : null}
-        {isMember ? <button className="link" disabled={wish.pending} onClick={async () => { if (await wish.run()) onChanged(); }}>{p.wished ? 'On your wishlist' : 'Add to wishlist'}</button> : null}
-      </div>
+      ) : null}
+      <ActionError error={wish.error} />
     </article>
   );
 }
