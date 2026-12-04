@@ -9,6 +9,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/domain/package.json packages/domain/
 COPY packages/api-client/package.json packages/api-client/
+COPY packages/design-tokens/package.json packages/design-tokens/
 # Behind a TLS-inspecting proxy, pass its CA as a build secret:  --secret id=extra_ca,src=/path/to/ca.pem
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi; \
@@ -16,6 +17,7 @@ RUN --mount=type=secret,id=extra_ca,required=false \
 COPY db db
 COPY packages/domain packages/domain
 COPY packages/api-client packages/api-client
+COPY packages/design-tokens packages/design-tokens
 COPY apps/api/src apps/api/src
 USER node
 EXPOSE 4000
