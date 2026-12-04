@@ -153,6 +153,20 @@ itself once the records resolve, usually within an hour.
   - No API or database change. Before each deploy: the type checks and the 34 end-to-end tests passed (accessibility
     included); the screenshot comparison tests were run and the reference screenshots updated for the new pages.
     - Charter admission and photo replacement were tested end to end before the deploy, not on live data.
+- **Every web page and sub-page aligned with the redesign mockup (4 December 2026, approved by Quintara):** web app only.
+  - Commit `1d0bc59`, deployment `dpl_8JrsvFrRtvK3mi4RiDZUx1Tvu7mK`.
+  - To roll back, promote `dpl_6vjsoMZq9ocst6csjo2MPSowZP8N` in Vercel.
+  - No API, database, admin console or Maison shop change.
+  - Before the deploy:
+    - Type checks passed.
+    - End-to-end: 33 of 34 passed. The one failure was light-theme colour contrast on Search. It was fixed, and the
+      accessibility and routes tests then passed 8 of 8.
+    - Reference screenshots were updated. One screen differs on each rerun (about 1%, font anti-aliasing).
+  - **Checked live:**
+    - The home page, Search (the new Explore layout), The Club as a visitor (the green "The Club is for members"
+      card), the new Membership page and Sign in all load (200) with no script errors.
+    - The only failed requests are the member-only API calls (`/v1/me/membership`, `/v1/members`), which
+      return 401 to a visitor as expected.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
