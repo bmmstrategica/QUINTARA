@@ -512,7 +512,7 @@ test('a house photograph replaced in the Photography section shows in its place 
   await adminSignIn(admin, 'content@example.com');
   await admin.goto(`${ADMIN}/photography`);
   const card = admin.getByRole('article', { name: 'House photograph: Spa', exact: true });
-  await expect(card.getByText('Original')).toBeVisible();
+  await expect(card.getByText('Original', { exact: true })).toBeVisible();
   await card.getByRole('button', { name: 'Replace' }).click();
   await card.getByLabel(/^Description/).fill(description);
   await card.locator('input[type=file]').setInputFiles({ name: 'spa.jpg', mimeType: 'image/jpeg', buffer });
@@ -526,7 +526,7 @@ test('a house photograph replaced in the Photography section shows in its place 
   await expect.poll(() => hero.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
 
   await card.getByRole('button', { name: 'Restore the original' }).click();
-  await expect(card.getByText('Original')).toBeVisible();
+  await expect(card.getByText('Original', { exact: true })).toBeVisible();
   await visitor.reload();
   await expect(visitor.locator('.div-hero .ph img')).toHaveAttribute('src', /^\/photos\/spa/);
 });

@@ -447,7 +447,17 @@ answers, bookings attributed to QÉRA, the web app's new header and menu with fi
 **Light theme menu.** The drop-down menu panels now use the light theme's dark text on the white panel. Before, they
 kept the ivory text meant for the header over a photograph.
 
-**Evidence:** see the matrix in section 6 and the test runs recorded with the commit.
+**Evidence (4 December 2026, in-memory PostgreSQL):**
+- Typecheck: all packages clean.
+- API: 253 tests, 240 passed and none failed (13 need a PostgreSQL server and were skipped here). New: 4 for Charter
+  Members and 1 for house photographs.
+- Browser e2e: the 31 existing tests pass, and the 2 new ones (Charter admission; a house photograph replaced and
+  restored) pass.
+- Screenshots: the baselines were recorded again after checking that the only differences were the logo in the header
+  and footer. In the three checks that followed, one run differed in text edges only, and the next two passed.
+- Production builds of the web app, console and shop succeed. The Android bundle builds; the app was not run on a
+  device.
+- Not yet run against a PostgreSQL server or in production. Nothing has been deployed.
 
 ## 5. Security assessment
 
