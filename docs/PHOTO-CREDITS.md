@@ -2,7 +2,7 @@
 
 All photographs are from Unsplash and used under the Unsplash License (free for commercial and non-commercial use, no permission needed). They are sample imagery for the review; replace them with Quintara's own photography before launch by saving files with the same names in `apps/web/public/photos/` and `apps/maison/public/photos/` (`<name>.webp`, 1600 px wide, and `<name>-800.webp`) and `apps/mobile/assets/photos/` (`<name>.jpg`). A photo uploaded for an item in the admin console always takes the place of these.
 
-Note: the two candle photographs (`candle`, `candle-smoke`) show another maker's label. Replace them, or upload the real photograph of the Fynbos candle in the console, before launch.
+Note: the two candle photographs (`candle`, `candle-smoke`) show another maker's label. The owner approved keeping them (December 2026); uploading the Fynbos candle's own photograph in the console replaces them.
 
 | Slot | Unsplash image |
 |---|---|
