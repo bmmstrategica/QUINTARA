@@ -449,13 +449,14 @@ test('a photograph added in the Photography section becomes the cover of the exp
   await expect(card.getByText(experience.title)).toBeVisible();
 
   await visitor.goto(`${WEB}/experiences/${experience.id}`);
-  const cover = visitor.locator('.cover.with-photo img');
+  // The experience's opening photograph (a house photograph stands in when it has none of its own).
+  const cover = visitor.locator('.dhero > img');
   await expect(cover).toHaveAttribute('alt', description);
   await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
   await expect(visitor.getByRole('heading', { name: experience.title, level: 1 })).toBeVisible();
   // Visible again on the calendar row.
   await visitor.goto(`${WEB}/experiences`);
-  await expect(visitor.locator(`img.row-photo[alt="${description}"]`)).toBeVisible();
+  await expect(visitor.locator(`.xcard img[alt="${description}"]`)).toBeVisible();
 
   // Removed in the console: the experience goes back to its plain cover.
   admin.once('dialog', (dialog) => void dialog.accept());
@@ -463,5 +464,6 @@ test('a photograph added in the Photography section becomes the cover of the exp
   await expect(card).toHaveCount(0);
   await visitor.goto(`${WEB}/experiences/${experience.id}`);
   await expect(visitor.getByRole('heading', { name: experience.title, level: 1 })).toBeVisible();
-  await expect(visitor.locator('.cover.with-photo')).toHaveCount(0);
+  await expect(visitor.locator(`.dhero > img[alt="${description}"]`)).toHaveCount(0);
+  await expect(visitor.locator('.dhero > img')).toHaveAttribute('src', /^\/photos\//);
 });

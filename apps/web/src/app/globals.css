@@ -672,3 +672,6 @@ a.portrait { text-decoration: none; }
 .qera-hero.compact .mark { width: 64px; height: 64px; }
 .qera-hero.compact h1 { font-size: clamp(2.4rem, 4vw, 3.4rem); }
 .qera-hero a:not(.btn) { color: var(--q-champagne); }
+/* Champagne is too pale for text on white: in the light theme the gold tag uses a deeper champagne (6:1 on white). */
+:root[data-theme="light"] .tag.gold { color: #7a5f2c; border-color: rgba(122, 95, 44, .45); }
+:root[data-theme="light"] :is(.zone-dark, .cine, .dhero, .zone-green, .qera-hero) .tag.gold:not(.glass) { color: var(--q-champagne); border-color: rgba(201, 171, 114, .55); }

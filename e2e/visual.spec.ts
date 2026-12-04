@@ -30,6 +30,13 @@ async function settle(page: Page) {
   // Then a little longer, for what loads without a skeleton (the header's unread dots).
   await page.clock.runFor(1000);
   await page.evaluate(() => document.fonts.ready);
+  // Full-page screenshots include photographs below the fold: load them all now and wait until each is drawn,
+  // so a lazy image is never caught half-loaded.
+  await page.evaluate(async () => {
+    const images = [...document.images];
+    for (const img of images) img.loading = 'eager';
+    await Promise.all(images.map((img) => (img.complete ? img.decode().catch(() => undefined) : new Promise((resolve) => { img.onload = img.onerror = resolve; }).then(() => img.decode().catch(() => undefined)))));
+  });
 }
 const slug = (path: string) => (path === '/' ? 'home' : path.slice(1).replace(/\//g, '-'));
 
