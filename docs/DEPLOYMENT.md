@@ -18,7 +18,7 @@ The three web apps hold no data or secrets: they call the API, which is the only
 They are deployed separately and share the one API. The architecture was not changed for any host.
 
 Suggested addresses: `api.quintaraapp.com`, `quintaraapp.com`, `admin.quintaraapp.com`,
-`maison.quintaraapp.com`. All HTTPS; the hosts above issue certificates automatically once DNS points at them.
+`shop.quintaraapp.com` (Maison Quintara). All HTTPS; the hosts above issue certificates automatically once DNS points at them.
 
 ## Web app preview on Vercel (quintaraapp.com), before the API is hosted (ended 3 December 2026)
 
@@ -84,7 +84,7 @@ itself once the records resolve, usually within an hour.
 - **Live since 3 December 2026.**
   - `/ready` reports the database ok, and sign-in is by emailed code (Resend, from connect@quintaraapp.com).
   - The first Super Administrator is management@quintaralifestyle.com, and Cape Town is open.
-  - The API accepts browser requests from quintaraapp.com and admin.quintaraapp.com only.
+  - The API accepts browser requests from quintaraapp.com, admin.quintaraapp.com and shop.quintaraapp.com only.
 - **Web app on the live API (done 3 December 2026):** `quintara-web` has
   `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and no `QUINTARA_DEMO_BUILD`. It was redeployed and checked:
   - the page's connection rule allows only the API;
@@ -92,6 +92,15 @@ itself once the records resolve, usually within an hour.
   - sign-in offers "Send me a code";
   - phone-width pages fit.
   Change the variable again only with a redeploy, because the address is built into the pages.
+- **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
+  - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
+  - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
+  - `quintara-web` and `quintara-admin` have `NEXT_PUBLIC_MAISON_URL=https://shop.quintaraapp.com`, so
+    "Visit the shop" links go there. Both were redeployed.
+  - The API's `WEB_ORIGINS` includes the shop.
+  - DNS at GoDaddy: a CNAME record named `shop`, pointing at the target Vercel shows for the domain.
+    Vercel issues the certificate once it resolves.
+  - The shop lists pieces added under Maison Quintara in the admin console. None were in production at launch.
 
 **Email, for when the API goes live:** sign-in codes and notifications will be sent from `connect@quintaraapp.com`
 (`EMAIL_FROM=Quintara <connect@quintaraapp.com>`). Add `quintaraapp.com` as a domain in Resend. Resend then shows
