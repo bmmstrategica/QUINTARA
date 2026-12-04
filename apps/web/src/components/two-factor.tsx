@@ -86,13 +86,14 @@ export function EnrolFlow({ currentCode, onDone }: { currentCode?: string; onDon
   return (
     <form className="stack" onSubmit={(event) => { event.preventDefault(); void run(async () => setCodes(await confirmSetup(code))); }}>
       <div className="qr-row">
-        {setup.qr ? <img className="qr" src={setup.qr} alt="QR code to add Quintara to your authenticator app" width={200} height={200} /> : null}
+        {setup.qrSvg || setup.qr ? <img className="qr" src={setup.qrSvg ?? setup.qr} alt="QR code to add Quintara to your authenticator app" width={240} height={240} /> : null}
         <div className="stack">
           <p>Scan the code with your authenticator app. On this phone? <a href={setup.otpauthUrl}>Open it in your authenticator app</a>.</p>
           <p className="muted">Or type this key into the app:</p>
           <code className="secret" aria-label="Setup key">{setup.secret}</code>
         </div>
       </div>
+      <p className="muted" style={{ margin: 0 }}>Already scanned an earlier code? Remove that Quintara entry from the app first: only this one works.</p>
       <label>The six-digit code your app now shows<input className="code-input" value={code} onChange={(event) => setCode(digits(event.target.value))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" /></label>
       {error ? <p className="error" role="alert">{error}</p> : null}
       <div><button className="btn" disabled={pending || code.length !== 6}>{pending ? 'Checking' : 'Confirm'}</button></div>

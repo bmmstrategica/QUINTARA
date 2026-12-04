@@ -74,12 +74,14 @@ export function Enrol({ api, currentCode, onDone }: { api: AdminApi; currentCode
   return (
     <form className="stack-left" onSubmit={(event) => { event.preventDefault(); void run(async () => setCodes((await api.confirmTwoFactor(code)).recoveryCodes)); }}>
       <div className="qr-row">
-        {setup.qr ? <img className="qr" src={setup.qr} alt="QR code to add Quintara to your authenticator app" width={180} height={180} /> : null}
+        {setup.qrSvg || setup.qr ? <img className="qr" src={setup.qrSvg ?? setup.qr} alt="QR code to add Quintara to your authenticator app" width={240} height={240} /> : null}
         <div className="stack-left">
+          <span>Scan the code with your authenticator app. On your phone? <a href={setup.otpauthUrl}>Open it in your authenticator app</a>.</span>
           <span className="muted">Or type this key into the app:</span>
           <code className="secret" aria-label="Setup key">{setup.secret}</code>
         </div>
       </div>
+      <p className="muted" style={{ margin: 0 }}>Already scanned an earlier code? Remove that Quintara entry from the app first: only this one works.</p>
       <label>The six-digit code your app now shows<input className="code-input" value={code} onChange={(event) => setCode(digits(event.target.value))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" /></label>
       {error ? <p className="error" role="alert">{error}</p> : null}
       <button className="btn" disabled={pending || code.length !== 6}>{pending ? 'Checking' : 'Confirm'}</button>

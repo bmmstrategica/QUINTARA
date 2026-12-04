@@ -55,7 +55,7 @@ select.small { padding: 6px 10px; border-radius: 999px; font-size: 13px; }
 .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
 .gate form { width: min(360px, 100%); display: flex; flex-direction: column; gap: 16px; align-items: stretch; text-align: center; }
-.gate img { width: 170px; margin: 0 auto; }
+.gate img:not(.qr) { width: 170px; margin: 0 auto; }
 @media (max-width: 820px) { .shell { grid-template-columns: minmax(0, 1fr); } .side { position: static; height: auto; } .side nav { display: flex; flex-wrap: wrap; } .who { flex-direction: row; justify-content: space-between; } }
 
 .thread { display: flex; flex-direction: column; gap: 10px; max-width: 660px; }
@@ -71,7 +71,7 @@ select.small { padding: 6px 10px; border-radius: 999px; font-size: 13px; }
 :root[data-theme="light"] .brand img, :root[data-theme="light"] .logo img, :root[data-theme="light"] footer img { filter: brightness(0); }
 .side .theme-toggle { margin: 18px 24px; align-self: flex-start; }
 
-:root[data-theme="light"] .gate img { filter: brightness(0); }
+:root[data-theme="light"] .gate img:not(.qr) { filter: brightness(0); }
 
 /* The city staff are working in. */
 .side .city { margin: 6px 20px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--q-muted); }
@@ -136,7 +136,7 @@ input[type="file"] { padding: 8px; }
 .code-input { font-size: 24px; letter-spacing: 0.4em; font-variant-numeric: tabular-nums; }
 .how { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--q-muted); font-size: 14px; text-align: left; }
 .qr-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
-.qr { background: #fff; padding: 8px; border-radius: 6px; image-rendering: pixelated; }
+.qr { background: #fff; border-radius: 6px; width: 240px; height: 240px; max-width: 100%; flex: none; }
 .secret { font-size: 14px; letter-spacing: 0.06em; padding: 8px 10px; border: 1px solid var(--q-line); border-radius: 6px; word-break: break-all; user-select: all; }
 .recovery-codes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
 .recovery-codes code { font-size: 15px; letter-spacing: 0.05em; }
@@ -204,3 +204,4 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .photo-card > img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; background: var(--q-line); }
 .photo-card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .photo-card-body label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--q-muted); }
+.gate .qr-row { justify-content: center; }

@@ -35,6 +35,12 @@ test('two-factor, required: every account sets up an authenticator, and nothing 
     const setup = await b.call('POST', '/v1/auth/2fa/setup', {});
     assert.equal(setup.status, 200);
     assert.ok(setup.body.qr.startsWith('data:image/png;base64,') && setup.body.otpauthUrl.startsWith('otpauth://totp/Quintara') && setup.body.secret.length >= 32);
+    const svg = Buffer.from(setup.body.qrSvg.replace('data:image/svg+xml;base64,', ''), 'base64').toString();
+    assert.ok(svg.startsWith('<svg') && svg.includes('viewBox'));   // a vector QR code, sharp at any size
+    // Starting again before confirming shows the same key, so an app that already scanned it keeps working.
+    const again = await b.call('POST', '/v1/auth/2fa/setup', {});
+    assert.equal(again.body.secret, setup.body.secret);
+    assert.equal(again.body.otpauthUrl, setup.body.otpauthUrl);
     const secret = setup.body.secret.replace(/\s/g, '');
     assert.equal((await b.call('POST', '/v1/auth/2fa/confirm', { code: '000000' })).status, 422);
     const confirmed = await b.call('POST', '/v1/auth/2fa/confirm', { code: codeFor(secret) });

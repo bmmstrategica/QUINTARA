@@ -191,20 +191,30 @@ export async function beginSetup(db: Queryable, cfg: TwoFactorConfig, ctx: Reque
     if (!isTotpShape(code) || matchTotp(found.secret, code, found.lastStep) === null) throw new HttpError(422, 'That code is not right. Enter the current code from your authenticator app.', { code: 'Not right' });
   }
   const email = (await db.query<{ email: string | null }>('SELECT email FROM users WHERE id = $1', [who.userId]))[0]?.email ?? 'account';
-  const secret = randomBytes(20);
-  const sealed = sealAddress(secret.toString('base64'), cfg.key);
+  // Starting again before confirming shows the same key, so an authenticator that already scanned it keeps working
+  // (a new key on every attempt left people with an entry whose codes were refused).
+  let secret: Buffer;
   if (found?.confirmed) {
     // Kept beside the working one until the new one is confirmed: stored as a pending replacement.
-    await db.query(`INSERT INTO user_mfa_pending (user_id, totp_secret_enc) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET totp_secret_enc = EXCLUDED.totp_secret_enc, created_at = now()`, [who.userId, sealed]);
+    const pending = (await db.query<{ totp_secret_enc: string }>(`SELECT totp_secret_enc FROM user_mfa_pending WHERE user_id = $1 AND created_at > now() - interval '30 minutes'`, [who.userId]))[0];
+    secret = pending ? Buffer.from(openAddress(pending.totp_secret_enc, cfg.key), 'base64') : randomBytes(20);
+    if (!pending) await db.query(`INSERT INTO user_mfa_pending (user_id, totp_secret_enc) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET totp_secret_enc = EXCLUDED.totp_secret_enc, created_at = now()`, [who.userId, sealAddress(secret.toString('base64'), cfg.key)]);
+  } else if (found) {
+    secret = found.secret;
   } else {
-    await db.query(`INSERT INTO user_mfa (user_id, totp_secret_enc) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET totp_secret_enc = EXCLUDED.totp_secret_enc, confirmed_at = NULL, last_step = 0, updated_at = now()`, [who.userId, sealed]);
+    secret = randomBytes(20);
+    await db.query(`INSERT INTO user_mfa (user_id, totp_secret_enc) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET totp_secret_enc = EXCLUDED.totp_secret_enc, confirmed_at = NULL, last_step = 0, updated_at = now()`, [who.userId, sealAddress(secret.toString('base64'), cfg.key)]);
   }
   const key = base32(secret);
   const label = encodeURIComponent(`${cfg.issuer}:${email}`);
   const otpauthUrl = `otpauth://totp/${label}?secret=${key}&issuer=${encodeURIComponent(cfg.issuer)}&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`;
-  const qr = await QRCode.toDataURL(otpauthUrl, { errorCorrectionLevel: 'M', margin: 1, width: 240 });
+  // A vector QR code stays sharp at any size on screen; the PNG (for the mobile app) is large, with the full quiet
+  // zone of four modules around it that phone cameras need to find the code.
+  const qrOptions = { errorCorrectionLevel: 'M', margin: 4 } as const;
+  const qrSvg = `data:image/svg+xml;base64,${Buffer.from(await QRCode.toString(otpauthUrl, { ...qrOptions, type: 'svg', color: { dark: '#000000', light: '#ffffff' } })).toString('base64')}`;
+  const qr = await QRCode.toDataURL(otpauthUrl, { ...qrOptions, scale: 8 });
   await audit(db, who.userId, 'mfa.setup_started', 'user', who.userId);
-  return { secret: key.replace(/(.{4})/g, '$1 ').trim(), otpauthUrl, qr };
+  return { secret: key.replace(/(.{4})/g, '$1 ').trim(), otpauthUrl, qr, qrSvg };
 }
 
 /** Confirms the authenticator with its first code. Returns the recovery codes, shown once, and a fresh session when this finishes a sign-in. */
@@ -217,7 +227,7 @@ export async function confirmSetup(db: Db, cfg: TwoFactorConfig, mail: EmailProv
   const secret = replacing ? Buffer.from(openAddress(replacing.totp_secret_enc, cfg.key), 'base64') : current && !current.confirmed ? current.secret : null;
   if (!secret) throw conflict('Start setting up your authenticator app again.');
   const step = isTotpShape(code) ? matchTotp(secret, code, replacing ? 0 : current?.lastStep ?? 0) : null;
-  if (step === null) throw new HttpError(422, 'That code is not right. Check the time on your phone is set automatically, and enter the code now showing.', { code: 'Not right' });
+  if (step === null) throw new HttpError(422, 'That code is not right. Enter the code now showing for Quintara in your authenticator app. If you scanned an earlier QR code, remove that entry and scan this one. Your phone should set its time automatically.', { code: 'Not right' });
   return db.tx(async (tx) => {
     if (replacing) {
       await tx.query('UPDATE user_mfa SET totp_secret_enc = $2, confirmed_at = now(), last_step = $3, failed_attempts = 0, locked_until = NULL, updated_at = now() WHERE user_id = $1', [who.userId, replacing.totp_secret_enc, step]);

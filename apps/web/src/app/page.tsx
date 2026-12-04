@@ -6,6 +6,7 @@ import { formatDateTime } from '@quintara/domain';
 import { DateBlock } from '@/components/experience';
 import { HomeSlides } from '@/components/media';
 import { Loading, ResourceView } from '@/components/states';
+import { useSection } from '@/components/section-copy';
 
 export default function HomePage() {
   const { status } = useSession();
@@ -16,22 +17,21 @@ export default function HomePage() {
 
 function VisitorHome() {
   const experiences = useResource((api) => api.listExperiences());
+  const words = useSection('home'), guests = useSection('experiences_guests');
   return (
     <>
       <HomeSlides />
       <div className="hero">
         <div>
-          <h1>The city&rsquo;s best tables, rooms and introductions, kept for people who show up.</h1>
-          <p className="lede" style={{ marginTop: '1.4rem' }}>
-            Quintara is a private membership for founders, investors, creatives and executives. Members book experiences and meet each other properly.
-          </p>
+          <h1>{words.summary}</h1>
+          <p className="lede" style={{ marginTop: '1.4rem' }}>{words.description}</p>
           <div className="row">
             <Link className="btn" href="/apply">Apply for membership</Link>
             <Link className="btn quiet" href="/experiences">See experiences</Link>
           </div>
         </div>
         <div>
-          <p className="muted" style={{ fontSize: '0.9rem' }}>Open to guests</p>
+          <p className="muted" style={{ fontSize: '0.9rem' }}>{guests.summary}</p>
           <ResourceView
             resource={experiences}
             isEmpty={(list) => list.length === 0}

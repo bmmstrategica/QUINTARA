@@ -8,10 +8,11 @@ export default function ExperiencesScreen() {
   const experiences = useResource((api) => api.listExperiences());
   const canBook = usePermission('experiences.book');
   const intro = useSection('experiences');
+  const guestIntro = useSection('experiences_guests');
   const [category, setCategory] = useState('');
   return (
     <Screen onRefresh={experiences.reload} refreshing={experiences.status === 'loading'}>
-      <Muted>{canBook ? intro.description : 'Some experiences are kept for members. Apply to see the full calendar.'}</Muted>
+      <Muted>{canBook ? intro.description : guestIntro.description}</Muted>
       <ResourceView
         resource={experiences}
         isEmpty={(list) => list.length === 0}

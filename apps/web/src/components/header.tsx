@@ -52,10 +52,10 @@ export function Header() {
         {isMember ? <><IconLink href="/messages" label="Messages" name="messages" current={at('/messages')} unread={unread.data?.messages} /><IconLink href="/notifications" label="Notifications" name="bell" current={at('/notifications')} unread={unread.data?.notifications} /><IconLink href="/profile" label="Your profile" name="user" current={at('/profile')} /></> : null}
         {!isMember && guest ? <IconLink href="/account" label="Your account" name="user" current={at('/account')} /> : null}
         {status === 'ready' && !session && !guest ? <><Link className="btn quiet small" href="/sign-in">Sign in</Link><Link className="btn quiet small" href="/apply">Apply</Link></> : null}
-        <ThemeToggle />
         <CityPicker />
       </div>
       <Menu />
+      <ThemeToggle />
     </header>
   );
 }

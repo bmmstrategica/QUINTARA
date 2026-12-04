@@ -25,11 +25,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand img:first-child { height: 38px; }
 .brand img:last-child { height: 18px; }
 .bar-tools { display: flex; align-items: center; gap: 0.35rem; }
-.bar-tools .theme-toggle { margin: 0 0.35rem; }
+.theme-moon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; margin-left: 0.4rem; padding: 0; border: 1px solid var(--q-line); border-radius: 50%; background: none; color: var(--q-ink); cursor: pointer; transition: border-color .2s var(--ease), color .2s var(--ease); }
+.theme-moon:hover { border-color: var(--q-accent); color: var(--q-accent); }
+.theme-moon:focus-visible { outline: 2px solid var(--q-accent); outline-offset: 2px; }
 .bar .city-picker { margin-left: 0.2rem; }
 /* Phones: the shortcuts may take two lines, and a button's words never break, so the bar never runs off the screen. */
 .bar-tools .btn { white-space: nowrap; }
-@media (max-width: 480px) { .bar-tools { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.4rem; } .bar-tools .theme-toggle { margin: 0 0.15rem; } }
+@media (max-width: 480px) { .bar-tools { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.4rem; } }
 .icon-link { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--q-ink); transition: color .2s var(--ease), background .2s var(--ease); }
 .icon-link:hover, .icon-link[aria-current="page"] { color: var(--q-accent); }
 /* Something unread: a small dot on the icon. */
@@ -70,6 +72,7 @@ button.filter.on { background: var(--q-accent); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Narrow screens: the headings take their own row; the row of filters under the bar does the panels' job. */
 @media (max-width: 1100px) {
+  .theme-moon { order: 4; }
   .menu { order: 5; flex-basis: 100%; margin: 0.3rem 0 0; padding: 0.3rem 0 0; border-left: 0; border-top: 1px solid var(--q-line); overflow-x: auto; scrollbar-width: none; }
   .menu-heading { padding: 0 0.7rem 0 0; }
   .menu-heading svg, .menu-panel { display: none; }
@@ -199,9 +202,6 @@ footer img { height: 16px; width: auto; }
 .composer { display: flex; gap: 0.5rem; max-width: 40rem; align-items: flex-start; }
 .composer textarea { min-height: 2.9rem; height: 2.9rem; }
 
-.theme-toggle { display: inline-flex; border: 1px solid var(--q-line); border-radius: 999px; overflow: hidden; }
-.theme-toggle button { background: none; border: 0; padding: 0.3rem 0.8rem; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--q-muted); cursor: pointer; }
-.theme-toggle button[aria-pressed="true"] { background: var(--q-inverse-bg); color: var(--q-inverse-ink); }
 :root[data-theme="light"] .brand img, :root[data-theme="light"] .auth-mark, :root[data-theme="light"] .logo img, :root[data-theme="light"] footer img { filter: brightness(0); }
 
 /* A document prepared by QÉRA. */
@@ -340,7 +340,7 @@ footer img { height: 16px; width: auto; }
 .code-input { font-size: 1.6rem; letter-spacing: 0.4em; font-variant-numeric: tabular-nums; max-width: 14rem; }
 .how { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; color: var(--q-muted); }
 .qr-row { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
-.qr { background: #fff; padding: 8px; border-radius: 6px; width: 200px; height: 200px; image-rendering: pixelated; }
+.qr { background: #fff; border-radius: 6px; width: 240px; height: 240px; max-width: 100%; flex: none; }
 .secret { display: inline-block; font-size: 1rem; letter-spacing: 0.08em; padding: 0.5rem 0.75rem; border: 1px solid var(--q-line); border-radius: 6px; word-break: break-all; user-select: all; }
 .recovery-codes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.5rem; }
 .recovery-codes code { font-size: 1.05rem; letter-spacing: 0.06em; }

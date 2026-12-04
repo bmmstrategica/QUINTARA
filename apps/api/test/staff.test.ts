@@ -1197,6 +1197,13 @@ test('descriptions: staff edit what introduces each section, members and guests 
     // The sections added in migration 0024 are stored the same way.
     assert.equal((await admin('PUT', '/admin/v1/content/sections/relationship', { summary: 'Relationship Manager, BMM Capital', description: 'Wayne helps you pursue the opportunities you choose.' })).status, 200);
     assert.equal((await admin('PUT', '/admin/v1/content/sections/tv', { summary: 'Films', description: 'Short films from inside Quintara.' })).status, 200);
+    // The home page wording (migration 0042): its headline and introduction, and the heading over the experiences open to guests.
+    assert.match((await visitor.listSectionCopy()).find((c) => c.key === 'home')!.summary, /best tables, rooms and introductions/);
+    assert.equal((await desk('PUT', '/admin/v1/content/sections/home', { summary: 'Cape Town’s private table.', description: 'A private membership for people who build things, and the evenings that bring them together.' })).status, 200);
+    assert.equal((await desk('PUT', '/admin/v1/content/sections/experiences_guests', { summary: 'Open to everyone', description: 'Some evenings are for members only. Apply to see them all.' })).status, 200);
+    const home = (await visitor.listSectionCopy()).find((c) => c.key === 'home')!;
+    assert.deepEqual([home.summary, home.description], ['Cape Town’s private table.', 'A private membership for people who build things, and the evenings that bring them together.']);
+    assert.equal((await visitor.listSectionCopy()).find((c) => c.key === 'experiences_guests')!.summary, 'Open to everyone');
     for (const client of [visitor, thandi]) {
       const list = await client.listSectionCopy();
       assert.equal(list.find((c) => c.key === 'club')!.description, 'Founders, investors, creatives and executives, each approved by Quintara.');
@@ -1208,7 +1215,7 @@ test('descriptions: staff edit what introduces each section, members and guests 
     assert.equal(reset.body.updatedAt, null);
     assert.match((await visitor.listSectionCopy()).find((c) => c.key === 'club')!.description, /^Every profile is approved by Quintara/);
     const log = await s.db.query(`SELECT action FROM audit_logs WHERE action LIKE 'section.%' ORDER BY occurred_at`);
-    assert.deepEqual(log.map((r) => r.action), ['section.updated', 'section.updated', 'section.updated', 'section.updated', 'section.reset']);
+    assert.deepEqual(log.map((r) => r.action), ['section.updated', 'section.updated', 'section.updated', 'section.updated', 'section.updated', 'section.updated', 'section.reset']);
   } finally { await s.close(); }
 });
 

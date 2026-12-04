@@ -1,3 +1,4 @@
+import { useSection } from '@/components/section-copy';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { usePermission, useResource, useSession } from '@quintara/app-core';
@@ -16,12 +17,13 @@ export default function HomeScreen() {
 function VisitorHome() {
   const router = useRouter();
   const experiences = useResource((api) => api.listExperiences());
+  const words = useSection('home'), guests = useSection('experiences_guests');
   return (
     <Screen onRefresh={experiences.reload} refreshing={experiences.status === 'loading'}>
-      <Title>The city&rsquo;s best tables, rooms and introductions, kept for people who show up.</Title>
-      <Muted>Quintara is a private membership for founders, investors, creatives and executives.</Muted>
+      <Title>{words.summary}</Title>
+      <Muted>{words.description}</Muted>
       <Button label="Sign in" onPress={() => router.push('/sign-in')} />
-      <Heading style={{ marginTop: 16 }}>Open to guests</Heading>
+      <Heading style={{ marginTop: 16 }}>{guests.summary}</Heading>
       <ResourceView resource={experiences} isEmpty={(list) => list.length === 0} empty={<Muted>The next season is being planned.</Muted>}>
         {(list) => list.map((experience) => <ExperienceCard key={experience.id} experience={experience} />)}
       </ResourceView>

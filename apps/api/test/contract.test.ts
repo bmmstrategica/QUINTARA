@@ -780,7 +780,7 @@ function contract(name: string, fresh: () => Promise<QuintaraApi> | QuintaraApi)
     test('section descriptions: everyone reads them, with Quintara\'s wording until staff change it', async () => {
       const api = await fresh();
       const list = await api.listSectionCopy();
-      assert.deepEqual(list.map((c) => c.key), ['qera', 'club', 'concierge', 'lifestyle', 'privileges', 'boutique', 'bookings', 'messaging', 'curator', 'experiences', 'business', 'relationship', 'matching', 'services', 'partners', 'tv', 'membership', 'guest', 'notifications']);
+      assert.deepEqual(list.map((c) => c.key), ['qera', 'club', 'concierge', 'lifestyle', 'privileges', 'boutique', 'bookings', 'messaging', 'curator', 'experiences', 'business', 'relationship', 'matching', 'services', 'partners', 'tv', 'membership', 'guest', 'notifications', 'home', 'experiences_guests']);
       assert.ok(list.every((c) => c.updatedAt === null && c.description.length > 10 && c.summary.length > 2));
       assert.match(list.find((c) => c.key === 'curator')!.title, /Palesa Makam/);
     });

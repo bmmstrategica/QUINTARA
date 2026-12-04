@@ -17,6 +17,7 @@ export default function ExperiencesPage() {
 function Experiences() {
   const canBook = usePermission('experiences.book');
   const intro = useSection('experiences');
+  const guestIntro = useSection('experiences_guests');
   const [category, setCategory] = useQueryFilter('category');
   const resource = useResource(async (api) => {
     const [experiences, bookings] = await Promise.all([api.listExperiences(), canBook ? api.listBookings() : Promise.resolve([])]);
@@ -28,7 +29,7 @@ function Experiences() {
       <div className="head">
         <div>
           <h2>Experiences</h2>
-          <p className="lede">{canBook ? intro.description : 'Some experiences are kept for members. Apply to see the full calendar.'}</p>
+          <p className="lede">{canBook ? intro.description : guestIntro.description}</p>
         </div>
       </div>
       {resource.status === 'ready' && resource.data.experiences.length ? (() => {

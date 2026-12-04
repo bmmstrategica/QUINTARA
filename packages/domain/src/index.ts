@@ -804,7 +804,8 @@ export interface TwoFactorStatus {
   enabledAt: string | null;
 }
 /** A new authenticator being set up: scan the QR code, or type the key, then confirm with the first code. */
-export interface TwoFactorSetup { secret: string; otpauthUrl: string; qr: string }
+/** `qr` is a PNG (for the mobile app); `qrSvg` the same code as a vector image, sharp at any size (for the web apps). */
+export interface TwoFactorSetup { secret: string; otpauthUrl: string; qr: string; qrSvg?: string }
 /** After a sign-in: null when complete, otherwise the second step still to do. */
 export type SecondStep = 'verify' | 'enrol' | null;
 
@@ -1468,7 +1469,7 @@ export function formatDateTime(iso: string, timezone: string, locale = 'en-ZA'):
 /* ---------- Section descriptions, edited by staff ---------- */
 
 /** The parts of the apps whose introductions staff write: a short line for menus and lists, and the page description. */
-export const SECTION_KEYS = ['qera', 'club', 'concierge', 'lifestyle', 'privileges', 'boutique', 'bookings', 'messaging', 'curator', 'experiences', 'business', 'relationship', 'matching', 'services', 'partners', 'tv', 'membership', 'guest', 'notifications'] as const;
+export const SECTION_KEYS = ['qera', 'club', 'concierge', 'lifestyle', 'privileges', 'boutique', 'bookings', 'messaging', 'curator', 'experiences', 'business', 'relationship', 'matching', 'services', 'partners', 'tv', 'membership', 'guest', 'notifications', 'home', 'experiences_guests'] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 export interface SectionCopy { key: SectionKey; title: string; summary: string; description: string; /** Null while the wording is Quintara's default. */ updatedAt: string | null }
 export const SECTION_DEFAULTS: Record<SectionKey, { title: string; summary: string; description: string }> = {
@@ -1490,6 +1491,10 @@ export const SECTION_DEFAULTS: Record<SectionKey, { title: string; summary: stri
   tv: { title: 'Quintara TV', summary: 'Films from inside Quintara', description: 'Films from inside Quintara: the tables, the people and the places.' },
   membership: { title: 'Membership application', summary: 'A few short steps, read by a person', description: 'A few short steps. Your answers are saved as you go, and a person reads every application.' },
   guest: { title: 'Guest account', summary: 'A free personal account for guests', description: 'A free personal account for guests of Quintara. Talk to QÉRA, the Quintara Intelligence, for up to five hours a day, request lifestyle services and order from Maison Quintara.' },
+  // The home page as visitors see it: the headline (the short line) and the introduction under it.
+  home: { title: 'Home page', summary: 'The city’s best tables, rooms and introductions, kept for people who show up.', description: 'Quintara is a private membership for founders, investors, creatives and executives. Members book experiences and meet each other properly.' },
+  // What visitors and guests read about experiences: the heading over those open to guests on the home page, and the line on Experiences.
+  experiences_guests: { title: 'Experiences, for visitors and guests', summary: 'Open to guests', description: 'Some experiences are kept for members. Apply to see the full calendar.' },
   notifications: { title: 'Notifications', summary: 'Invitations, confirmations and replies', description: 'Confirmations, invitations and connection requests appear here.' },
 };
 export const sectionCopyInputSchema = z.object({
