@@ -92,6 +92,14 @@ itself once the records resolve, usually within an hour.
   - sign-in offers "Send me a code";
   - phone-width pages fit.
   Change the variable again only with a redeploy, because the address is built into the pages.
+- **Redesigned web app live at quintaraapp.com (4 December 2026, approved by Quintara):**
+  - Deployment `dpl_4xjuAabfJ1v1fjANNuHf1td7iR9R`, from commit `613bc70`. Only the web app was redeployed; the API,
+    admin console and shop were not changed.
+  - Checked on the live site at desktop and phone widths: the pages load with no script errors, nothing is wider
+    than the screen, the brand fonts and photographs load, sign-in offers "Send me a code", and the page's
+    connection rule still allows only the API.
+  - To roll back, promote the previous production deployment `dpl_5dEeeQHMit759vENmf5G8pumdDwZ` in Vercel
+    (Project > Deployments > ... > Promote to Production).
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
