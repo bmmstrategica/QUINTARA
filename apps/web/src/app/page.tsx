@@ -256,6 +256,7 @@ function Divisions({ isMember }: { isMember: boolean }) {
           </div>
         </div>
       </section>
+      {isMember ? <PeopleWorthMeeting /> : (
       <section className="band" aria-labelledby="club-title">
         <div className="split-ed rev">
           <div className="ph"><Scene name={DIVISION_SCENE.club} sizes="(max-width: 760px) 100vw, 50vw" /></div>
@@ -269,6 +270,7 @@ function Divisions({ isMember }: { isMember: boolean }) {
           </div>
         </div>
       </section>
+      )}
       <section className="bleed zone-dark band" aria-labelledby="tv-title">
         <div className="zone-inner split-ed">
           <div className="ph"><Scene name={DIVISION_SCENE.media} sizes="(max-width: 760px) 100vw, 50vw" /></div>
@@ -393,3 +395,39 @@ function Invitation({ hasAccount }: { hasAccount: boolean }) {
     </section>
   );
 }
+
+/** For members, as the mockup: four people worth meeting (suggestions first, then the directory), as portraits. */
+function PeopleWorthMeeting() {
+  const people = useResource(async (api) => {
+    const suggested = await api.listSuggestions().catch(() => []);
+    const chosen = suggested.map((s) => s.member);
+    if (chosen.length < 4) {
+      const more = await api.listMembers().catch(() => []);
+      for (const m of more) if (chosen.length < 4 && !chosen.some((c) => c.id === m.id)) chosen.push(m);
+    }
+    return chosen.slice(0, 4);
+  });
+  const list = people.data ?? [];
+  if (people.data && list.length === 0) return null;
+  return (
+    <section className="band" aria-labelledby="club-title">
+      <div className="sec-h">
+        <div><p className="kick">The Club</p><h2 id="club-title">People worth meeting</h2><p className="muted">Introductions are always made with both members’ permission.</p></div>
+        <Link className="btn quiet small" href="/members">The Club <span aria-hidden="true">→</span></Link>
+      </div>
+      <div className="pgrid home-people">
+        {list.map((m) => (
+          <Link key={m.id} className="pcard" href={`/members/${m.id}`}>
+            <span className={`portrait tone-${toneOf(m.id)}`} aria-hidden="true">{m.avatarPath ? <Photo path={m.avatarPath} sizes="(max-width: 760px) 50vw, 300px" /> : initialsOf(m.fullName)}</span>
+            <h3>{m.fullName}</h3>
+            <p>{[m.position, m.company].filter(Boolean).join(', ')}</p>
+            <p className="home-people-meta">{[m.industry, m.city].filter(Boolean).join(' · ')}</p>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const toneOf = (id: string) => [...id].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7) % 6;
+const initialsOf = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
