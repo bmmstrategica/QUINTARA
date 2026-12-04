@@ -167,6 +167,12 @@ itself once the records resolve, usually within an hour.
       card), the new Membership page and Sign in all load (200) with no script errors.
     - The only failed requests are the member-only API calls (`/v1/me/membership`, `/v1/members`), which
       return 401 to a visitor as expected.
+  - **Then redeployed the Maison shop and the admin console from the same commit (approved by Quintara):** they only
+    take up the shared photography list added to `packages/design-tokens`. No API or database change.
+    - **Maison shop:** `dpl_DHm5vQKbHmohBjke9353kipbrvaw` (roll back to `dpl_2LeeUrKUkvdTUrFy8gfC3jLhXJaY`).
+    - **Admin console:** `dpl_8FFDpcc2u4mBiPyAswdTbg2Ai7i1` (roll back to `dpl_HM4YQwo2Mt3NPQEGrUZvaaGjpqPw`).
+    - **Checked live:** shop.quintaraapp.com and admin.quintaraapp.com (the staff sign-in) load (200) with no
+      script errors.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
