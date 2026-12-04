@@ -89,7 +89,6 @@ export function Header() {
           <span className="orb" aria-hidden="true" /><span>{account ? 'Ask QÉRA or search' : 'Search Quintara'}</span>
         </Link>
         <div className="bar-tools">
-          {account ? <IconLink className="hide-phone" href="/search" label="Search" name="search" current={at('/search')} /> : null}
           {isMember ? <><IconLink className="hide-phone" href="/messages" label="Messages" name="messages" current={at('/messages')} unread={unread.data?.messages} /><IconLink href="/notifications" label="Notifications" name="bell" current={at('/notifications')} unread={unread.data?.notifications} /><IconLink className="hide-phone" href="/profile" label="Your profile" name="user" current={at('/profile')} /></> : null}
           {!isMember && guest ? <IconLink className="hide-phone" href="/account" label="Your account" name="user" current={at('/account')} /> : null}
           {visitor ? <><Link className="btn quiet small" href="/sign-in">Sign in</Link><Link className="btn small" href="/apply">Apply</Link></> : null}
