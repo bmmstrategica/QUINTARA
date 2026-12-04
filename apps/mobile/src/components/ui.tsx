@@ -34,13 +34,13 @@ export function Heading({ style, ...props }: TextProps) {
 }
 
 export function Body({ style, ...props }: TextProps) {
-  const { color, type } = useTheme();
-  return <Text {...props} style={[{ color: color.ink, fontSize: type.body.size, lineHeight: type.body.lineHeight }, style]} />;
+  const { color, type, textFont } = useTheme();
+  return <Text {...props} style={[{ color: color.ink, fontFamily: textFont, fontSize: type.body.size, lineHeight: type.body.lineHeight }, style]} />;
 }
 
 export function Muted({ style, ...props }: TextProps) {
-  const { color, type } = useTheme();
-  return <Text {...props} style={[{ color: color.muted, fontSize: type.small.size, lineHeight: type.small.lineHeight }, style]} />;
+  const { color, type, textFont } = useTheme();
+  return <Text {...props} style={[{ color: color.muted, fontFamily: textFont, fontSize: type.small.size, lineHeight: type.small.lineHeight }, style]} />;
 }
 
 interface ButtonProps {
@@ -52,7 +52,7 @@ interface ButtonProps {
 }
 
 export function Button({ label, onPress, quiet = false, busy = false, disabled = false }: ButtonProps) {
-  const { color, space, radius, type } = useTheme();
+  const { color, space, radius, type, strongFont } = useTheme();
   const inactive = busy || disabled;
   return (
     <Pressable
@@ -65,14 +65,14 @@ export function Button({ label, onPress, quiet = false, busy = false, disabled =
         paddingHorizontal: space.lg,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: radius.sm,
+        borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: quiet ? color.line : color.inverseBg,
+        borderColor: quiet ? color.lineStrong : color.inverseBg,
         backgroundColor: quiet ? 'transparent' : color.inverseBg,
         opacity: inactive ? 0.5 : pressed ? 0.8 : 1,
       })}
     >
-      {busy ? <ActivityIndicator color={quiet ? color.ink : color.inverseInk} /> : <Text style={{ color: quiet ? color.ink : color.inverseInk, fontSize: type.body.size, fontWeight: '500' }}>{label}</Text>}
+      {busy ? <ActivityIndicator color={quiet ? color.ink : color.inverseInk} /> : <Text style={{ color: quiet ? color.ink : color.inverseInk, fontFamily: strongFont, fontSize: type.body.size, fontWeight: strongFont ? undefined : '600' }}>{label}</Text>}
     </Pressable>
   );
 }

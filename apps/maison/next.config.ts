@@ -30,7 +30,7 @@ function assertApiUrl(phase: string) {
 
 const config: NextConfig = {
   // Workspace packages ship TypeScript source; Next compiles them.
-  transpilePackages: ['@quintara/api-client', '@quintara/app-core', '@quintara/domain'],
+  transpilePackages: ['@quintara/api-client', '@quintara/app-core', '@quintara/design-tokens', '@quintara/domain'],
   poweredByHeader: false,
   async headers() {
     return [{

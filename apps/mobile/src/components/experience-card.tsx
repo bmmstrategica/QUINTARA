@@ -4,8 +4,10 @@ import { ADMISSION_LABEL, formatDateTime } from '@quintara/domain';
 import type { Experience } from '@quintara/domain';
 import { Body, Muted, Tag } from '@/components/ui';
 import { useTheme } from '@/theme';
+import { brand, sceneFor } from '@quintara/design-tokens';
+import { ItemImage } from '@/components/scene';
 
-/** One row of the calendar. The whole row is the touch target. */
+/** One experience as an editorial card: its photograph with the date plate, then the title and facts. The whole card is the touch target. */
 export function ExperienceCard({ experience }: { experience: Experience }) {
   const router = useRouter();
   const { color, space, displayFont } = useTheme();
@@ -17,14 +19,17 @@ export function ExperienceCard({ experience }: { experience: Experience }) {
       accessibilityRole="button"
       accessibilityLabel={`${experience.title}, ${when ? `${when.long}, ` : ''}${experience.area}`}
       onPress={() => router.push({ pathname: '/experience/[id]', params: { id: experience.id } })}
-      style={({ pressed }) => ({ flexDirection: 'row', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: color.line, opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ gap: space.sm, paddingBottom: space.md, opacity: pressed ? 0.8 : 1 })}
     >
-      <View style={{ width: 52 }}>
-        {when ? <Text style={{ color: color.ink, fontFamily: displayFont, fontSize: 32, lineHeight: 34 }}>{when.day}</Text> : <Muted>Date</Muted>}
-        <Muted>{when ? when.month : 'members'}</Muted>
+      <View style={{ borderRadius: 14, overflow: 'hidden', aspectRatio: 4 / 3, backgroundColor: '#1a1c1e' }}>
+        <ItemImage photos={experience.photos} scene={sceneFor(`${experience.title} ${experience.category}`, experience.id)} style={{ width: '100%', height: '100%' }} />
+        <View style={{ position: 'absolute', left: 12, bottom: 12, minWidth: 52, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10, backgroundColor: 'rgba(10,11,12,0.74)', alignItems: 'center' }}>
+          {when ? <Text style={{ color: brand.ivory, fontFamily: displayFont, fontSize: 26, lineHeight: 28 }}>{when.day}</Text> : <Text style={{ color: brand.ivory, fontSize: 11 }}>Date</Text>}
+          <Text style={{ color: brand.champagne, fontSize: 11, letterSpacing: 1 }}>{when ? when.month : 'members'}</Text>
+        </View>
       </View>
-      <View style={{ flex: 1, gap: space.xs }}>
-        <Text style={{ color: color.ink, fontFamily: displayFont, fontSize: 21, lineHeight: 26 }}>{experience.title}</Text>
+      <View style={{ gap: space.xs }}>
+        <Text style={{ color: color.ink, fontFamily: displayFont, fontSize: 24, lineHeight: 28 }}>{experience.title}</Text>
         <Muted>{experience.summary}</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
           <Tag label={experience.category} />

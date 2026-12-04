@@ -14,6 +14,8 @@
     "submit:android": "eas submit --platform android --profile production"
   },
   "dependencies": {
+    "@expo-google-fonts/cormorant-garamond": "^0.4.1",
+    "@expo-google-fonts/jost": "^0.4.2",
     "@quintara/api-client": "workspace:*",
     "@quintara/app-core": "workspace:*",
     "@quintara/design-tokens": "workspace:*",
@@ -22,6 +24,7 @@
     "expo": "~57.0.26",
     "expo-constants": "~57.0.20",
     "expo-device": "~57.0.2",
+    "expo-font": "~57.0.4",
     "expo-linking": "~57.0.11",
     "expo-local-authentication": "~57.0.3",
     "expo-notifications": "~57.0.24",

@@ -109,6 +109,7 @@ export default function ProfileScreen() {
         <Row title="Bookings" detail="Tickets, payments and cancellations" onPress={() => router.push('/bookings')} />
         <Row title="Messages" detail="Conversations with members you are connected to" onPress={() => router.push('/messages')} />
         <Row title="Business" detail="Listings and introductions made by the team" onPress={() => router.push('/business')} />
+        <Row title="Concierge" detail="Ask the desk for anything, and follow the replies" onPress={() => router.push('/concierge')} />
         <Row title="Lifestyle" detail="Partners and member privileges" onPress={() => router.push('/lifestyle')} />
         <Row title="Quintara TV" detail="Films from inside Quintara" onPress={() => router.push('/tv')} />
         <Row title="Maison Quintara" detail="Shop, wishlist and orders" onPress={() => router.push('/boutique')} />

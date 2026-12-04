@@ -1,5 +1,6 @@
 'use client';
 
+import { pieceSceneMatch, scenePath, sceneSrcSet } from '@quintara/design-tokens';
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, payThrough, useAction, useApi, usePermission, useResource, useSecondStep, useSession } from '@quintara/app-core';
 import { deliveryFee, formatMoney, ORDER_STAGE_LABEL, ORDER_STAGES, orderInputSchema, orderStageIndex, photoSrcSet, photoUrl, sectionText } from '@quintara/domain';
@@ -26,7 +27,10 @@ function Picture({ product, eager = false, sizes }: { product: Product | null; e
       ? <img className="picture" src={product.imagePath} alt={product.title} loading={eager ? 'eager' : 'lazy'} decoding="async" />
       : <img className="picture" src={photoUrl(API_URL, product.imagePath, 1440)} srcSet={photoSrcSet(API_URL, product.imagePath)} sizes={sizes} alt={product.title} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : undefined} />;
   }
-  // Until a photograph is added in the admin console, each piece gets one of the maison's tones.
+  // Until a photograph is added in the admin console: the house photograph of a piece of the same kind, if there is one.
+  const scene = product ? pieceSceneMatch(product.title, product.category, product.id) : 'weekender';
+  if (scene) return <img className="picture" src={scenePath(scene, 1600)} srcSet={sceneSrcSet(scene)} sizes={sizes} alt={product?.title ?? 'Maison Quintara'} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
+  // Otherwise each piece gets one of the maison's tones.
   const tone = product ? [...product.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 5 : 0;
   return <div className={`placeholder tone-${tone}`} role="img" aria-label={product ? product.title : 'Maison Quintara'}><img src="/quintara-emblem.png" alt="" /></div>;
 }

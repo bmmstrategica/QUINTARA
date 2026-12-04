@@ -63,6 +63,15 @@ export function sceneFor(text: string, seed = text): Scene {
   return pick(['lounge', 'dinner2', 'villa', 'aura', 'penthouse', 'winelands'] as const, seed);
 }
 
+/**
+ * The house photograph of a piece of the same kind (a weekender, a scarf, a candle, a print), matched on its name
+ * first and then its category; null when nothing matches, so a piece is never shown as something it is not.
+ */
+export function pieceSceneMatch(title: string, category = '', seed = title): Scene | null {
+  for (const text of [title, category]) for (const [pattern, scenes] of PIECES) if (pattern.test(text)) return pick(scenes, seed);
+  return null;
+}
+
 /** A scene for a piece in Maison Quintara, from its type and name. */
 export function pieceSceneFor(text: string, seed = text): Scene {
   for (const [pattern, scenes] of PIECES) if (pattern.test(text)) return pick(scenes, seed);

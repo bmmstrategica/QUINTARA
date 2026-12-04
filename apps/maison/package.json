@@ -11,6 +11,7 @@
   "dependencies": {
     "@quintara/api-client": "workspace:*",
     "@quintara/app-core": "workspace:*",
+    "@quintara/design-tokens": "workspace:*",
     "@quintara/domain": "workspace:*",
     "next": "^16.4.6",
     "react": "19.2.3",
