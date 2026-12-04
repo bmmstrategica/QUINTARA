@@ -123,6 +123,28 @@ itself once the records resolve, usually within an hour.
     - `/v1/house-photos` answers, and the web app and shop read it.
     - All three sites draw the vector logo, with no script errors.
     - The light-theme menu shows dark text (rgb 22,22,22) on white.
+- **Mockup content, Collections, Opening next, decision change (4 December 2026, approved by Quintara):**
+  - **API:** Render deploy `dep-dc9ho02fngtc73f8t2jg`, from commit `7771f37`. The pre-deploy step ran migration
+    0045 (`upcoming_cities`, `upcoming_city_interest`, `home_collections`). Nothing was deleted.
+    - To roll back the code, redeploy `dep-dc9ds0e7bikc73ah96pg`. The new tables can stay: the earlier code ignores them.
+  - **Import:** Render job `job-dc9hqkbrjlhs738a1l2g` ran
+    `env MALLOC_ARENA_MAX=2 node --max-old-space-size=256 --experimental-strip-types src/import-content-cli.ts`.
+    - Two earlier runs were stopped by the 512 MB server's memory limit after about five photographs each. The
+      import resumes where it stopped and gave the two half-made experiences their photographs.
+    - In all, 57 items: 15 experiences, 8 partners, 3 services, 9 collections, 4 announced cities, 1 delivery
+      option, 9 pieces, 5 series with 10 episodes, and 10 members.
+    - The database grew from 29 MB to 113 MB, since photographs are kept in the database.
+    - Running it again changes nothing.
+  - **Web app:** `dpl_Fr4faJXCf1Z9rk46N61rbn4DxZDw`, from commit `d026cbf`: the larger wordmark, and
+    photograph captions always ivory. To roll back, promote `dpl_5tzTUc8gaHnveVZj3XpyUCprXcHC`.
+  - **Admin console:** `dpl_HM4YQwo2Mt3NPQEGrUZvaaGjpqPw` (roll back to `dpl_DVHJFqEb4qRL6wxjtAe6nAuvxdja`).
+  - **Maison shop:** `dpl_2LeeUrKUkvdTUrFy8gfC3jLhXJaY` (roll back to `dpl_7BB3BbWG3t5JtmXZFfmeTkhBW6aG`).
+  - **Checked live:**
+    - The home page shows the three Cape Town collections, with their lines in ivory (rgb 244,240,230).
+    - It shows Opening next with London, Lisbon, Dubai and Mauritius.
+    - The shop lists the 8 public pieces. The print is for members only.
+    - The courier option is there, and Quintara TV shows the five series.
+    - Every experience has a photograph.
     - Charter admission and photo replacement were tested end to end before the deploy, not on live data.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
