@@ -106,6 +106,24 @@ itself once the records resolve, usually within an hour.
   - Checked at desktop and phone widths: no script errors, nothing wider than the screen, the new fonts load, and
     the console's sign-in sends a code. The pages behind the console's sign-in were checked by the end-to-end
     tests before the deploy, not on the live site.
+- **Charter Members, house photographs, vector logo, light-theme menu (4 December 2026, approved by Quintara):**
+  all four parts, from commit `339ac16`. The API went first.
+  - **API:** Render deploy `dep-dc9ds0e7bikc73ah96pg`. The pre-deploy step ran migrations 0043 (the Charter tier:
+    one per city, no fee; `members.renewal_tier_id`) and 0044 (house photographs). Nothing was deleted.
+    - To roll back the code, redeploy `dep-dc973g8m7kps73fj6bm0` (commit `769d70a`). The new columns can stay:
+      the earlier code ignores them.
+    - The API image now also copies `packages/design-tokens`.
+  - **Web app:** `dpl_5tzTUc8gaHnveVZj3XpyUCprXcHC` (roll back to `dpl_4xjuAabfJ1v1fjANNuHf1td7iR9R`).
+  - **Admin console:** `dpl_DVHJFqEb4qRL6wxjtAe6nAuvxdja` (roll back to `dpl_51TgM3rnyd4tNLkxHevqqBp78UEh`).
+  - **Maison shop:** `dpl_7BB3BbWG3t5JtmXZFfmeTkhBW6aG` (roll back to `dpl_33GgoFdPLJWUsSXRoKpnZwCd2KaF`).
+  - **Checked live:**
+    - `/ready` answers with the database.
+    - Applicants are offered the 7 plans and not the Charter tier.
+    - The database has the Charter tier for Cape Town at no fee.
+    - `/v1/house-photos` answers, and the web app and shop read it.
+    - All three sites draw the vector logo, with no script errors.
+    - The light-theme menu shows dark text (rgb 22,22,22) on white.
+    - Charter admission and photo replacement were tested end to end before the deploy, not on live data.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
