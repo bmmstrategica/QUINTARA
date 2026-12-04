@@ -35,14 +35,14 @@ h1, h2, h3 { font-family: var(--display); font-weight: 500; margin: 0; letter-sp
 /* The name, Maison Quintara, is set in the wordmark's own face: capitals, the same weight and tracking, and the
    wordmark image sized so its capitals are exactly as tall as the text's and sit on the same baseline. */
 .brandname { font-family: var(--brand); font-weight: 600; text-transform: uppercase; letter-spacing: 0.11em; line-height: 1; white-space: nowrap; }
-.brandname img.word { display: inline-block; width: auto; max-width: none; height: 1.045em; vertical-align: -0.297em; margin-left: 0.04em; filter: none; opacity: 1; }
+.brandname .word { display: inline-block; width: auto; max-width: none; height: 1.045em; vertical-align: -0.297em; margin-left: 0.04em; }
 
 /* ---------- Bar ---------- */
 .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem clamp(1rem, 4vw, 3rem); background: color-mix(in srgb, var(--stone) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .bar .mark { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; }
-.bar .mark img { width: 22px; filter: brightness(0) saturate(100%); opacity: 0.85; }
+.bar .mark .q-emblem { width: 24px; height: auto; display: block; color: var(--ink); }
 .bar .mark .brandname { font-size: 1rem; }
-.bar .mark .brandname img.word { width: auto; height: 1.045em; filter: brightness(0) saturate(100%); opacity: 1; }
+.bar .mark .brandname .word { width: auto; height: 1.045em; }
 .bar nav { display: flex; align-items: center; gap: clamp(0.6rem, 2vw, 1.6rem); font-size: 0.95rem; }
 .textbtn { background: none; border: 0; padding: 0.3rem 0; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.3em; transition: text-decoration-color 0.2s; }
 .textbtn:hover { text-decoration-color: currentColor; }
@@ -53,7 +53,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 500; margin: 0; letter-sp
 .hero { background: var(--green); color: var(--pearl); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(2rem, 6vw, 6rem); align-items: end; padding: clamp(3rem, 8vw, 6.5rem) clamp(1rem, 6vw, 5rem) 0; overflow: hidden; }
 .hero > div:first-child { container-type: inline-size; }
 .hero h1.brandname { font-size: min(5.4rem, 14.5cqi); line-height: 1.15; white-space: normal; }
-.hero h1.brandname img.word { display: block; margin: 0.12em 0 0; vertical-align: 0; }
+.hero h1.brandname .word { display: block; margin: 0.12em 0 0; vertical-align: 0; }
 .hero p { max-width: 34rem; margin: 2rem 0 0; color: color-mix(in srgb, var(--pearl) 82%, transparent); font-size: 1.15rem; }
 .hero .actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: 2.2rem 0 clamp(3rem, 7vw, 6rem); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0 1.6rem; border-radius: 999px; border: 1px solid var(--green); background: var(--green); color: var(--pearl); font-weight: 600; letter-spacing: 0.01em; text-decoration: none; transition: background 0.2s, color 0.2s; }
@@ -75,11 +75,11 @@ h1, h2, h3 { font-family: var(--display); font-weight: 500; margin: 0; letter-sp
 /* ---------- Pictures ---------- */
 .picture { width: 100%; height: 100%; object-fit: cover; }
 .placeholder { width: 100%; height: 100%; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 100%, #DCDDD5 0%, var(--pearl) 70%); }
-.placeholder img { width: 22%; opacity: 0.18; filter: brightness(0); }
+.placeholder .q-emblem { width: 22%; height: auto; opacity: 0.18; color: #0A0B0C; }
 .placeholder.tone-1 { background: radial-gradient(120% 90% at 50% 100%, #C9D3CB 0%, #EEF1EC 72%); }
 .placeholder.tone-2 { background: radial-gradient(120% 90% at 50% 100%, #D9C7A6 0%, #F3EEE4 72%); }
 .placeholder.tone-3 { background: radial-gradient(120% 90% at 50% 100%, #2B4A43 0%, #16302B 75%); }
-.placeholder.tone-3 img { filter: brightness(0) invert(1); opacity: 0.22; }
+.placeholder.tone-3 .q-emblem { color: #fff; opacity: 0.22; }
 .placeholder.tone-4 { background: radial-gradient(120% 90% at 50% 100%, #CFCFC6 0%, #F1F1EC 72%); }
 
 /* ---------- Collection ---------- */
@@ -141,7 +141,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 500; margin: 0; letter-sp
 .delivery small { display: block; color: var(--muted); }
 .done { text-align: center; padding: 2rem 0; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 .done .arch { width: 9rem; aspect-ratio: 3 / 4; border-radius: var(--arch); background: var(--green); display: grid; place-items: center; }
-.done .arch img { width: 38%; filter: brightness(0) invert(1); opacity: 0.85; }
+.done .arch .q-emblem { width: 38%; height: auto; color: #fff; opacity: 0.85; }
 .done h2 { font-size: 2.2rem; }
 
 /* ---------- Footer ---------- */
@@ -172,13 +172,13 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--green); }
 @media (max-width: 520px) {
   .bar { gap: 0.6rem; }
   .bar .mark { gap: 0.5rem; }
-  .bar .mark img { width: 18px; }
+  .bar .mark .q-emblem { width: 20px; }
   .bar .mark .brandname { font-size: 0.74rem; letter-spacing: 0.08em; }
   .bar nav { gap: 0.7rem; font-size: 0.88rem; }
   .bar nav .textbtn { white-space: nowrap; }
 }
 @media (max-width: 420px) {
-  .bar .mark > img { display: none; } /* the emblem; the name alone carries the brand on the smallest phones */
+  .bar .mark > .q-emblem { display: none; } /* the emblem; the name alone carries the brand on the smallest phones */
 }
 
 /* ---------- Your orders: each order followed from placement to receipt ---------- */

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ApiError, payThrough, useAction, useApi, usePermission, useResource, useSecondStep, useSession } from '@quintara/app-core';
 import { deliveryFee, formatMoney, ORDER_STAGE_LABEL, ORDER_STAGES, orderInputSchema, orderStageIndex, photoSrcSet, photoUrl, sectionText } from '@quintara/domain';
 import type { Order, Product, TwoFactorSetup } from '@quintara/domain';
+import { Emblem, Wordmark } from '@/components/logo';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
@@ -32,7 +33,7 @@ function Picture({ product, eager = false, sizes }: { product: Product | null; e
   if (scene) return <img className="picture" src={scenePath(scene, 1600)} srcSet={sceneSrcSet(scene)} sizes={sizes} alt={product?.title ?? 'Maison Quintara'} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
   // Otherwise each piece gets one of the maison's tones.
   const tone = product ? [...product.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 5 : 0;
-  return <div className={`placeholder tone-${tone}`} role="img" aria-label={product ? product.title : 'Maison Quintara'}><img src="/quintara-emblem.png" alt="" /></div>;
+  return <div className={`placeholder tone-${tone}`} role="img" aria-label={product ? product.title : 'Maison Quintara'}><Emblem /></div>;
 }
 
 export default function MaisonPage() {
@@ -101,7 +102,7 @@ export default function MaisonPage() {
   return (
     <>
       <header className="bar">
-        <a className="mark" href="#top" aria-label="Maison Quintara, top of the page"><img src="/quintara-emblem.png" alt="" /><span className="brandname">Maison <img className="word" src="/quintara-wordmark.png" alt="Quintara" /></span></a>
+        <a className="mark" href="#top" aria-label="Maison Quintara, top of the page"><Emblem /><span className="brandname">Maison <Wordmark className="word" /></span></a>
         <nav aria-label="Maison">
           <a className="textbtn hide-sm" href="#collection">The collection</a>
           {hasOrders ? <button className="textbtn" onClick={() => setSheet({ kind: 'orders' })}>Your orders</button> : null}
@@ -113,7 +114,7 @@ export default function MaisonPage() {
       <main id="top">
         <section className="hero" aria-labelledby="maison-title">
           <div>
-            <h1 id="maison-title" className="brandname" aria-label="Maison Quintara">Maison <img className="word" src="/quintara-wordmark.png" alt="" /></h1>
+            <h1 id="maison-title" className="brandname" aria-label="Maison Quintara">Maison <Wordmark className="word" /></h1>
             <p>{intro.description}</p>
             <div className="actions">
               <a className="btn light" href="#collection">See the collection</a>
@@ -164,7 +165,7 @@ export default function MaisonPage() {
       </main>
 
       <footer className="foot">
-        <div><b className="lockup brandname" aria-label="Maison Quintara">Maison <img className="word" src="/quintara-wordmark.png" alt="" /></b><p>Part of Quintara, the private membership for founders, investors, creatives and executives.</p></div>
+        <div><b className="lockup brandname" aria-label="Maison Quintara">Maison <Wordmark className="word" /></b><p>Part of Quintara, the private membership for founders, investors, creatives and executives.</p></div>
         <div><h3>Ordering</h3><p>Delivered by courier across South Africa.</p><p>Cancel for a full refund until your order is being prepared.</p></div>
         <div><h3>Quintara</h3><p><a href={APP_URL}>The Quintara app</a></p><p><a href={`${APP_URL}/apply`}>Apply for membership</a></p><p><a href={WEBSITE} target="_blank" rel="noopener noreferrer">About Quintara</a></p></div>
       </footer>
@@ -345,7 +346,7 @@ function DoneSheet({ order, isMember, onClose, onFollow }: { order: Order; isMem
     <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="done-title">
       <button className="textbtn close" onClick={onClose}>Close</button>
       <div className="done">
-        <div className="arch"><img src="/quintara-emblem.png" alt="" /></div>
+        <div className="arch"><Emblem /></div>
         <h2 id="done-title">Thank you</h2>
         <p>Order {order.orderNumber}, {formatMoney(order.totalMinor, order.currency)}. {order.status === 'paid' ? 'It is paid and is being prepared.' : 'It is waiting for payment.'}</p>
         <p className="note">{isMember ? 'Follow it here under Your orders, or in the Quintara app under Maison Quintara.' : 'Follow it here under Your orders, on this device. We will also email you when it is on its way, with the tracking number.'}</p>

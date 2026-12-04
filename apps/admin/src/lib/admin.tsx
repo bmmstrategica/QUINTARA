@@ -10,6 +10,7 @@ import { ApiError, createAdminApi, toApiError } from '@quintara/api-client';
 import type { AdminApi, StaffMarket, StaffSession } from '@quintara/api-client';
 import { STAFF_ROLE_LABELS, staffCan, staffCanAny } from '@quintara/domain';
 import type { StaffPermission } from '@quintara/domain';
+import { Emblem, Wordmark } from '@/components/logo';
 
 interface AdminContextValue {
   api: AdminApi; session: StaffSession; signOut: () => void;
@@ -151,7 +152,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
             setSession({ userId: signedIn.userId!, roles: signedIn.roles });
           } catch (caught) { setError(toApiError(caught).message); }
         }}>
-          <img src="/quintara-emblem.png" alt="Quintara" style={{ width: 64 }} />
+          <Emblem className="gate-mark" label="Quintara" />
           <h1>Admin console</h1>
           <p className="lede">For Quintara staff.</p>
           <label style={{ textAlign: 'left' }}>Email<input type="email" autoComplete="email" value={email} readOnly={codeSent} onChange={(event) => setEmail(event.target.value)} required /></label>
@@ -170,7 +171,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     <AdminContext.Provider value={{ api, session, signOut, markets, market, setMarket, reloadMarkets }}>
       <div className="shell">
         <aside className="side">
-          <Link className="logo" href="/" aria-label="Overview"><img src="/quintara-emblem.png" alt="" /><img src="/quintara-wordmark.png" alt="Quintara" /></Link>
+          <Link className="logo" href="/" aria-label="Overview"><Emblem /><Wordmark /></Link>
           <small>Admin console</small>
           {markets.length ? (
             <label className="city">

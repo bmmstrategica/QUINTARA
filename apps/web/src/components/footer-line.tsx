@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMarket, usePermission } from '@quintara/app-core';
+import { Emblem, Wordmark } from '@/components/logo';
 
 /** The foot of every page: the house in a line, the main pages by heading, and the legal line. */
 export function Footer() {
@@ -14,7 +15,7 @@ export function Footer() {
       <div className="foot-inner">
         <div className="cols">
           <div>
-            <div className="lockup"><img src="/quintara-emblem.png" alt="" /><img src="/quintara-wordmark.png" alt="Quintara" /></div>
+            <div className="lockup"><Emblem /><Wordmark label="Quintara" /></div>
             <p>A private membership for founders, investors, creatives and executives{where ? `, in ${where}` : ''}.</p>
           </div>
           <div><h4>Discover</h4><ul><li><Link href="/">Home</Link></li><li><Link href="/experiences">Experiences</Link></li><li><Link href="/search">Search</Link></li><li><Link href="/tv">Quintara TV</Link></li></ul></div>

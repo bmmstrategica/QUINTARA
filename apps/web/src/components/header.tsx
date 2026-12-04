@@ -7,6 +7,7 @@ import { useLive, usePermission, useResource, useSession } from '@quintara/app-c
 import { CityPicker } from './city-picker';
 import { Menu, MenuSheet } from './menu';
 import { ThemeToggle } from './theme-toggle';
+import { Emblem, Wordmark } from '@/components/logo';
 
 const icon = {
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.4-4.4" /></>,
@@ -80,7 +81,7 @@ export function Header() {
   return (
     <>
       <header className={`bar${solid ? ' solid' : ''}`}>
-        <Link className="brand" href="/" aria-label="Quintara home"><img src="/quintara-emblem.png" alt="" /><img src="/quintara-wordmark.png" alt="Quintara" /></Link>
+        <Link className="brand" href="/" aria-label="Quintara home"><Emblem /><Wordmark /></Link>
         <Link className="askpill" href={account ? '/qera' : '/search'} aria-label={account ? 'Ask QÉRA or search' : 'Search Quintara'}>
           <span className="orb" aria-hidden="true" /><span>{account ? 'Ask QÉRA or search' : 'Search Quintara'}</span>
         </Link>
@@ -98,7 +99,7 @@ export function Header() {
       {sheet ? (
         <div className="menu-sheet" data-open="true" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="menu-sheet-head">
-            <img src="/quintara-emblem.png" alt="Quintara" />
+            <Emblem label="Quintara" />
             <button type="button" className="icon-link" aria-label="Close the menu" autoFocus onClick={() => setSheet(false)}><Icon name="close" /></button>
           </div>
           <MenuSheet onClose={() => setSheet(false)}>

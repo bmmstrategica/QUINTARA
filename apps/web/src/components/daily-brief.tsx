@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { BriefItem, BriefLink, DailyBrief, DailyItem } from '@quintara/domain';
+import { Emblem } from '@/components/logo';
 
 /** Where a line of the brief leads in the web app. */
 export const briefLinkHref = (link: BriefLink | null): string | null => {
@@ -41,7 +42,7 @@ export function DailyBriefView({ brief, compact = false }: { brief: DailyBrief; 
   return (
     <article className={`brief${compact ? ' compact' : ''}`} aria-label="Your daily brief">
       <header className="brief-head">
-        <img src="/quintara-emblem.png" alt="" className="brief-mark" />
+        <Emblem className="brief-mark" />
         <span className="brief-eyebrow">QÉRA <span aria-hidden="true">·</span> Daily brief</span>
         <span className="brief-date">{brief.dateLabel}{brief.city ? <><span aria-hidden="true"> · </span>{brief.city}</> : null}</span>
       </header>

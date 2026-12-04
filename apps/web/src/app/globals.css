@@ -5,6 +5,7 @@
  * :root[data-theme="light"].
  */
 :root {
+  --theme-ink: var(--q-ink); --theme-muted: var(--q-muted); --theme-line: var(--q-line); --theme-line-strong: var(--q-line-strong);
   --display: "Cormorant Garamond", "Cormorant", Georgia, serif;
   --body: "Jost", "Helvetica Neue", Arial, sans-serif;
   --raise: var(--q-raise);
@@ -49,10 +50,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bar { position: sticky; top: 0; z-index: 40; height: var(--hdr); display: flex; align-items: center; gap: 4px; padding: 0 clamp(14px, 3vw, 40px); background: var(--q-glass); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); border-bottom: 1px solid var(--q-line); transition: background .3s, border-color .3s, color .3s; }
 /* Over a full-bleed photograph (home, an experience, Quintara TV): see-through until the page scrolls. */
 body:has(.top-hero) .bar:not(.solid) { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom-color: transparent; color: var(--q-ivory); --q-ink: var(--q-ivory); --q-muted: rgba(244, 240, 230, .82); --q-line: rgba(244, 240, 230, .3); --q-line-strong: rgba(244, 240, 230, .42); }
-body:has(.top-hero) .bar:not(.solid) .brand img { filter: none; }
 .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; flex: none; }
-.brand img:first-child { height: 34px; width: auto; }
-.brand img:last-child { height: 13px; width: auto; }
+.brand .q-emblem { height: 36px; width: auto; display: block; }
+.brand .q-wordmark { height: 14px; width: auto; display: block; }
 .bar-tools { display: flex; align-items: center; gap: 2px; }
 .askpill { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 10px; margin-right: 6px; border-radius: 999px; border: 1px solid var(--q-line-strong); color: var(--q-muted); font-size: .9rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: border-color .2s, color .2s; }
 .askpill:hover { border-color: var(--q-champagne); color: var(--q-ink); }
@@ -77,7 +77,9 @@ body:has(.top-hero) .bar:not(.solid) .brand img { filter: none; }
 :root[data-theme="light"] .menu-panel { background: #fff; }
 .menu-panel::before { content: ""; position: absolute; left: 0; right: 0; top: -18px; height: 18px; }
 .menu-group:hover .menu-panel, .menu-group:focus-within .menu-panel { opacity: 1; visibility: visible; transform: none; }
-body:has(.top-hero) .bar:not(.solid) .menu-panel { --q-ink: initial; color: var(--q-ink); }
+/* Over a photograph the header's text turns ivory; its drop-down panel keeps the theme's own colours, so its
+   links read clearly on the white panel in light and on the dark panel in dark. */
+body:has(.top-hero) .bar:not(.solid) .menu-panel { --q-ink: var(--theme-ink); --q-muted: var(--theme-muted); --q-line: var(--theme-line); --q-line-strong: var(--theme-line-strong); color: var(--q-ink); }
 .menu-panel-head { display: grid; gap: 4px; margin-bottom: 14px; }
 .menu-panel-head strong { font-family: var(--display); font-size: 1.75rem; font-weight: 600; line-height: 1.05; }
 .menu-panel-head span { font-size: .9rem; color: var(--q-muted); }
@@ -105,7 +107,7 @@ body:has(.top-hero) .bar:not(.solid) .menu-panel { --q-ink: initial; color: var(
   .askpill { width: 44px; min-width: 0; padding: 0; justify-content: center; margin-right: 2px; }
   .askpill > :not(.orb) { display: none; }
   .city-picker .city-name { display: none; }
-  .brand img:last-child { display: none; }
+  .brand .q-wordmark { display: none; }
   .menu { margin-left: 4px; padding-left: 6px; }
   .menu-heading { padding: 0 8px; font-size: .74rem; letter-spacing: .12em; }
   .menu-group.current .menu-heading::after { left: 8px; right: 8px; }
@@ -118,7 +120,7 @@ body:has(.top-hero) .bar:not(.solid) .menu-panel { --q-ink: initial; color: var(
   .bar { padding: 0 6px 0 14px; gap: 0; }
   .bar-tools .btn { display: none; }
   .bar .menu, .bar .askpill, .bar .theme-moon, .bar-tools .hide-phone { display: none; }
-  .brand img:first-child { height: 30px; }
+  .brand .q-emblem { height: 32px; }
   .menu-open { display: inline-grid; }
   .tabbar { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; height: calc(70px + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom); background: var(--q-glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--q-line); }
   .tabbar a { display: grid; justify-items: center; gap: 3px; padding: 8px 0 10px; font-size: .7rem; font-weight: 500; color: var(--q-muted); text-decoration: none; }
@@ -128,14 +130,13 @@ body:has(.top-hero) .bar:not(.solid) .menu-panel { --q-ink: initial; color: var(
   body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
   .menu-sheet[data-open="true"] { position: fixed; inset: 0; z-index: 60; display: block; overflow-y: auto; background: var(--q-bg); padding: 0 18px calc(100px + env(safe-area-inset-bottom)); animation: sheetin .3s var(--ease) both; }
   .menu-sheet-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; height: var(--hdr); background: var(--q-bg); }
-  .menu-sheet-head img { height: 30px; width: auto; }
+  .menu-sheet-head .q-emblem { height: 32px; width: auto; display: block; }
   .menu-sheet section { padding: 18px 0; border-bottom: 1px solid var(--q-line); }
   .menu-sheet h2 { font-size: 1.9rem; }
   .menu-sheet p { font-size: .92rem; color: var(--q-muted); margin: 4px 0 10px; }
   .menu-sheet .menu-links a { padding: 10px 0; font-size: 1.05rem; }
   .menu-sheet .menu-links a:hover { background: none; }
   .menu-sheet-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; }
-  :root[data-theme="light"] .menu-sheet-head img { filter: brightness(0); }
 }
 @keyframes sheetin { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
@@ -157,14 +158,14 @@ main { display: block; max-width: calc(1320px + 2 * var(--gut)); margin: 0 auto;
 .foot-inner { max-width: 1320px; margin: 0 auto; }
 .foot .cols { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 28px; }
 .foot .lockup { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.foot .lockup img:first-child { height: 30px; width: auto; }
-.foot .lockup img:last-child { height: 11px; width: auto; }
+.foot .lockup .q-emblem { height: 34px; width: auto; display: block; }
+.foot .lockup .q-wordmark { height: 13px; width: auto; display: block; }
 .foot h4 { font-family: var(--body); font-size: .85rem; font-weight: 600; color: var(--q-ink); margin-bottom: 10px; }
 .foot ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .foot a { text-decoration: none; }
 .foot a:hover { color: var(--q-ink); }
 .foot .legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 2.2rem; padding-top: 1.2rem; border-top: 1px solid var(--q-line); font-size: .84rem; }
-:root[data-theme="light"] .brand img, :root[data-theme="light"] .auth-mark, :root[data-theme="light"] .logo img, :root[data-theme="light"] .foot .lockup img, :root[data-theme="light"] .lockup img { filter: brightness(0); }
+/* The logo is drawn in the text colour (see components/logo.tsx), so it needs no filter in either theme. */
 @media (max-width: 760px) { .foot .cols { grid-template-columns: 1fr 1fr; } .foot .cols > :first-child { grid-column: 1 / -1; } }
 
 /* ---------- Buttons, chips and tags ---------- */
@@ -463,7 +464,7 @@ progress { accent-color: var(--q-champagne); height: 4px; }
 .split.centred form.stack { max-width: none; }
 .split.centred p { margin-inline: auto; }
 .split.centred.wide p { margin-inline: 0; }
-.auth-mark { display: block; height: 56px; width: auto; margin: 0 auto 1.2rem; }
+.auth-mark { display: block; height: 64px; width: auto; margin: 0 auto 1.2rem; }
 .plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .75rem; margin-top: .5rem; }
 .plan { position: relative; display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.1rem; border: 1px solid var(--q-line-strong); border-radius: 14px; cursor: pointer; transition: border-color .2s, background .2s; }
 .plan input { position: absolute; opacity: 0; pointer-events: none; }
@@ -512,7 +513,7 @@ progress { accent-color: var(--q-champagne); height: 4px; }
 .brief .btn { background: var(--q-ivory); border-color: var(--q-ivory); color: var(--q-obsidian); }
 .brief .btn.quiet { background: transparent; color: var(--q-ivory); border-color: rgba(244, 240, 230, .45); }
 .brief-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin-bottom: clamp(1.4rem, 3vw, 2.2rem); }
-.brief-mark { height: 26px; width: auto; }
+.brief-mark { height: 26px; width: auto; display: block; }
 .brief-eyebrow { font-family: var(--display); font-style: italic; font-size: 1.2rem; font-weight: 600; color: var(--q-champagne); }
 .brief-date { margin-left: auto; font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--q-muted); }
 .brief-greeting { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.02; }
@@ -550,9 +551,9 @@ progress { accent-color: var(--q-champagne); height: 4px; }
 /* A document prepared by QÉRA: ivory paper, in both themes. */
 .doc { max-width: 48rem; background: #F7F6F2; color: #161616; border-radius: 14px; padding: clamp(1.5rem, 5vw, 3.5rem); box-shadow: 0 20px 60px -30px #000; --q-ink: #161616; --q-muted: #5E5E5E; --q-line: #E5E2DB; --q-accent: #183C32; --q-positive: #2F6B4F; }
 .doc-head { display: flex; flex-direction: column; align-items: center; gap: .8rem; margin-bottom: 2rem; }
-.doc-head img:first-child { height: 54px; }
-.doc-head img:last-child { height: 13px; }
-.doc-head img { filter: brightness(0); }
+.doc-head .q-emblem { height: 56px; width: auto; }
+.doc-head .q-wordmark { height: 15px; width: auto; }
+.doc-head { color: #0A0B0C; }
 .doc-eyebrow { text-align: center; font-size: .78rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #183C32; max-width: none; margin: 0 0 1rem; }
 .doc h1 { text-align: center; font-size: clamp(2rem, 5vw, 3rem); color: #183C32; }
 .doc-sub, .doc-for { text-align: center; max-width: none; margin: .5rem 0 0; }
@@ -675,3 +676,4 @@ a.portrait { text-decoration: none; }
 /* Champagne is too pale for text on white: in the light theme the gold tag uses a deeper champagne (6:1 on white). */
 :root[data-theme="light"] .tag.gold { color: #7a5f2c; border-color: rgba(122, 95, 44, .45); }
 :root[data-theme="light"] :is(.zone-dark, .cine, .dhero, .zone-green, .qera-hero) .tag.gold:not(.glass) { color: var(--q-champagne); border-color: rgba(201, 171, 114, .55); }
+.card-wordmark { height: 12px; width: auto; display: block; }

@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { toApiError } from '@quintara/api-client';
 import type { AdminApi } from '@quintara/api-client';
 import type { TwoFactorSetup } from '@quintara/domain';
+import { Emblem } from '@/components/logo';
 
 const digits = (value: string) => value.replace(/\D/g, '').slice(0, 6);
 
@@ -20,7 +21,7 @@ export function SecondStep({ api, step, onDone, onCancel }: { api: AdminApi; ste
   if (step === 'enrol') {
     return (
       <div className="gate"><div className="gate-card">
-        <img src="/quintara-emblem.png" alt="Quintara" style={{ width: 56 }} />
+        <Emblem className="gate-mark" label="Quintara" />
         <h1>Set up two-factor</h1>
         <p className="lede">Every admin console account is protected by a code from an authenticator app on your phone, as well as the code we email you.</p>
         <Enrol api={api} onDone={onDone} />
@@ -34,7 +35,7 @@ export function SecondStep({ api, step, onDone, onCancel }: { api: AdminApi; ste
         event.preventDefault(); setPending(true); setError(null);
         try { await api.verifyTwoFactor(code.trim()); onDone(); } catch (caught) { setError(toApiError(caught).message); setCode(''); if (toApiError(caught).code === 'unauthenticated') onCancel(); } finally { setPending(false); }
       }}>
-        <img src="/quintara-emblem.png" alt="Quintara" style={{ width: 56 }} />
+        <Emblem className="gate-mark" label="Quintara" />
         <h1>One more step</h1>
         {recovery
           ? <label style={{ textAlign: 'left' }}>One of your recovery codes<input value={code} onChange={(event) => setCode(event.target.value)} autoComplete="off" spellCheck={false} placeholder="xxxxx-xxxxx" autoFocus /></label>

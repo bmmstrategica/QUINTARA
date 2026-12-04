@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useAction, useResource } from '@quintara/app-core';
 import type { PlanBookingPreview, PlanBookingResult, QeraDocument } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
+import { Emblem, Wordmark } from '@/components/logo';
 
 /** A plan QÉRA prepared, laid out as a Quintara document. Print, or save as a PDF, from the button. */
 export default function QeraDocumentPage() {
@@ -24,8 +25,8 @@ export default function QeraDocumentPage() {
           <>
             <article className="doc" aria-label={doc.title}>
               <header className="doc-head">
-                <img src="/quintara-emblem.png" alt="" />
-                <img src="/quintara-wordmark.png" alt="Quintara" />
+                <Emblem />
+                <Wordmark label="Quintara" />
               </header>
               <p className="doc-eyebrow">Prepared by Q&Eacute;RA, the Quintara Intelligence</p>
               <h1>{doc.content.title}</h1>

@@ -9,6 +9,7 @@ import { Avatar } from '@/components/media';
 import { ActionError, ResourceView } from '@/components/states';
 import { TwoFactorSettings } from '@/components/two-factor';
 import { MembershipPanel } from '@/components/membership';
+import { Wordmark } from '@/components/logo';
 
 export default function ProfilePage() {
   const profile = useResource((api) => api.getMyProfile());
@@ -83,7 +84,7 @@ function ProfileEditor({ profile }: { profile: MemberProfile }) {
       <div className="stack">
         {session ? (
           <div className="card" aria-label="Membership card">
-            <div className="row" style={{ justifyContent: 'space-between' }}><img src="/quintara-wordmark.png" alt="Quintara" height={11} /><span>{session.tierName}</span></div>
+            <div className="row" style={{ justifyContent: 'space-between' }}><Wordmark className="card-wordmark" label="Quintara" /><span>{session.tierName}</span></div>
             <div>
               <h2>{session.fullName}</h2>
               <div>{session.memberNumber}</div>

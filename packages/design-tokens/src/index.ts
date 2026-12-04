@@ -122,3 +122,4 @@ export function themeStylesheet(): string {
 /** Runs before first paint so there is no flash: applies the saved choice, defaulting to dark. */
 export const themeBootScript = `try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
 export * from './photography';
+export * from './logo';

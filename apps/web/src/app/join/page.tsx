@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ApiError, useSession } from '@quintara/app-core';
 import { guestAccountSchema } from '@quintara/domain';
 import { useSection } from '@/components/section-copy';
+import { Emblem } from '@/components/logo';
 
 /** A personal account for guests: no membership, a daily allowance with QÉRA, and an easy path to apply. */
 export default function JoinPage() {
@@ -59,7 +60,7 @@ export default function JoinPage() {
   return (
     <div className="split centred">
       <div>
-        <img className="auth-mark" src="/quintara-emblem.png" alt="" />
+        <Emblem className="auth-mark" />
         <h2>Create a guest account</h2>
         <p className="lede" style={{ marginTop: '1rem' }}>{intro.description}</p>
         <p className="muted">Membership is separate and by application. You can apply at any time from your account.</p>
