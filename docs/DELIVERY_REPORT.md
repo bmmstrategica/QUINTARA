@@ -468,6 +468,9 @@ Requested by Quintara: put the redesign mockup's experiences, partners and servi
 - 14 experiences (8 Cape Town, 3 Johannesburg, 3 Durban), published, with their real capacity, prices, admission and times in South African time. The description holds the story, then "The programme" and "Included" as paragraphs, shown as such on the web. No seats are marked as sold.
 - 8 partners, each with its member privilege (unlimited uses), and 3 services, each with packages priced on request.
 - 9 collections (three per city) and four cities opening next: London (Spring 2027), Lisbon (Summer 2027), Dubai (Autumn 2027), Mauritius (2028).
+- Maison Quintara (Cape Town): 9 pieces, published, with photographs, options, member prices (the Cederberg print for members only), made to order; the courier delivery option (R150, free over R5 000). Orders cannot be paid until live payments are approved and configured, as before.
+- Quintara TV (Cape Town): the documentary *Cederberg, Three Days* and four series (The Quintara Table, Founder Stories, Three Cities, The Penthouse Sessions), 10 episodes with their running times, open to all or for members as in the mockup, each series with its picture. The mockup has no films: episodes show "Coming soon" until staff add each film's address in the console.
+- The 10 members shown in the mockup, as ordinary members of the directory in their cities, with their business role (Quintara's decision). They have no email address, so nothing is sent to them and nobody can sign in as them; staff add one in the console if the person joins, or remove them.
 - One photograph per item, downloaded from Unsplash at up to 2400 px (the web app's copy if Unsplash is unreachable), with a description for screen readers. See `docs/PHOTO-CREDITS.md`.
 - Durban, absent from production, is added **closed**; staff open it under Cities when ready.
 
@@ -477,7 +480,11 @@ It is safe to run again: whatever it imported once (recorded in the audit log as
 
 **Opening next** (migration 0045, `upcoming_cities`, `upcoming_city_interest`). On **Cities** (cities permission), staff announce, edit, reorder, hide and remove upcoming cities. The web home page lists them under the cities. Anyone signed in can **Register interest** (and withdraw it); staff see the count for each city. Interest is personal data: it is in the person's data export and is erased with their account.
 
-**Evidence**: `test/import-content.test.ts` (a production-like database: everything added, existing content untouched, dry run writes nothing, staff edits shown, a second run adds nothing), `test/home-collections-and-upcoming-cities.test.ts` (curation per city, ordering, hiding, photograph or house photograph, permissions, audit; interest, counts, hiding, export, removal), the route guard, and an end-to-end journey (console to web, interest counted).
+**Changing a decision before payment.** While an approved applicant has still to pay, the application card in the console offers **Change the decision**: another tier, a discount (finance) or Charter admission with its free months, or the approval withdrawn (back to review, waiting list, or declined). The card shows the current offer and what is due. Any payment attempt already started is closed; a checkout left open that is paid anyway is refunded, because its amount no longer matches what is due, and the next attempt is prepared at the new amount. The applicant is told; the change is audited (`application.decision_changed`). Once the fee is paid, the decision stands.
+
+**Fixed on the way**: a Quintara TV series or episode created with a picture did not keep it (it had to be set again by editing); an unknown picture is now refused plainly.
+
+**Evidence**: `test/decision-change.test.ts` (an open checkout paid after the change is refunded, the new checkout charges the new fee, Charter, back to review, declined, no change once paid), `test/import-content.test.ts` (a production-like database: everything added, existing content untouched, dry run writes nothing, staff edits shown, a second run adds nothing), `test/home-collections-and-upcoming-cities.test.ts` (curation per city, ordering, hiding, photograph or house photograph, permissions, audit; interest, counts, hiding, export, removal), the route guard, and an end-to-end journey (console to web, interest counted).
 
 ## 5. Security assessment
 
@@ -565,6 +572,8 @@ Statuses: **Tested** = implemented and tested. **Credentials** = implemented, aw
 | | Redesign content imported (experiences, partners, services, photographs), editable in the console | Tested | 4k; import run on production, see DEPLOYMENT.md |
 | | Collections curated by the house, per city, edited in the console | Tested | 4k; API and e2e |
 | | Opening next: cities announced, interest registered and counted | Tested | 4k; API and e2e |
+| | Maison Quintara pieces, delivery, Quintara TV and the mockup's members imported | Tested | 4k; API |
+| | A decision changed or withdrawn before payment; stale checkouts refunded | Tested | 4k; API |
 
 ## 7. GitHub and approvals
 

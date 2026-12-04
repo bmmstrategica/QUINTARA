@@ -17,6 +17,7 @@ test('staff curate the home page collections per city; visitors see them in orde
     const second = (await admin('POST', '/admin/v1/home-collections', { title: 'The House Table', category: 'Fine dining' })).body;
     assert.ok(second.position > first.body.position, 'added last');
 
+    assert.ok((await admin('GET', '/admin/v1/home-collections/categories')).body.includes('Retreats'), 'the city\'s types of experience are offered');
     let shown = await s.client().listHomeCollections();
     assert.deepEqual(shown.map((c) => [c.title, c.src === null]), [['The Winelands Edit', false], ['The House Table', true]]);
 

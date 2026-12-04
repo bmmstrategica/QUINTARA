@@ -71,8 +71,9 @@ export async function prepareMembershipPayment(db: Db, ctx: RequestContext, prov
   const application = rows[0];
   if (!application || application.status !== 'payment_pending') throw conflict('There is no membership fee to pay yet.');
   // One payment row per attempt. The key is the caller's, or else comes from the application and the attempt, so a
-  // double click or a second tab can never charge twice. It moves on only after a declined attempt.
-  const failed = Number((await db.query<{ n: string }>(`SELECT count(*) AS n FROM payments WHERE application_id = $1 AND status = 'failed'`, [application.id]))[0]!.n);
+  // double click or a second tab can never charge twice. It moves on only after an attempt that did not pay.
+  // Attempts that ended without paying for this application (declined, closed by a change of decision, or refunded).
+  const failed = Number((await db.query<{ n: string }>(`SELECT count(*) AS n FROM payments WHERE application_id = $1 AND status IN ('failed', 'refunded')`, [application.id]))[0]!.n);
   const key = idempotencyKey?.slice(0, 200) || `membership:${application.id}:${failed}`;
   // The plan's fee, less any discount the committee granted when approving.
   const amount = Number(application.price_minor) - Number(application.discount_minor), currency = application.currency_code.trim();
@@ -95,13 +96,17 @@ export async function settleMembershipPayment(db: Db, provider: PaymentProvider,
     // Locks are always taken application first, then payment, so two settlements (or a staff change) cannot deadlock.
     const target = (await tx.query<{ application_id: string | null }>('SELECT application_id FROM payments WHERE id = $1', [paymentId]))[0];
     if (!target?.application_id) throw notFound('This payment is not for a membership.');
-    const application = (await tx.query<{ status: string }>('SELECT status FROM membership_applications WHERE id = $1 FOR UPDATE', [target.application_id]))[0];
+    const application = (await tx.query<{ status: string; due: string | null }>(
+      `SELECT a.status, COALESCE(a.offered_price_minor, t.price_minor) - a.discount_minor AS due
+         FROM membership_applications a LEFT JOIN membership_tiers t ON t.id = a.offered_tier_id WHERE a.id = $1 FOR UPDATE OF a`, [target.application_id]))[0];
     const payment = (await tx.query<{ user_id: string; application_id: string; amount_minor: string; status: string }>(
       'SELECT user_id, application_id, amount_minor, status FROM payments WHERE id = $1 FOR UPDATE', [paymentId]))[0]!;
     if (payment.status === 'paid') return { result: 'settled' as const, userId: payment.user_id };
     if (payment.status === 'refunded') return { result: 'refunded' as const, userId: payment.user_id };
     await tx.query(`UPDATE payments SET status = 'paid', provider_payment_id = $2, paid_at = now(), failure_reason = NULL, updated_at = now() WHERE id = $1`, [paymentId, providerPaymentId]);
-    if (application?.status !== 'payment_pending') return { result: 'refund' as const, userId: payment.user_id };
+    // Refunded if the application is no longer waiting for payment, or if staff changed the offer after this attempt
+    // began (it no longer pays what is due).
+    if (application?.status !== 'payment_pending' || Number(application.due) !== Number(payment.amount_minor)) return { result: 'refund' as const, userId: payment.user_id };
     await audit(tx, payment.user_id, 'payment.paid', 'payment', paymentId, { purpose: 'membership', amountMinor: Number(payment.amount_minor) });
     await activateApplication(tx, payment.application_id, payment.user_id);
     return { result: 'settled' as const, userId: payment.user_id };

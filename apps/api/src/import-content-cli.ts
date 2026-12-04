@@ -1,6 +1,7 @@
 /**
  * One-time import of the approved redesign's experiences, partners and services, each with its photograph, its
- * collections ("curated by the house") and the cities announced as opening next, into a
+ * collections ("curated by the house"), the cities announced as opening next, the Maison Quintara pieces and delivery,
+ * the Quintara TV series and episodes (pictures and running times; films are added later) and the members shown, into a
  * live database. Requested by Quintara on 4 December 2026. Afterwards everything is ordinary content: staff edit,
  * unpublish or remove it in the admin console like anything they added themselves.
  *
@@ -25,6 +26,8 @@ import { createPartner, createPrivilege } from './partners.ts';
 import { createPhotograph } from './photography.ts';
 import { createCollection } from './collections.ts';
 import { createUpcomingCity } from './upcoming-cities.ts';
+import { createDeliveryOption, createProduct } from './boutique.ts';
+import { createEpisode, createSeries } from './tv.ts';
 
 type City = 'cape-town' | 'johannesburg' | 'durban';
 type Admission = '' | 'Members only' | 'By invitation' | 'By application';
@@ -58,7 +61,58 @@ const PHOTOS: Record<string, { unsplash: string; alt: string }> = {
   winelands: { unsplash: 'photo-1741550865369-e9f6c2c4a084', alt: 'Rows of vines below the mountains of the Cape Winelands' },
   'cape-town2': { unsplash: 'photo-1779709285873-4f87fe7d9f77', alt: 'The Atlantic coast of Cape Town in the evening light' },
   johannesburg: { unsplash: 'photo-1604348489791-f95132c5d8c0', alt: 'The towers of Johannesburg against the sky' },
+  weekender: { unsplash: 'photo-1479219136056-56bb6495a005', alt: 'A tan leather weekender bag' },
+  scarf: { unsplash: 'photo-1606259458027-54d2a728b6ab', alt: 'A folded silk scarf' },
+  candle: { unsplash: 'photo-1707839568431-c2648f6d5184', alt: 'A lit candle in a glass' },
+  'candle-smoke': { unsplash: 'photo-1760804876364-33c5063a7540', alt: 'A candle with a curl of smoke' },
+  print: { unsplash: 'photo-1764922168474-8048361bc764', alt: 'A mountain landscape print' },
+  throw: { unsplash: 'photo-1637819976869-928427bd7380', alt: 'A soft woven throw folded on a chair' },
+  cardcase: { unsplash: 'photo-1628483211662-9bcc692c46dc', alt: 'A leather card case' },
+  fragrance: { unsplash: 'photo-1760920250029-36af9369a0bb', alt: 'A bottle of eau de parfum' },
+  sunglasses: { unsplash: 'photo-1760446031507-ed534e0f9605', alt: 'Tortoiseshell sunglasses' },
+  durban: { unsplash: 'photo-1682065936841-6bb7f68207b7', alt: 'The Durban beachfront' },
 };
+
+/** Maison Quintara, in Cape Town (couriered countrywide). Prices in rand; made to order, so no stock count. */
+const PRODUCTS: { art: string; title: string; maker: string; category: string; price: number; member?: number; options: string[]; membersOnly?: boolean; note: string; story: string }[] = [
+  { art: 'weekender', title: 'Hand-stitched weekender', maker: 'Atelier Ndaba', category: 'Leather', price: 14500, member: 13000, options: ['Tan', 'Black'], note: 'Full-grain leather and brass hardware, made to order in Gardens.', story: 'Cut from a single hide in Atelier Ndaba’s Gardens workshop and stitched by hand over four days. Sized for a Winelands weekend.' },
+  { art: 'scarf', title: 'Silk twill scarf', maker: 'Atelier Ndaba', category: 'Accessories', price: 3200, member: 2800, options: ['Atlantic', 'Protea'], note: 'Hand-rolled edges, printed in Cape Town.', story: 'A 90-centimetre square of silk twill, its print drawn from the tide pools of the Atlantic Seaboard.' },
+  { art: 'candle', title: 'Fynbos candle', maker: 'Quintara', category: 'Home', price: 680, options: ['One size'], note: 'Buchu, wild rosemary and salt air. Sixty hours.', story: 'Poured by hand in small batches into a glass that becomes a tumbler.' },
+  { art: 'candle-smoke', title: 'Highveld Smoke candle', maker: 'Quintara', category: 'Home', price: 680, options: ['One size'], note: 'Wild sage and thunderstorm, poured in Johannesburg.', story: 'The smell of the first summer storm on the Highveld.' },
+  { art: 'print', title: 'Cederberg print, edition of fifty', maker: 'Longkloof Pictures', category: 'Art', price: 6800, member: 6100, options: ['Unframed', 'Framed in oak'], membersOnly: true, note: 'A still from the Cederberg film, signed and numbered.', story: 'Printed on cotton rag from Chloe van der Merwe’s film, signed and numbered. Members have first access to each edition.' },
+  { art: 'throw', title: 'Cashmere and mohair throw', maker: 'Karoo Mill', category: 'Home', price: 7900, member: 7100, options: ['Oat', 'Stone'], note: 'Karoo mohair and cashmere, woven in Graaff-Reinet.', story: 'Woven on a hundred-year-old loom in the Karoo.' },
+  { art: 'cardcase', title: 'Card case in saddle calf', maker: 'Atelier Ndaba', category: 'Leather', price: 1950, member: 1750, options: ['Saddle'], note: 'Four slots, edge-painted by hand. Monogram on request.', story: 'Cut and stitched at the bench in Gardens, finished with a hand-burnished edge.' },
+  { art: 'fragrance', title: 'Atlantic Noir eau de parfum', maker: 'Maison Quintara', category: 'Fragrance', price: 2600, member: 2300, options: ['100 ml'], note: 'Sea salt, vetiver and smoked amber. 100 ml.', story: 'The house scent, made with a perfumer in Grasse from Cape ingredients.' },
+  { art: 'sunglasses', title: 'Tortoiseshell sunglasses', maker: 'Clifton Optics', category: 'Accessories', price: 4400, options: ['One size'], note: 'Acetate frames, polarised lenses.', story: 'Made in small runs for the Atlantic glare.' },
+];
+const DELIVERY = { name: 'Courier', description: 'Courier across South Africa, two to four working days, signed for.', feeMinor: 15000, freeOverMinor: 500000, currency: 'ZAR' };
+
+/** Quintara TV, in Cape Town. The mockup has the pictures and running times; films are added in the console when ready. */
+const TV: { title: string; art: string; summary: string; members: boolean; episodes: [string, number][] }[] = [
+  { title: 'Cederberg, Three Days', art: 'safari', summary: 'A documentary. Three days in the mountains with eight members and no phones.', members: false, episodes: [['Cederberg, Three Days', 52]] },
+  { title: 'The Quintara Table', art: 'dinner', summary: '', members: false, episodes: [['Costa Convivio', 24], ['Epísimo Dípno', 27], ['Harvest at Constantia', 22]] },
+  { title: 'Founder Stories', art: 'penthouse', summary: '', members: true, episodes: [['Ledgerline, from zero', 31], ['Atlas Health', 28]] },
+  { title: 'Three Cities', art: 'durban', summary: '', members: false, episodes: [['Cape Town', 18], ['Johannesburg', 19], ['Durban', 18]] },
+  { title: 'The Penthouse Sessions', art: 'aura', summary: '', members: true, episodes: [['Building a brand that travels', 46]] },
+];
+
+/**
+ * The members shown in the mockup, as ordinary members of the directory (Quintara's decision, 4 December 2026).
+ * They have no email address: nothing is sent to them and nobody signs in as them. Staff add one in the console if
+ * the person joins for real, or remove them.
+ */
+const MEMBERS: { name: string; position: string; company: string; city: City; industry: string; role: 'founder' | 'investor' | 'creative' | 'executive'; bio: string; looking: string; offer: string }[] = [
+  { name: 'Daniel Fourie', position: 'Partner', company: 'Helderberg Capital', city: 'cape-town', industry: 'Venture capital', role: 'investor', bio: 'Early-stage investor in consumer and climate.', looking: 'Founders with first revenue', offer: 'Seed funding and board experience' },
+  { name: 'Aisha Parker', position: 'Chef and owner', company: 'Saffron House', city: 'cape-town', industry: 'Hospitality', role: 'creative', bio: 'Cape Malay cooking, told properly.', looking: 'A second site on the Atlantic seaboard', offer: 'Private dinners and menu consulting' },
+  { name: 'Chloe van der Merwe', position: 'Director', company: 'Longkloof Pictures', city: 'cape-town', industry: 'Film', role: 'creative', bio: 'Commercials and documentaries.', looking: 'Brands with a story worth filming', offer: 'Creative direction' },
+  { name: 'Naledi Khumalo', position: 'Founder', company: 'Atlas Health', city: 'cape-town', industry: 'Health technology', role: 'founder', bio: 'Clinics that come to the patient.', looking: 'A growth investor and a COO', offer: 'Introductions in healthcare' },
+  { name: 'James Whitfield', position: 'Chief operating officer', company: 'Meridian Hotels', city: 'cape-town', industry: 'Hospitality', role: 'executive', bio: 'Thirty hotels across Africa and the Gulf.', looking: 'Board seats in consumer brands', offer: 'Operations and expansion' },
+  { name: 'Sipho Ndlovu', position: 'Chief executive', company: 'Ledgerline', city: 'johannesburg', industry: 'Technology', role: 'founder', bio: 'Payments infrastructure for African merchants.', looking: 'Series A partners', offer: 'Introductions across fintech' },
+  { name: 'Kagiso Molefe', position: 'Managing partner', company: 'Highveld Partners', city: 'johannesburg', industry: 'Private equity', role: 'investor', bio: 'Backs founders building for the continent.', looking: 'Growth-stage founders', offer: 'Capital and board experience' },
+  { name: 'Lindiwe Dube', position: 'Creative director', company: 'Studio Lindiwe', city: 'johannesburg', industry: 'Fashion', role: 'creative', bio: 'Collections and campaigns from Maboneng.', looking: 'Brand collaborations', offer: 'Creative direction' },
+  { name: 'Priya Naidoo', position: 'Managing director', company: 'Naidoo Shipping', city: 'durban', industry: 'Logistics', role: 'executive', bio: 'Third generation at the port.', looking: 'Partners in cold-chain logistics', offer: 'Trade routes across the Indian Ocean' },
+  { name: 'Rafael Costa', position: 'Managing director', company: 'Costa & Filhos', city: 'cape-town', industry: 'Property', role: 'investor', bio: 'Hotels and residences in Portugal and the Cape.', looking: 'Local operating partners', offer: 'Access to Lisbon and Comporta' },
+];
 
 /** Collections, "curated by the house" on the home page: a title, a line, the type of experience it opens. */
 const COLLECTIONS: { city: City; title: string; subtitle: string; art: string; category: string }[] = [
@@ -271,6 +325,65 @@ export async function importContent(db: Db, options: { dry?: boolean; photo?: Ph
       const created = await createUpcomingCity(db, ctxFor(markets.get('cape-town')!), u);
       await audit(db, admin.id, 'content.imported', 'upcoming_city', created.id, { key: u.name });
       log.push(`added the announcement of ${u.name}, ${u.openingLabel}`);
+    }
+
+    // Maison Quintara and Quintara TV live in Cape Town.
+    const capeTown = markets.get('cape-town')!;
+    const upload = async (art: string) => {
+      const photo = await fetchPhoto(art);
+      const uploaded = await uploadPhoto(db, store, ctxFor(capeTown), photo.type, photo.bytes, { maxEdge: '2400', quality: '86' });
+      return { id: uploaded.id, note: `photograph ${uploaded.width}×${uploaded.height} from ${photo.from}` };
+    };
+
+    if (await imported('delivery_option', DELIVERY.name) || (await db.query('SELECT 1 FROM delivery_options WHERE market_id = $1', [capeTown]))[0]) log.push('kept the existing delivery options');
+    else if (dry) log.push('would add the courier delivery option');
+    else {
+      const created = await createDeliveryOption(db, ctxFor(capeTown), capeTown, DELIVERY);
+      await audit(db, admin.id, 'content.imported', 'delivery_option', created.id, { key: DELIVERY.name });
+      log.push('added the courier delivery option (R150, free over R5 000)');
+    }
+
+    for (const p of PRODUCTS) {
+      if (await imported('product', p.title) || (await db.query('SELECT 1 FROM products WHERE market_id = $1 AND lower(title) = lower($2)', [capeTown, p.title]))[0]) { log.push(`kept the existing piece "${p.title}"`); continue; }
+      if (dry) { log.push(`would add the piece "${p.title}"`); continue; }
+      const image = await upload(p.art);
+      const created = await createProduct(db, ctxFor(capeTown), capeTown, {
+        title: p.title, maker: p.maker, category: p.category, description: `${p.note}\n\n${p.story}`, priceMinor: p.price * 100, currency: 'ZAR',
+        options: p.options, stock: null, memberPriceMinor: p.member ? p.member * 100 : null, membersOnly: p.membersOnly ?? false, imageId: image.id, status: 'published',
+      });
+      await audit(db, admin.id, 'content.imported', 'product', created.id, { key: p.title });
+      log.push(`added the piece "${p.title}", ${image.note}`);
+    }
+
+    for (const t of TV) {
+      if (await imported('tv_series', t.title) || (await db.query('SELECT 1 FROM tv_series WHERE market_id = $1 AND lower(title) = lower($2)', [capeTown, t.title]))[0]) { log.push(`kept the existing series "${t.title}"`); continue; }
+      if (dry) { log.push(`would add the series "${t.title}" with ${t.episodes.length} episode${t.episodes.length > 1 ? 's' : ''}`); continue; }
+      const image = await upload(t.art);
+      const series = await createSeries(db, ctxFor(capeTown), capeTown, { title: t.title, summary: t.summary, status: 'published', imageId: image.id });
+      for (const [title, minutes] of t.episodes) {
+        await createEpisode(db, ctxFor(capeTown), series.id, { title, durationSeconds: minutes * 60, audience: t.members ? 'members' : 'public', status: 'published' });
+      }
+      await audit(db, admin.id, 'content.imported', 'tv_series', series.id, { key: t.title });
+      log.push(`added the series "${t.title}" with ${t.episodes.length} episode${t.episodes.length > 1 ? 's' : ''}, ${image.note}`);
+    }
+
+    const tier = (await db.query<{ id: string; market_id: string }>(`SELECT DISTINCT ON (market_id) id, market_id FROM membership_tiers
+      WHERE is_active AND NOT is_charter ORDER BY market_id, (residency = 'resident') DESC, term_months DESC NULLS LAST`));
+    for (const m of MEMBERS) {
+      if (await imported('member', m.name) || (await db.query(`SELECT 1 FROM profiles WHERE lower(full_name) = lower($1)`, [m.name]))[0]) { log.push(`kept the existing member ${m.name}`); continue; }
+      const marketId = markets.get(m.city), tierId = tier.find((t) => t.market_id === marketId)?.id;
+      if (dry || !marketId || !tierId) { log.push(`would add the member ${m.name} (${CITY_NAME[m.city]})`); continue; }
+      const memberId = await db.tx(async (tx) => {
+        const userId = (await tx.query<{ id: string }>(`INSERT INTO users (email, status) VALUES (NULL, 'active') RETURNING id`))[0]!.id;
+        await tx.query(`INSERT INTO profiles (user_id, full_name, position, company, industry, city, biography, looking_for, can_offer) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [userId, m.name, m.position, m.company, m.industry, CITY_NAME[m.city], m.bio, m.looking, m.offer]);
+        const id = (await tx.query<{ id: string }>(`INSERT INTO members (user_id, member_number, home_market_id, tier_id, term_ends_at)
+          VALUES ($1, 'Q-' || nextval('member_number_seq'), $2, $3, now() + interval '12 months') RETURNING id`, [userId, marketId, tierId]))[0]!.id;
+        for (const role of ['member', m.role]) await tx.query('INSERT INTO user_roles (user_id, role_key) VALUES ($1, $2)', [userId, role]);
+        await audit(tx, admin.id, 'content.imported', 'member', id, { key: m.name });
+        return id;
+      });
+      log.push(`added the member ${m.name} (${CITY_NAME[m.city]}), ${memberId ? 'in the directory' : ''}`);
     }
   }
   return log;

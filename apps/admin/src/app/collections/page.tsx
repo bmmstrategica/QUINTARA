@@ -10,8 +10,7 @@ export default function CollectionsPage() {
   const { api } = useAdmin();
   const collections = useLoad((client) => client.listHomeCollections());
   // The types of experience in this city, offered as the type a collection opens.
-  const experiences = useLoad((client) => client.listExperiences());
-  const types = experiences.data ? [...new Set(experiences.data.map((e) => e.category))].sort() : [];
+  const types = useLoad((client) => client.listCollectionCategories()).data ?? [];
   const { run, pending, error } = useRun();
   const empty = { title: '', subtitle: '', category: '', altText: '' };
   const [form, setForm] = useState(empty);

@@ -796,6 +796,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.patch<Id>('/admin/v1/home-slides/:id', (request, reply) => done(lifestyle.updateHomeSlide(db, request.ctx, request.params.id, request.body), reply));
   app.delete<Id>('/admin/v1/home-slides/:id', (request, reply) => done(lifestyle.deleteHomeSlide(db, request.ctx, request.params.id), reply));
   app.get('/admin/v1/home-collections', (request) => collections.listCollectionsForStaff(db, request.ctx));
+  app.get('/admin/v1/home-collections/categories', (request) => collections.listCollectionCategories(db, request.ctx));
   app.post('/admin/v1/home-collections', (request) => collections.createCollection(db, request.ctx, request.ctx.marketId, request.body));
   app.patch<Id>('/admin/v1/home-collections/:id', (request) => collections.updateCollection(db, request.ctx, request.params.id, request.body));
   app.delete<Id>('/admin/v1/home-collections/:id', (request, reply) => done(collections.deleteCollection(db, request.ctx, request.params.id), reply));

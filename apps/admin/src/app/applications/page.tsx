@@ -30,7 +30,8 @@ function ApplicationCard({ application: a, tiers, questions, onChanged }: { appl
   const { api } = useAdmin();
   const { run, pending, error } = useRun();
   // The membership the applicant asked for is offered unless staff choose another.
-  const [tierId, setTierId] = useState(a.requestedTier && tiers.some((t) => t.id === a.requestedTier!.id) ? a.requestedTier.id : tiers[0]?.id ?? '');
+  // Changing an approval starts from what was offered.
+  const [tierId, setTierId] = useState(a.offer && tiers.some((t) => t.id === a.offer!.tierId) ? a.offer.tierId : a.requestedTier && tiers.some((t) => t.id === a.requestedTier!.id) ? a.requestedTier.id : tiers[0]?.id ?? '');
   // A discount on the fee, granted by finance when approving.
   const canDiscount = useCan('admin.finance.manage');
   const [discountKind, setDiscountKind] = useState<'none' | 'percent' | 'amount'>('none');
@@ -41,8 +42,15 @@ function ApplicationCard({ application: a, tiers, questions, onChanged }: { appl
   const [freeMonths, setFreeMonths] = useState(String(a.requestedTier?.termMonths ?? 12));
   const months = Number(freeMonths), monthsOk = Number.isInteger(months) && months >= 1 && months <= 60;
   const answers = Object.entries(a.data.answers ?? {}).filter(([, value]) => (Array.isArray(value) ? value.length : String(value).trim()));
-  const open = OPEN.includes(a.status);
-  const review = (status: 'under_review' | 'interview' | 'waitlisted' | 'declined') => run(() => api.reviewApplication(a.id, status), onChanged);
+  // An approval still awaiting payment can be changed: another tier, discount or Charter, or withdrawn.
+  const [editing, setEditing] = useState(false);
+  const awaitingPayment = a.status === 'payment_pending';
+  const open = OPEN.includes(a.status) || (awaitingPayment && editing);
+  const done = () => { setEditing(false); onChanged(); };
+  const review = (status: 'under_review' | 'interview' | 'waitlisted' | 'declined') => {
+    if (awaitingPayment && !window.confirm(`Withdraw the approval of ${a.data.fullName}${status === 'declined' ? ' and decline the application' : status === 'waitlisted' ? ' and put them on the waiting list' : ' and take the application back into review'}? Any payment they started is cancelled; nothing has been taken.`)) return;
+    void run(() => api.reviewApplication(a.id, status), done);
+  };
   return (
     <article className="panel">
       <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -63,11 +71,13 @@ function ApplicationCard({ application: a, tiers, questions, onChanged }: { appl
       <div className="muted" style={{ fontSize: 13 }}>
         {a.email}{a.data.referral ? `. Referral: ${a.data.referral}` : ''}{a.data.asFounder ? '. Applying as a founder' : ''}{a.data.asInvestor ? '. Asks for investor access' : ''}
         {a.offeredTierName ? `. Offered: ${a.offeredTierName}` : ''}
+        {awaitingPayment && a.offer ? `, ${fmtMoney(a.offer.priceMinor - a.offer.discountMinor, a.offer.currency)} due${a.offer.discountMinor ? ` after a discount of ${fmtMoney(a.offer.discountMinor, a.offer.currency)}${a.offer.discountReason ? ` (${a.offer.discountReason})` : ''}` : ''}` : ''}
       </div>
       {error ? <p className="error" role="alert">{error}</p> : null}
       {open ? (
         <>
           <div className="row">
+            {awaitingPayment ? <button className="btn ghost" disabled={pending} onClick={() => review('under_review')}>Back to review</button> : null}
             {a.status === 'submitted' ? <button className="btn" disabled={pending} onClick={() => review('under_review')}>Start review</button> : null}
             {a.status === 'under_review' ? <button className="btn ghost" disabled={pending} onClick={() => review('interview')}>Invite to interview</button> : null}
             {a.status !== 'waitlisted' ? <button className="btn ghost" disabled={pending} onClick={() => review('waitlisted')}>Waitlist</button> : null}
@@ -96,18 +106,27 @@ function ApplicationCard({ application: a, tiers, questions, onChanged }: { appl
               const t = tiers.find((x) => x.id === tierId);
               if (charter) {
                 const then = a.requestedTier ? ` After that, the membership renews as ${a.requestedTier.name}.` : '';
-                if (window.confirm(`Admit ${a.data.fullName} as a Quintara Charter Member? They become a member now, with no fee for ${months} month${months === 1 ? '' : 's'}.${then}`)) void run(() => api.approveApplication(a.id, tierId, undefined, months), onChanged);
+                if (window.confirm(`Admit ${a.data.fullName} as a Quintara Charter Member? They become a member now, with no fee for ${months} month${months === 1 ? '' : 's'}.${then}`)) void run(() => api.approveApplication(a.id, tierId, undefined, months), done);
                 return;
               }
               const value = Number(discountValue);
               const discount = discountKind === 'none' ? undefined : { kind: discountKind, value: discountKind === 'amount' ? Math.round(value * 100) : value, reason: discountReason.trim() };
               const said = !discount ? '' : discountKind === 'percent' ? ` with a ${value}% discount` : ` with a discount of ${fmtMoney(discount.value, t?.currency ?? 'ZAR')}`;
-              if (window.confirm(`Approve ${a.data.fullName} for ${t?.name ?? 'this membership'}${said}? They are asked to proceed with payment.`)) void run(() => api.approveApplication(a.id, tierId, discount), onChanged);
-            }}>{charter ? 'Admit as Charter Member' : 'Approve'}</button>
+              const question = awaitingPayment
+                ? `Change the offer to ${a.data.fullName}: ${t?.name ?? 'this membership'}${said}? Any payment they started is cancelled and they are asked to pay the new amount.`
+                : `Approve ${a.data.fullName} for ${t?.name ?? 'this membership'}${said}? They are asked to proceed with payment.`;
+              if (window.confirm(question)) void run(() => api.approveApplication(a.id, tierId, discount), done);
+            }}>{charter ? 'Admit as Charter Member' : awaitingPayment ? 'Save the new offer' : 'Approve'}</button>
           </div>
           {charter ? <p className="muted" style={{ fontSize: 13, margin: 0 }}>Charter Members pay no fee. The applicant is admitted at once, free for the months chosen here (the period applied for unless you change it).{a.requestedTier ? ` When it ends, the membership renews as ${a.requestedTier.name}.` : ''}</p> : null}
         </>
-      ) : a.status === 'payment_pending' ? <p className="muted" style={{ fontSize: 13 }}>Waiting for the applicant to pay.</p> : null}
+      ) : null}
+      {awaitingPayment ? (
+        <div className="row">
+          <p className="muted" style={{ fontSize: 13, margin: 0 }}>{editing ? 'Choose the new decision above, or keep the offer as it is.' : 'Waiting for the applicant to pay. Until they do, the decision can be changed.'}</p>
+          <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Keep the offer' : 'Change the decision'}</button>
+        </div>
+      ) : null}
     </article>
   );
 }

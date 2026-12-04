@@ -50,7 +50,7 @@ const insightQuery = (q: InsightQuery) => ({ period: q.period, from: q.from, to:
 export interface StaffSession { userId: string; roles: StaffRole[] }
 /** A city, with how much has been prepared in it. */
 export interface StaffMarket extends Market { experiences: number; members: number; partners: number; services: number; products: number }
-export interface StaffApplication { id: string; status: ApplicationStatus; data: ApplicationData; email: string | null; submittedAt: string | null; offeredTierName: string | null; decisionNote: string | null; requestedTier: { id: string; name: string; priceMinor: number; currency: string; termMonths: number | null } | null }
+export interface StaffApplication { id: string; status: ApplicationStatus; data: ApplicationData; email: string | null; submittedAt: string | null; offeredTierName: string | null; decisionNote: string | null; offer: { tierId: string; priceMinor: number; discountMinor: number; discountReason: string | null; currency: string } | null; requestedTier: { id: string; name: string; priceMinor: number; currency: string; termMonths: number | null } | null }
 export interface StaffTier { id: string; marketId: string; name: string; priceMinor: number; currency: string; billingPeriod: string; residency: Residency | null; termMonths: number | null; /** Quintara Charter Members: assigned only by staff on approval, no fee. */ isCharter: boolean }
 export interface StaffMember { id: string; userId: string; memberNumber: string; status: string; fullName: string; email: string; tierName: string; roles: string[]; joinedAt: string }
 /** Staff always see the date and the seat counts. */
@@ -295,6 +295,8 @@ export interface AdminApi {
   deleteHomeSlide(id: string): Promise<void>;
   /** The home page's collections, curated by the house, in the city being worked in. */
   listHomeCollections(): Promise<StaffHomeCollection[]>;
+  /** The types of experience in the city, for choosing what a collection opens. */
+  listCollectionCategories(): Promise<string[]>;
   createHomeCollection(input: HomeCollectionInput): Promise<StaffHomeCollection>;
   updateHomeCollection(id: string, changes: Partial<HomeCollectionInput>): Promise<StaffHomeCollection>;
   deleteHomeCollection(id: string): Promise<void>;
@@ -452,6 +454,7 @@ export function createAdminApi(options: HttpApiOptions): AdminApi {
     updateHomeSlide: (slideId, changes) => request('PATCH', `/admin/v1/home-slides/${id(slideId)}`, changes),
     deleteHomeSlide: (slideId) => request('DELETE', `/admin/v1/home-slides/${id(slideId)}`),
     listHomeCollections: () => request('GET', '/admin/v1/home-collections'),
+    listCollectionCategories: () => request('GET', '/admin/v1/home-collections/categories'),
     createHomeCollection: (input) => request('POST', '/admin/v1/home-collections', input),
     updateHomeCollection: (collectionId, changes) => request('PATCH', `/admin/v1/home-collections/${id(collectionId)}`, changes),
     deleteHomeCollection: (collectionId) => request('DELETE', `/admin/v1/home-collections/${id(collectionId)}`),

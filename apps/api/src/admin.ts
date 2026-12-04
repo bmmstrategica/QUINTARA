@@ -26,7 +26,8 @@ const notify = (db: Queryable, userId: string, category: string, title: string, 
 export async function listApplications(db: Queryable, ctx: RequestContext, status?: string) {
   requireStaff(ctx, 'admin.applications.review');
   const rows = await db.query(
-    `SELECT a.id, a.status, a.data, a.submitted_at, a.decision_note, t.name AS tier_name, u.email,
+    `SELECT a.id, a.status, a.data, a.submitted_at, a.decision_note, t.name AS tier_name, u.email, a.offered_tier_id,
+            COALESCE(a.offered_price_minor, t.price_minor) AS offered_price, a.discount_minor, a.discount_reason, t.currency_code AS offered_currency,
             r.id AS requested_id, r.name AS requested_name, r.price_minor AS requested_price, r.currency_code AS requested_currency, r.term_months AS requested_months
        FROM membership_applications a JOIN users u ON u.id = a.user_id LEFT JOIN membership_tiers t ON t.id = a.offered_tier_id
        LEFT JOIN membership_tiers r ON r.id = a.requested_tier_id
@@ -35,6 +36,8 @@ export async function listApplications(db: Queryable, ctx: RequestContext, statu
     id: row.id as string, status: row.status as string, data: { ...EMPTY_APPLICATION, ...(row.data as Partial<ApplicationData>) }, email: row.email as string | null,
     submittedAt: row.submitted_at ? new Date(row.submitted_at as string).toISOString() : null,
     offeredTierName: (row.tier_name as string | null) ?? null, decisionNote: (row.decision_note as string | null) ?? null,
+    // What was offered on approval: the tier, its fee, any discount (shown while the applicant has still to pay).
+    offer: row.offered_tier_id ? { tierId: row.offered_tier_id as string, priceMinor: Number(row.offered_price), discountMinor: Number(row.discount_minor), discountReason: (row.discount_reason as string | null) ?? null, currency: (row.offered_currency as string).trim() } : null,
     requestedTier: row.requested_id ? { id: row.requested_id as string, name: row.requested_name as string, priceMinor: Number(row.requested_price), currency: (row.requested_currency as string).trim(), termMonths: row.requested_months === null ? null : Number(row.requested_months) } : null,
   }));
 }
@@ -42,16 +45,35 @@ export async function listApplications(db: Queryable, ctx: RequestContext, statu
 const reviewSchema = z.object({ status: z.enum(['under_review', 'interview', 'waitlisted', 'declined']), note: z.string().trim().max(1000).optional() });
 const REVIEWABLE = ['submitted', 'under_review', 'interview', 'waitlisted'];
 
+/**
+ * Staff may change a decision while the applicant has still to pay. Any attempt to pay that was started is closed, so
+ * the next attempt is prepared afresh at what is now due; a checkout already open can no longer settle the old offer
+ * (settleMembershipPayment refunds a payment that no longer matches). Refused once the fee is paid.
+ */
+async function reopenDecision(tx: Queryable, applicationId: string) {
+  if ((await tx.query(`SELECT 1 FROM payments WHERE application_id = $1 AND status = 'paid'`, [applicationId]))[0]) throw conflict('The applicant has already paid, so the decision can no longer be changed.');
+  await tx.query(`UPDATE payments SET status = 'failed', failure_reason = 'The committee changed its decision. Nothing was taken.', updated_at = now() WHERE application_id = $1 AND status = 'pending'`, [applicationId]);
+}
+const DECISION_CHANGED_MESSAGE = 'Your membership offer has been updated. Open Membership to see it.';
+const DECISION_WITHDRAWN_MESSAGE = 'There is an update on your membership application. Nothing is due for now.';
+
 export async function reviewApplication(db: Db, ctx: RequestContext, id: string, body: unknown): Promise<void> {
   const staffId = requireStaff(ctx, 'admin.applications.review');
   const { status, note } = parse(reviewSchema, body);
   await db.tx(async (tx) => {
     const rows = isUuid(id) ? await tx.query<{ status: string; user_id: string }>('SELECT status, user_id FROM membership_applications WHERE id = $1 FOR UPDATE', [id]) : [];
     if (!rows[0]) throw notFound('This application does not exist.');
-    if (!REVIEWABLE.includes(rows[0].status)) throw conflict('This application has already been decided.');
+    // An approval still awaiting payment can be withdrawn: back to review, to the waiting list, or declined.
+    const withdrawing = rows[0].status === 'payment_pending';
+    if (!REVIEWABLE.includes(rows[0].status) && !withdrawing) throw conflict('This application has already been decided.');
+    if (withdrawing) {
+      await reopenDecision(tx, id);
+      await tx.query(`UPDATE membership_applications SET offered_tier_id = NULL, offered_price_minor = NULL, discount_minor = 0, discount_reason = NULL WHERE id = $1`, [id]);
+    }
     const decided = status === 'declined' || status === 'waitlisted';
     await tx.query(`UPDATE membership_applications SET status = $2, decision_note = COALESCE($3, decision_note), reviewed_by = $4, decided_at = CASE WHEN $5 THEN now() ELSE decided_at END, updated_at = now() WHERE id = $1`, [id, status, note ?? null, staffId, decided]);
-    await audit(tx, staffId, 'application.' + status, 'membership_application', id, { from: rows[0].status });
+    await audit(tx, staffId, 'application.' + status, 'membership_application', id, { from: rows[0].status, ...(withdrawing ? { approvalWithdrawn: true } : {}) });
+    if (withdrawing) await notify(tx, rows[0].user_id, 'membership_update', DECISION_WITHDRAWN_MESSAGE);
   });
 }
 
@@ -72,9 +94,15 @@ export async function approveApplication(db: Db, ctx: RequestContext, id: string
   const { tierId, discount, charterMonths } = parse(approvalSchema, body);
   if (discount && !staffCan(ctx.staffRoles, 'admin.finance.manage')) throw forbidden('Discounts are granted by finance. Approve without one, or ask a Finance Manager.');
   await db.tx(async (tx) => {
-    const rows = isUuid(id) ? await tx.query<{ status: string; market_id: string; user_id: string }>('SELECT status, market_id, user_id FROM membership_applications WHERE id = $1 FOR UPDATE', [id]) : [];
+    const rows = isUuid(id) ? await tx.query<{ status: string; market_id: string; user_id: string; offered_tier_id: string | null; discount_minor: string }>('SELECT status, market_id, user_id, offered_tier_id, discount_minor FROM membership_applications WHERE id = $1 FOR UPDATE', [id]) : [];
     if (!rows[0]) throw notFound('This application does not exist.');
-    if (!REVIEWABLE.includes(rows[0].status)) throw conflict('This application has already been decided.');
+    // Approving again while the applicant has still to pay changes the decision: another tier, discount or Charter.
+    const changing = rows[0].status === 'payment_pending';
+    if (!REVIEWABLE.includes(rows[0].status) && !changing) throw conflict('This application has already been decided.');
+    if (changing) {
+      await reopenDecision(tx, id);
+      await audit(tx, staffId, 'application.decision_changed', 'membership_application', id, { fromTierId: rows[0].offered_tier_id, fromDiscountMinor: Number(rows[0].discount_minor) });
+    }
     const tier = (await tx.query<{ price_minor: string; is_charter: boolean }>('SELECT price_minor, is_charter FROM membership_tiers WHERE id = $1 AND market_id = $2 AND is_active', [tierId, rows[0].market_id]))[0];
     if (!tier) throw new HttpError(422, 'Choose a tier from this market.', { tierId: 'Choose a tier from this market' });
     if (charterMonths !== undefined && !tier.is_charter) throw new HttpError(422, 'A free period applies only to Quintara Charter Members.', { charterMonths: 'Only for Charter Members' });
@@ -104,7 +132,7 @@ export async function approveApplication(db: Db, ctx: RequestContext, id: string
     await audit(tx, staffId, 'application.approved', 'membership_application', id, { tierId, discountMinor, discountReason: discount?.reason ?? null });
     // Nothing to pay (a complimentary tier, or a discount of the whole fee): the membership starts at once.
     if (price - discountMinor === 0) await activateApplication(tx, id, staffId);
-    else await notify(tx, rows[0].user_id, 'membership_update', APPLICATION_APPROVED_MESSAGE);
+    else await notify(tx, rows[0].user_id, 'membership_update', changing ? DECISION_CHANGED_MESSAGE : APPLICATION_APPROVED_MESSAGE);
   });
 }
 

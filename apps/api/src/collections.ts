@@ -28,6 +28,12 @@ export async function listCollectionsForStaff(db: Queryable, ctx: RequestContext
   return (await db.query('SELECT * FROM home_collections WHERE market_id = $1 ORDER BY position, created_at', [ctx.marketId])).map(toStaff);
 }
 
+/** The types of experience in the city being worked in (not cancelled), offered as what a collection opens. */
+export async function listCollectionCategories(db: Queryable, ctx: RequestContext): Promise<string[]> {
+  requireStaff(ctx, 'admin.content.manage');
+  return (await db.query<{ category: string }>(`SELECT DISTINCT category FROM experiences WHERE market_id = $1 AND status <> 'cancelled' ORDER BY category`, [ctx.marketId])).map((r) => r.category);
+}
+
 async function checkImage(db: Queryable, imageId: string | null | undefined) {
   if (imageId && !(await db.query('SELECT 1 FROM media WHERE id = $1', [imageId]))[0]) throw new HttpError(422, 'That photograph was not found.', { imageId: 'Not found' });
 }

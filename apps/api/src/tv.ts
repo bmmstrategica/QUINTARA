@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { audit, requireMember, requirePermission, requireStaff } from './context.ts';
 import type { RequestContext } from './context.ts';
 import type { Db, Queryable, Row } from './db.ts';
-import { conflict, notFound, validation } from './errors.ts';
+import { conflict, HttpError, notFound, validation } from './errors.ts';
 import { mediaPath } from './media.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,15 +77,21 @@ export async function createSeries(db: Db, ctx: RequestContext, marketId: string
   const parsed = tvSeriesInputSchema.safeParse(body);
   if (!parsed.success) throw validation(parsed.error.issues);
   if ((await db.query('SELECT 1 FROM tv_series WHERE market_id = $1 AND lower(title) = lower($2)', [marketId, parsed.data.title]))[0]) throw conflict('A series with that title already exists.');
-  const id = (await db.query<{ id: string }>('INSERT INTO tv_series (market_id, title, summary, status) VALUES ($1, $2, $3, $4) RETURNING id', [marketId, parsed.data.title, parsed.data.summary, parsed.data.status]))[0]!.id;
+  await checkImage(db, parsed.data.imageId);
+  const id = (await db.query<{ id: string }>('INSERT INTO tv_series (market_id, title, summary, status, image_id) VALUES ($1, $2, $3, $4, $5) RETURNING id', [marketId, parsed.data.title, parsed.data.summary, parsed.data.status, parsed.data.imageId ?? null]))[0]!.id;
   await audit(db, staffId, 'tv_series.created', 'tv_series', id, { title: parsed.data.title });
   return { id };
+}
+
+async function checkImage(db: Db, imageId: string | null | undefined) {
+  if (imageId && !(await db.query('SELECT 1 FROM media WHERE id = $1', [imageId]))[0]) throw new HttpError(422, 'That photograph was not found.', { imageId: 'Not found' });
 }
 
 async function update(db: Db, staffId: string, table: 'tv_series' | 'tv_episodes', columns: Record<string, string>, id: string, body: unknown, data: Record<string, unknown>) {
   const sent = Object.keys(columns).filter((key) => key in ((body ?? {}) as object) && data[key] !== undefined);
   if (!UUID.test(id) || !(await db.query(`SELECT 1 FROM ${table} WHERE id = $1`, [id]))[0]) throw notFound('That does not exist.');
   if (!sent.length) return;
+  await checkImage(db, data.imageId as string | null | undefined);
   await db.query(`UPDATE ${table} SET ${sent.map((k, i) => `${columns[k]} = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...sent.map((k) => data[k] ?? null)]);
   await audit(db, staffId, `${table}.updated`, table, id, { fields: sent });
 }
@@ -103,12 +109,13 @@ export async function createEpisode(db: Db, ctx: RequestContext, seriesId: strin
   if (!parsed.success) throw validation(parsed.error.issues);
   if (!UUID.test(seriesId) || !(await db.query('SELECT 1 FROM tv_series WHERE id = $1', [seriesId]))[0]) throw notFound('This series does not exist.');
   const d = parsed.data;
+  await checkImage(db, d.imageId);
   // The next number in the series, unless staff give one.
   const number = d.number ?? Number((await db.query<{ n: string }>('SELECT COALESCE(max(number), 0) + 1 AS n FROM tv_episodes WHERE series_id = $1', [seriesId]))[0]!.n);
   if ((await db.query('SELECT 1 FROM tv_episodes WHERE series_id = $1 AND number = $2', [seriesId, number]))[0]) throw conflict(`This series already has an episode ${number}.`);
   const id = (await db.query<{ id: string }>(
-    'INSERT INTO tv_episodes (series_id, number, title, summary, duration_seconds, video_url, audience, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id',
-    [seriesId, number, d.title, d.summary, d.durationSeconds, d.videoUrl ?? null, d.audience, d.status]))[0]!.id;
+    'INSERT INTO tv_episodes (series_id, number, title, summary, duration_seconds, video_url, audience, status, image_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id',
+    [seriesId, number, d.title, d.summary, d.durationSeconds, d.videoUrl ?? null, d.audience, d.status, d.imageId ?? null]))[0]!.id;
   await audit(db, staffId, 'tv_episode.created', 'tv_episode', id, { title: d.title });
   return { id };
 }

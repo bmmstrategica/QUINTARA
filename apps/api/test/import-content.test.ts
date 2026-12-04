@@ -51,6 +51,31 @@ test('the import adds every experience, partner and service with its photograph,
     const curated = await s.client().listHomeCollections();
     assert.deepEqual(curated.map((c) => [c.title, c.category]), [['The Winelands Edit', 'Retreats'], ['Atlantic Evenings', 'Networking'], ['The House Table', 'Fine dining']], 'Cape Town\'s, in order');
     assert.ok(curated.every((c) => c.src?.startsWith('/v1/media/') && c.altText), 'each with its photograph');
+
+    // Maison Quintara: nine pieces with photographs, member prices and options; the courier; made to order.
+    const pieces = await s.db.query<any>(`SELECT title, price_minor, member_price_minor, members_only, options, stock, image_id, status FROM products ORDER BY title`);
+    assert.equal(pieces.length, 9);
+    assert.ok(pieces.every((p) => p.image_id && p.status === 'published' && p.stock === null));
+    const weekender = pieces.find((p) => p.title === 'Hand-stitched weekender');
+    assert.deepEqual([Number(weekender.price_minor), Number(weekender.member_price_minor), weekender.options], [1450000, 1300000, ['Tan', 'Black']]);
+    assert.equal(pieces.find((p) => p.title.startsWith('Cederberg print')).members_only, true);
+    const courier = (await s.db.query<any>(`SELECT name, fee_minor, free_over_minor FROM delivery_options`))[0];
+    assert.deepEqual([courier.name, Number(courier.fee_minor), Number(courier.free_over_minor)], ['Courier', 15000, 500000]);
+
+    // Quintara TV: five series with their pictures; episodes with running times, open or for members, films to come.
+    const series = await s.db.query<any>(`SELECT s.title, s.image_id, count(e.id) AS episodes, bool_and(e.audience = 'members') AS members, bool_and(e.video_url IS NULL) AS no_film
+      FROM tv_series s JOIN tv_episodes e ON e.series_id = s.id GROUP BY s.id ORDER BY s.title`);
+    assert.deepEqual(series.map((x) => [x.title, Number(x.episodes), x.members, Boolean(x.image_id), x.no_film]), [
+      ['Cederberg, Three Days', 1, false, true, true], ['Founder Stories', 2, true, true, true], ['The Penthouse Sessions', 1, true, true, true],
+      ['The Quintara Table', 3, false, true, true], ['Three Cities', 3, false, true, true]]);
+
+    // The members shown: in the directory, in their cities, with their business role, and no address to write to.
+    const people = await s.db.query<any>(`SELECT p.full_name, p.city, p.show_in_directory, u.email, m.status, k.slug,
+        ARRAY(SELECT role_key FROM user_roles r WHERE r.user_id = u.id ORDER BY role_key) AS roles
+      FROM profiles p JOIN users u ON u.id = p.user_id JOIN members m ON m.user_id = u.id JOIN markets k ON k.id = m.home_market_id ORDER BY p.full_name`);
+    assert.equal(people.length, 10);
+    assert.ok(people.every((p) => p.show_in_directory && p.email === null && p.status === 'active'));
+    assert.deepEqual(people.find((p) => p.full_name === 'Sipho Ndlovu') && [people.find((p) => p.full_name === 'Sipho Ndlovu').slug, people.find((p) => p.full_name === 'Sipho Ndlovu').roles], ['johannesburg', ['founder', 'member']]);
     assert.deepEqual(await s.db.query(`SELECT id, title, updated_at::text FROM experiences WHERE id = ANY($1) ORDER BY id`, [before.map((e) => e.id)]), before, 'existing experiences are untouched');
 
     // Cape Town as it was; the new cities prepared closed, for staff to open under Cities.
@@ -87,8 +112,29 @@ test('the import adds every experience, partner and service with its photograph,
     // Running again adds nothing, and does not bring back what staff renamed.
     const again = await importContent(s.db, { photo });
     assert.equal(again.filter((l) => l.startsWith('added')).length, 0);
-    assert.equal(again.filter((l) => l.startsWith('kept')).length, 38);
+    assert.equal(again.filter((l) => l.startsWith('kept')).length, 63);
     assert.equal(Number((await s.db.query<{ n: string }>(`SELECT count(*) AS n FROM experiences WHERE title LIKE 'House Feast%'`))[0]!.n), 1);
+  } finally {
+    await s.close();
+  }
+});
+
+test('a TV series or episode keeps the picture given when it is created; an unknown picture is refused plainly', async () => {
+  const s = await startServer();
+  try {
+    const admin = await s.staff('admin@example.com');
+    const image = (await sharp({ create: { width: 1600, height: 900, channels: 3, background: '#223344' } }).jpeg().toBuffer()).toString('base64');
+    const picture = (await admin('POST', '/admin/v1/media', { contentType: 'image/jpeg', dataBase64: image })).body;
+    const series = await admin('POST', '/admin/v1/tv/series', { title: 'Pictured series', status: 'published', imageId: picture.id });
+    assert.ok(series.status < 300, JSON.stringify(series.body));
+    const episode = await admin('POST', `/admin/v1/tv/series/${series.body.id}/episodes`, { title: 'Pictured episode', durationSeconds: 600, audience: 'public', status: 'published', imageId: picture.id });
+    assert.ok(episode.status < 300, JSON.stringify(episode.body));
+    const listed = (await s.client().listTvSeries()).find((x) => x.title === 'Pictured series')!;
+    assert.equal(listed.imagePath, `/v1/media/${picture.id}`);
+    assert.equal(listed.episodes[0]!.imagePath, `/v1/media/${picture.id}`);
+    const ghost = '00000000-0000-4000-8000-000000000000';
+    assert.equal((await admin('POST', '/admin/v1/tv/series', { title: 'Ghost series', imageId: ghost })).status, 422);
+    assert.equal((await admin('PATCH', `/admin/v1/tv/series/${series.body.id}`, { imageId: ghost })).status, 422);
   } finally {
     await s.close();
   }
