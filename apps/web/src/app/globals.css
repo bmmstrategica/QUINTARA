@@ -650,18 +650,36 @@ img.product-photo { background: #e4ded3; }
 button.icon-link { border: 0; background: none; padding: 0; cursor: pointer; }
 
 /* Quintara TV: a series heading, then its episodes as cards with a still and the place reached. */
-.series { margin-bottom: clamp(2.5rem, 5vw, 4rem); }
-.series-head { display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: clamp(18px, 3vw, 40px); align-items: center; margin-bottom: 1.6rem; }
-.series-head:not(:has(.ph)) { grid-template-columns: 1fr; }
-.series-head h2 { font-size: clamp(2rem, 3.6vw, 3rem); }
-.series-head .lede { margin-top: 10px; }
-.epgrid { display: grid; gap: 26px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
-article.item-row.ep { display: flex; flex-direction: column; gap: 12px; padding: 0; border: 0; }
-.ep .ep-body h3 { font-size: 1.45rem; }
-.ep .actions { margin-top: auto; }
+/* Quintara TV, as the mockup: the featured series as a film still, then a row of 16:9 episodes for each series. */
+.tv-hero { min-height: min(86svh, 860px); }
+.tv-hero h1 { max-width: 12ch; }
+.tv-hero .hero-actions { margin-top: 24px; gap: 12px; }
+.tv-hero .btn.quiet { background: transparent; color: var(--q-ivory); border-color: rgba(244, 240, 230, .45); }
+.tv-hero .btn.is-static { cursor: default; opacity: .92; }
+.tv-hero .btn svg { width: 16px; height: 16px; }
+.tv-page { padding-top: 10px; }
+.tv-page > .chips-row { margin: 0 0 30px; }
+.tv-series { margin-bottom: 44px; }
+.tv-series-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.tv-series-head h3 { font-size: clamp(1.6rem, 2.4vw, 2rem); }
+.tv-series-head .tag svg, .tv-card .tag svg { width: 13px; height: 13px; }
+.tv-rail { grid-auto-columns: minmax(260px, calc((100% - 40px) / 3)); }
+.tv-card { position: relative; display: block; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; min-width: 0; }
+.tv-card.is-static { cursor: default; }
+.tv-card:disabled { cursor: default; opacity: 1; }
+.tv-card .ph { aspect-ratio: 16 / 9; border-radius: var(--r); }
+.tv-card .ph img { transition: transform .6s var(--ease); }
+.tv-card:not(.is-static):hover .ph img { transform: scale(1.03); }
+.tv-card .tv-play { position: absolute; left: 14px; bottom: 14px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: rgba(0, 0, 0, .5); color: var(--q-ivory); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.tv-card .tv-play svg { width: 16px; height: 16px; }
+.tv-card .meta { padding-top: 12px; }
+.tv-card h4 { font-family: var(--display); font-size: 1.3rem; font-weight: 500; line-height: 1.25; }
+.tv-card p { margin: 4px 0 0; }
+.tv-gold { color: var(--q-champagne); }
+.tv-card .small, .tv-series-head .small { font-size: .92rem; }
+@media (max-width: 760px) { .tv-rail { grid-auto-columns: 78%; } .tv-hero { min-height: 620px; } }
 .ph .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(244, 240, 230, .25); }
 .ph .progress i { display: block; height: 100%; background: var(--q-champagne); }
-@media (max-width: 760px) { .series-head { grid-template-columns: 1fr; } }
 /* Member portraits link without an underline. */
 a.portrait { text-decoration: none; }
 .pcard .row .btn { margin-left: auto; }
@@ -678,6 +696,7 @@ a.portrait { text-decoration: none; }
 .qera-hero a:not(.btn) { color: var(--q-champagne); }
 /* Champagne is too pale for text on white: in the light theme the gold tag uses a deeper champagne (6:1 on white). */
 :root[data-theme="light"] .tag.gold { color: #7a5f2c; border-color: rgba(122, 95, 44, .45); }
+:root[data-theme="light"] .tv-gold { color: #7a5f2c; }
 :root[data-theme="light"] :is(.zone-dark, .cine, .dhero, .zone-green, .qera-hero) .tag.gold:not(.glass) { color: var(--q-champagne); border-color: rgba(201, 171, 114, .55); }
 .card-wordmark { height: 12px; width: auto; display: block; }
 
