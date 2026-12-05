@@ -343,6 +343,34 @@ itself once the records resolve, usually within an hour.
     - The stylesheet carries the changes.
     - Fashion: a piece opens, shows its details and closes with Escape. No script errors.
     - With a simulated 47 px status bar, the home text starts 32 px below the header.
+- **Prices for members, fixed announcements, phone Explore, photo position and cleanup (5 December 2026, approved by Quintara):**
+  API, web app and admin console.
+  - Commit `eb55952`.
+    - API: Render deploy `dep-dca6dfbm8hqs73ae6r3g`, with migration 0047 (`photographs.focus_x`/`focus_y`).
+    - Web: `dpl_3hUn8vGqLFcWuVnsSGRtSrh9z8S4`.
+    - Admin: `dpl_4WDj26MEgAD8VVH4pPgk2XDM251F`.
+  - To roll back:
+    - Redeploy `dep-dc9ttbou01pc73bb33eg` on Render. The new columns may stay, because the earlier code ignores them.
+    - Promote `dpl_EC6LRDuE2pGRMtFxwy4VfPn4vTGG` (web) and `dpl_9LABKSaau4Vi76Dg3wB3ApJ61Efq` (admin) in Vercel.
+  - What changed:
+    - Experience prices reach guests and visitors only for open-booking experiences. Elsewhere they see "For members".
+    - Announcements have no hide button. Only staff hide or remove them.
+    - The phone Explore tab opens `/explore`, with tiles for Experiences, Partners, Services, Maison and QÉRA.
+    - Photography: staff can set each photograph's position.
+    - A replaced or removed photograph is deleted at once.
+    - Every 10 minutes, the API deletes images nothing uses that are more than an hour old.
+  - Before the deploy:
+    - Type checks.
+    - Unit tests: API 249, client 8.
+    - End-to-end: 36 of 36.
+    - Reference screenshots: 16 home screens updated, because the announcement strip is 5 px shorter.
+  - **Checked live:**
+    - The API is ready. Seven experiences are open to guests; the five not open booking come with no price.
+    - The website shows "For members" on those and R 750 on an open one.
+    - There is no hide button on announcements.
+    - Explore shows its five tiles. No script errors.
+    - Migration 0047 is applied.
+    - The sweep deleted the 8 unused images (66 to 58). The database keeps the freed space for new uploads instead of shrinking at once.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
