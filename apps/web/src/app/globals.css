@@ -125,7 +125,10 @@ body:has(.top-hero) .bar:not(.solid) .menu-panel { --q-ink: var(--theme-ink); --
   .tabbar { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; height: calc(70px + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom); background: var(--q-bg); border-top: 1px solid var(--q-line); }
   .tabbar a { display: grid; justify-items: center; gap: 3px; padding: 8px 0 10px; font-size: .7rem; font-weight: 500; color: var(--q-muted); text-decoration: none; }
   .tabbar a[aria-current="page"] { color: var(--q-ink); }
-  .tabbar .orbtab { position: relative; top: -12px; }
+  /* The row is the bar's own height: the QÉRA circle is taller and rises above the bar, instead of stretching the row
+     and pushing every label below the bottom of the screen. */
+  .tabbar { grid-template-rows: 70px; }
+  .tabbar .orbtab { position: relative; top: 0; }
   /* QÉRA in the tab bar, as the mockup: a champagne ring with the star, filled gold while QÉRA is open. */
   .tabbar .orbtab .qtab { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--q-surface); border: 1px solid var(--q-champagne); color: var(--q-champagne); }
   .tabbar .orbtab[aria-current="page"] .qtab { background: var(--q-champagne); color: var(--q-obsidian); }
