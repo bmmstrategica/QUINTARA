@@ -173,6 +173,34 @@ itself once the records resolve, usually within an hour.
     - **Admin console:** `dpl_8FFDpcc2u4mBiPyAswdTbg2Ai7i1` (roll back to `dpl_HM4YQwo2Mt3NPQEGrUZvaaGjpqPw`).
     - **Checked live:** shop.quintaraapp.com and admin.quintaraapp.com (the staff sign-in) load (200) with no
       script errors.
+- **Experiences, QÉRA, home and phone fixes (5 December 2026, approved by Quintara):** web app only.
+  - Commit `86381ef`, deployment `dpl_5z9GGiEuvNb6hXSMXNm8HToqtYq8`.
+  - To roll back, promote `dpl_8JrsvFrRtvK3mi4RiDZUx1Tvu7mK` in Vercel.
+  - No API, database, admin console or Maison shop change.
+  - What changed:
+    - Experience cards (Experiences and the home page) were drawn as small thumbnails: Search's result rows had
+      reused their class name. They are the mockup's cards again, and the home page shows three side by side.
+    - QÉRA is laid out as the web mockup. Its functions are unchanged, and it no longer jumps down on arrival.
+    - Spacing restored around the coloured home sections.
+    - Phone: the header and tab bar are solid, and filter chips no longer clip each other.
+    - The header's separate search icon was removed.
+    - Error pages: a page left open from before a deploy reloads once to pick up the new version, instead of
+      showing Next.js's "Application error". Any other failure shows a Quintara page with Try again.
+  - Before the deploy:
+    - Type checks passed. End-to-end: 34 of 34 passed; routes and accessibility passed again (8 of 8) after the
+      error pages were added.
+    - Reference screenshots were updated. A few home screens differ by about 1% between runs (font and photo
+      anti-aliasing, same size, no layout shift).
+    - Phone audit at 390px: 28 pages as a visitor and 45 as a member, with no sideways scrolling and no script
+      errors.
+    - Experiences was clicked through as a member, a guest and a visitor, on desktop and phone, on a production
+      build of this commit and of the previous one, and opened without a crash. A stale page with the previous
+      version's code missing recovered on its own.
+  - **Checked live:**
+    - Experiences in Cape Town, Johannesburg and Durban, and every experience page, on desktop and phone: no
+      crash and no script errors.
+    - Home, QÉRA (the visitor invitation), Search, The Club, Membership, Sign in, Lifestyle, TV, Maison, Apply
+      and Join load (200). The only failed requests are member-only calls answering 401 to a visitor.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
