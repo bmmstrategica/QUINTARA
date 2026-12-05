@@ -262,6 +262,17 @@ itself once the records resolve, usually within an hour.
     switched off, as in production.
   - **Checked live:** QÉRA shows the Calendar and WhatsApp cards on desktop and phone, with no sideways
     scrolling and no script errors. The main pages load (200).
+- **Emerald footer in the light theme (5 December 2026, approved by Quintara):** web app only.
+  - Commit `b6cb7a5`, deployment `dpl_EFK9VrFFHQ9D1gtbtFiHrVcfejCx`.
+  - To roll back, promote `dpl_285FrqFQDDjgYpcVESLUP2g3cPZe` in Vercel.
+  - No API, database, admin console or Maison shop change.
+  - What changed: in the light theme the footer is the heritage green (rgb 24, 60, 50) with white text, links
+    and logo. The dark theme's footer is unchanged.
+  - Before the deploy:
+    - Accessibility passed in both themes.
+    - Reference screenshots: 20 light-theme screens updated, no dark-theme screen changed.
+  - **Checked live:** in the light theme the footer is emerald with white text, links and logo; in the dark theme
+    it is as before. The main pages load (200) with no script errors.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
