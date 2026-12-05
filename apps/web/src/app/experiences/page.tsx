@@ -15,9 +15,28 @@ export default function ExperiencesPage() {
 
 const ACCESS = ['open', 'members'] as const;
 const isOpen = (e: Experience) => e.admission === 'open' && e.openToGuests;
-/** The month an experience is in, as YYYY-MM in its own time zone; null while the date is kept for members. */
-const monthOf = (e: Experience) => (e.startsAt ? new Intl.DateTimeFormat('en-CA', { timeZone: e.timezone, year: 'numeric', month: '2-digit' }).format(new Date(e.startsAt)).slice(0, 7) : null);
-const monthName = (key: string) => new Intl.DateTimeFormat('en-ZA', { month: 'long', timeZone: 'UTC' }).format(new Date(`${key}-15T12:00:00Z`));
+/**
+ * The month an experience is in, as YYYY-MM in its own time zone; null while the date is kept for members. Built from
+ * the date's parts, never from a formatted string: browsers format the same locale differently (Safari can give
+ * "12/2026" where Chrome gives "2026-12"), and an unreadable key used to bring the page down.
+ */
+const monthOf = (e: Experience) => {
+  if (!e.startsAt) return null;
+  const date = new Date(e.startsAt);
+  if (Number.isNaN(date.getTime())) return null;
+  try {
+    const parts = new Intl.DateTimeFormat('en-ZA', { timeZone: e.timezone, year: 'numeric', month: 'numeric' }).formatToParts(date);
+    const year = parts.find((p) => p.type === 'year')?.value, month = parts.find((p) => p.type === 'month')?.value;
+    return year && month ? `${year}-${month.padStart(2, '0')}` : null;
+  } catch {
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+  }
+};
+const monthName = (key: string) => {
+  const [year, month] = key.split('-').map(Number);
+  const date = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, 15, 12));
+  return Number.isNaN(date.getTime()) ? key : new Intl.DateTimeFormat('en-ZA', { month: 'long', timeZone: 'UTC' }).format(date);
+};
 
 /** Experiences as an editorial journal, filtered by type (?category=), by who can come (?access=) and by month (?month=). */
 function Experiences() {
