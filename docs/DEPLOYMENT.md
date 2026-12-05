@@ -284,6 +284,42 @@ itself once the records resolve, usually within an hour.
   - Before the deploy: accessibility and route tests passed (8 of 8); reference screenshots updated.
   - **Checked live:** the four links point to the right accounts and open in a new tab, on desktop and phone, with
     no sideways scrolling and no script errors. The main pages load (200).
+- **Photo uploads fixed, announcements, and fixes from a full review (5 December 2026, approved by Quintara):** API,
+  web app and admin console. The Maison shop is unchanged.
+  - Commit `c6ce23f`.
+  - API on Render: deploy `dep-dc9ttbou01pc73bb33eg`, with migration 0046 (announcements) applied before it started.
+    To roll back, redeploy `dep-dc9ho02fngtc73f8t2jg` (commit `7771f37f`). The announcements table may stay: the
+    older API does not read it.
+  - Web: `dpl_AJen2wgqf2QCwDuUxNDBXLJfD3K6` (roll back to `dpl_8HmJgVxp7H2XoPHHLnXPKevUvcku`).
+  - Admin console: `dpl_9LABKSaau4Vi76Dg3wB3ApJ61Efq` (roll back to `dpl_8FFDpcc2u4mBiPyAswdTbg2Ai7i1`).
+  - Photo uploads:
+    - What failed: the API was killed six times for using more than its 512 MB (Render: oomKilled), each right
+      after a photo upload, so the upload never finished. Its six screen copies were made at once, each decoding
+      the photograph again. A 48-megapixel original peaked at 1.4 GB.
+    - The fix: the copies are made one at a time, with the image cache off; WebP copies go up to 3840 px; mozjpeg
+      only up to 12 megapixels; one upload at a time; `MALLOC_ARENA_MAX=2` in the image.
+    - The master is kept within the server's memory (read from its container, or `MEMORY_LIMIT_MB`). A size that
+      would not fit is reduced only as far as needed, and the console says so.
+    - Measured with a 48-megapixel, 38 MB photograph under a 512 MB limit: peak 386 to 466 MB, where it was
+      1,414 MB.
+    - On the Starter plan (512 MB), masters above about 4,000 px may be kept smaller. Render's Standard plan (2 GB)
+      takes the full 8,000 px.
+  - Announcements: a new console page for content staff to broadcast to everyone (members, guests and visitors) or
+    to members only, in every city or one, now or scheduled, or as a draft. They show at the top of the home page.
+    Members-only announcements are sent to signed-in members only.
+  - Fixes from the review:
+    - Business scrolled sideways on a phone.
+    - Apply asked a signed-in member to create an account.
+    - A guest's name field was empty, its cards touched, and a divider showed as a dot.
+  - Before the deploy:
+    - Type checks; unit tests (API 248, client 8); end-to-end 36 of 36, also on production builds.
+    - Reference screenshots.
+    - A page-by-page review of every linked page as a visitor, a guest and a member, at desktop (dark and light)
+      and phone width, on production builds.
+  - **Checked live:**
+    - The API is ready and serves announcements (none published yet); its staff route refuses a visitor (401).
+    - The console's Announcements page asks staff to sign in.
+    - The website's main pages load (200), with no sideways scrolling on a phone.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
