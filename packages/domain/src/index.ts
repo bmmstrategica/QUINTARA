@@ -213,6 +213,36 @@ export const upcomingCityInputSchema = z.object({
   isPublished: z.boolean().default(true),
 });
 export type UpcomingCityInput = z.input<typeof upcomingCityInputSchema>;
+
+/* ---------- Announcements ---------- */
+
+/** Who sees an announcement: everyone (members, guests and visitors), or members only. */
+export const ANNOUNCEMENT_AUDIENCES = ['everyone', 'members'] as const;
+export type AnnouncementAudience = (typeof ANNOUNCEMENT_AUDIENCES)[number];
+export const ANNOUNCEMENT_AUDIENCE_LABEL: Record<AnnouncementAudience, string> = { everyone: 'Everyone: members, guests and visitors', members: 'Members only' };
+/** An announcement as the apps show it. */
+export interface Announcement { id: string; title: string; body: string; audience: AnnouncementAudience; linkUrl: string | null; linkLabel: string; publishedAt: string }
+/** As staff see it in the console. A null market means every city. */
+export interface StaffAnnouncement extends Announcement { marketId: string | null; marketName: string | null; isPublished: boolean; startsAt: string | null; endsAt: string | null; createdAt: string; updatedAt: string }
+/** A link is a page of the site ("/experiences") or a full https address. */
+const announcementLink = z.string().trim().max(300).refine((v) => v === '' || /^\/(?!\/)[^\s]*$/.test(v) || /^https:\/\/[^\s]+$/.test(v), 'Use a page of the site (starting with /) or an https address');
+/** The fields, for edits that send only some of them. */
+export const announcementFieldsSchema = z.object({
+  title: z.string().trim().min(2, 'Give the announcement a title').max(120),
+  body: z.string().trim().max(1000).default(''),
+  audience: z.enum(ANNOUNCEMENT_AUDIENCES).default('everyone'),
+  linkUrl: announcementLink.default(''),
+  linkLabel: z.string().trim().max(40).default(''),
+  /** True: every city. False: only the city chosen in the console. */
+  allCities: z.boolean().default(true),
+  isPublished: z.boolean().default(true),
+  startsAt: z.iso.datetime({ offset: true }).nullable().default(null),
+  endsAt: z.iso.datetime({ offset: true }).nullable().default(null),
+});
+const endsAfterStart = (v: { startsAt?: string | null; endsAt?: string | null }) => !v.startsAt || !v.endsAt || Date.parse(v.endsAt) > Date.parse(v.startsAt);
+export const announcementInputSchema = announcementFieldsSchema.refine(endsAfterStart, { message: 'End after it starts', path: ['endsAt'] });
+export const announcementChangesSchema = announcementFieldsSchema.partial().refine(endsAfterStart, { message: 'End after it starts', path: ['endsAt'] });
+export type AnnouncementInput = z.input<typeof announcementInputSchema>;
 /** The instant of a local date and time in a city's time zone, as an ISO string: 18:30 on 2026-11-20 in Africa/Nairobi. */
 export function localToInstant(date: string, time: string, zone: string): string {
   const guess = new Date(`${date}T${time}:00Z`);

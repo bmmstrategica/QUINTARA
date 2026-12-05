@@ -26,7 +26,7 @@ import type {
   MemberProfile,
   ProfileUpdate,
   Role,
-  Session, Market, SectionCopy, HousePhotos, UpcomingCity, HomeCollection, CalendarConnectInput, CalendarState, DailyBrief, GuestAccount, GuestAccountInput, QeraUsage, QeraMemory, QeraMemoryInput, QeraMemoryItem, QeraReminder, ReminderInput, WeeklyBrief, PlanBookingPreview, PlanBookingResult, BlockedMember, PartnerBooking, PartnerBookingView, QeraDocument, QeraDocumentSummary, HomeSlide, LifestyleService, ServiceRequest, ServiceRequestInput, BusinessListing, BusinessUpdate, RmEnquiry, RmEnquiryInput, Introduction, ListingInput, DeliveryOption, MemberReportInput, Order, OrderInput, Partner, Product, PrivacySettings, Redemption, TvSeries, MatchSuggestion, SearchResult, QeraThread, TwoFactorStatus, TwoFactorSetup, SecondStep, PushRegistration, PushSettings, PushSettingsInput, MembershipStatus } from '@quintara/domain';
+  Session, Market, SectionCopy, HousePhotos, UpcomingCity, Announcement, HomeCollection, CalendarConnectInput, CalendarState, DailyBrief, GuestAccount, GuestAccountInput, QeraUsage, QeraMemory, QeraMemoryInput, QeraMemoryItem, QeraReminder, ReminderInput, WeeklyBrief, PlanBookingPreview, PlanBookingResult, BlockedMember, PartnerBooking, PartnerBookingView, QeraDocument, QeraDocumentSummary, HomeSlide, LifestyleService, ServiceRequest, ServiceRequestInput, BusinessListing, BusinessUpdate, RmEnquiry, RmEnquiryInput, Introduction, ListingInput, DeliveryOption, MemberReportInput, Order, OrderInput, Partner, Product, PrivacySettings, Redemption, TvSeries, MatchSuggestion, SearchResult, QeraThread, TwoFactorStatus, TwoFactorSetup, SecondStep, PushRegistration, PushSettings, PushSettingsInput, MembershipStatus } from '@quintara/domain';
 
 export type ApiErrorCode =
   | 'unauthenticated'
@@ -96,6 +96,8 @@ export interface QuintaraApi {
   getHousePhotos(): Promise<HousePhotos>;
   /** The cities Quintara opens next, each saying whether the person signed in asked to hear when it opens. */
   listUpcomingCities(): Promise<UpcomingCity[]>;
+  /** Announcements for the city being viewed: members-only ones are sent to signed-in members only. */
+  listAnnouncements(): Promise<Announcement[]>;
   /** Registers or withdraws interest in an announced city (signed in only). Returns the list again. */
   setCityInterest(cityId: string, interested: boolean): Promise<UpcomingCity[]>;
   /** Chooses the city being viewed, by its slug; null for the person's home city. Lists then show that city. */

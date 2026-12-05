@@ -3,7 +3,7 @@ import type { TvEpisode, TvEpisodeInput, TvSeries, TvSeriesInput,
   AdvanceOrderInput, DeliveryOption, DeliveryOptionInput, DispatchInput, Order, OrderEvent, Product, ProductInput,
   PartnerBooking, HomeSlide, PhotoArea, PhotoSubjectArea, SitePhoto, LifestyleService, LifestyleServiceInput, ServicePackage, ServicePackageInput, ServiceRequest, ServiceRequestStatus,
   BusinessListing, BusinessPerson, BusinessRole, BusinessUpdate, BusinessUpdateInput, ListingEdit, RmEnquiry, Introduction,
-  Admission, ApplicationData, ApplicationStatus, ConciergeRequest, ConciergeStatus, Experience, Partner, PartnerInput, Privilege, PrivilegeInput, PublishStatus, ReportReason, StaffRole, Market, MarketInput, StaffUpcomingCity, UpcomingCityInput, StaffHomeCollection, HomeCollectionInput, SectionCopy, SectionCopyInput, SectionKey, Residency, ApplicationQuestions, BuiltinQuestionKey, BuiltinQuestionInput, CustomQuestionInput, TwoFactorStatus, TwoFactorSetup } from '@quintara/domain';
+  Admission, ApplicationData, ApplicationStatus, ConciergeRequest, ConciergeStatus, Experience, Partner, PartnerInput, Privilege, PrivilegeInput, PublishStatus, ReportReason, StaffRole, Market, MarketInput, StaffUpcomingCity, UpcomingCityInput, StaffAnnouncement, AnnouncementInput, StaffHomeCollection, HomeCollectionInput, SectionCopy, SectionCopyInput, SectionKey, Residency, ApplicationQuestions, BuiltinQuestionKey, BuiltinQuestionInput, CustomQuestionInput, TwoFactorStatus, TwoFactorSetup } from '@quintara/domain';
 import type { QeraConversationSummary, QeraConversationView, QeraDashboard, QeraEscalation, QeraKnowledgeEntry, QeraKnowledgeInput, QeraModelCall, QeraPromptVersion, QeraSettingsInput, QeraSettingsView } from '@quintara/domain';
 import { createRequester, queryString } from './http.ts';
 import type { HttpApiOptions } from './http.ts';
@@ -161,6 +161,10 @@ export interface AdminApi {
   createMarket(input: MarketInput): Promise<Market>;
   setMarketOpen(id: string, isOpen: boolean): Promise<Market>;
   /** Cities announced as opening next, with how many people asked to hear when each opens. */
+  listAnnouncements(): Promise<StaffAnnouncement[]>;
+  createAnnouncement(input: AnnouncementInput): Promise<StaffAnnouncement>;
+  updateAnnouncement(id: string, changes: Partial<AnnouncementInput>): Promise<StaffAnnouncement>;
+  deleteAnnouncement(id: string): Promise<void>;
   listUpcomingCities(): Promise<StaffUpcomingCity[]>;
   createUpcomingCity(input: UpcomingCityInput): Promise<StaffUpcomingCity>;
   updateUpcomingCity(id: string, changes: Partial<UpcomingCityInput>): Promise<StaffUpcomingCity>;
@@ -353,6 +357,10 @@ export function createAdminApi(options: HttpApiOptions): AdminApi {
     listMarkets: () => request('GET', '/admin/v1/markets'),
     createMarket: (input) => request('POST', '/admin/v1/markets', input),
     setMarketOpen: (marketId, isOpen) => request('PATCH', `/admin/v1/markets/${encodeURIComponent(marketId)}`, { isOpen }),
+    listAnnouncements: () => request('GET', '/admin/v1/announcements'),
+    createAnnouncement: (input) => request('POST', '/admin/v1/announcements', input),
+    updateAnnouncement: (announcementId, changes) => request('PATCH', `/admin/v1/announcements/${id(announcementId)}`, changes),
+    deleteAnnouncement: (announcementId) => request('DELETE', `/admin/v1/announcements/${id(announcementId)}`),
     listUpcomingCities: () => request('GET', '/admin/v1/upcoming-cities'),
     createUpcomingCity: (input) => request('POST', '/admin/v1/upcoming-cities', input),
     updateUpcomingCity: (cityId, changes) => request('PATCH', `/admin/v1/upcoming-cities/${id(cityId)}`, changes),

@@ -84,6 +84,7 @@ export function createHttpApi(options: HttpApiOptions): QuintaraApi {
     listSectionCopy: () => request('GET', '/v1/content/sections'),
     getHousePhotos: () => request('GET', '/v1/house-photos'),
     listUpcomingCities: () => request('GET', '/v1/upcoming-cities'),
+    listAnnouncements: () => request('GET', '/v1/announcements'),
     setCityInterest: (cityId, interested) => request(interested ? 'PUT' : 'DELETE', `/v1/upcoming-cities/${encodeURIComponent(cityId)}/interest`),
     setMarket: (slug) => { market = slug; },
     signIn: (input) => request('POST', '/v1/session', input),

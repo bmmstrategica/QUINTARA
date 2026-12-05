@@ -593,3 +593,45 @@ test('Ask QÉRA in the header opens QÉRA as a messenger box over the page, in t
   await page.waitForURL(/\/qera$/);
   await expect(page.getByRole('log', { name: 'Conversation with QÉRA' })).toContainText('What does my week look like?');
 });
+
+test('content staff broadcast announcements from the console: everyone sees one, only members see the members-only one', async ({ browser }) => {
+  const stamp = Date.now().toString(36);
+  const open = `Applications for The Penthouse Sessions close on 15 December ${stamp}.`, club = `The members’ summer party is on 20 December ${stamp}.`;
+
+  const content = await browser.newPage();
+  await adminSignIn(content, 'content@example.com');
+  await content.goto(`${ADMIN}/announcements`);
+  const form = content.getByRole('form', { name: 'Broadcast an announcement' });
+  await form.getByLabel('Title').fill(open);
+  await form.getByLabel(/^Link \(optional\)/).fill('/experiences');
+  await form.getByLabel('Link text').fill('See the evening');
+  await form.getByRole('button', { name: 'Publish announcement' }).click();
+  await expect(content.getByRole('table').getByRole('textbox', { name: 'Title' }).first()).toHaveValue(open);
+  await form.getByLabel('Title').fill(club);
+  await form.getByLabel('Members only').check();
+  await form.getByRole('button', { name: 'Publish announcement' }).click();
+  await expect(content.getByRole('table').getByRole('textbox', { name: 'Title' }).first()).toHaveValue(club);
+
+  // A visitor sees the one for everyone, with its link, and not the members-only one.
+  const visitor = await browser.newPage();
+  await visitor.goto(WEB);
+  const strip = visitor.getByRole('region', { name: 'Announcements' });
+  await expect(strip).toContainText(open);
+  await expect(strip).not.toContainText(club);
+  await strip.getByRole('link', { name: /See the evening/ }).click();
+  await visitor.waitForURL(/\/experiences$/);
+
+  // A member sees both.
+  const member = await browser.newPage();
+  await webSignIn(member, MEMBER);
+  await member.goto(WEB);
+  await expect(member.getByRole('region', { name: 'Announcements' })).toContainText(club);
+  await expect(member.getByRole('region', { name: 'Announcements' })).toContainText(open);
+
+  // Hidden in the console: gone from the site.
+  const clubRow = content.getByRole('row').filter({ has: content.locator(`input[value="${club}"]`) });
+  await clubRow.getByRole('button', { name: 'Hide' }).click();
+  await expect(clubRow.getByText('Draft')).toBeVisible();
+  await member.reload();
+  await expect(member.getByRole('region', { name: 'Announcements' })).not.toContainText(club);
+});

@@ -50,6 +50,7 @@ import * as partnerBookings from './partner-bookings.ts';
 import * as guests from './guests.ts';
 import * as markets from './markets.ts';
 import * as upcoming from './upcoming-cities.ts';
+import * as announcements from './announcements.ts';
 import * as collections from './collections.ts';
 import * as content from './content.ts';
 import { formatMoney, MARKET_HEADER } from '@quintara/domain';
@@ -270,6 +271,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   // The city's own photographs in place of the house photography's, by scene (from the console's Photography section).
   app.get('/v1/house-photos', (request) => photography.housePhotos(db, request.ctx.marketId));
   app.get('/v1/upcoming-cities', (request) => upcoming.listUpcomingCities(db, request.ctx));
+  app.get('/v1/announcements', (request) => announcements.listAnnouncements(db, request.ctx));
   app.put<{ Params: { id: string } }>('/v1/upcoming-cities/:id/interest', (request) => upcoming.setInterest(db, request.ctx, request.params.id, true));
   app.delete<{ Params: { id: string } }>('/v1/upcoming-cities/:id/interest', (request) => upcoming.setInterest(db, request.ctx, request.params.id, false));
   app.get('/admin/v1/content/sections', (request) => content.listSectionsForStaff(db, request.ctx));
@@ -278,6 +280,10 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.get('/admin/v1/markets', (request) => markets.listMarketsForStaff(db, request.ctx));
   app.post('/admin/v1/markets', (request) => markets.createMarket(db, request.ctx, request.body));
   app.patch<{ Params: { id: string } }>('/admin/v1/markets/:id', (request) => markets.setMarketOpen(db, request.ctx, request.params.id, request.body));
+  app.get('/admin/v1/announcements', (request) => announcements.listAnnouncementsForStaff(db, request.ctx));
+  app.post('/admin/v1/announcements', (request) => announcements.createAnnouncement(db, request.ctx, request.body));
+  app.patch<{ Params: { id: string } }>('/admin/v1/announcements/:id', (request) => announcements.updateAnnouncement(db, request.ctx, request.params.id, request.body));
+  app.delete<{ Params: { id: string } }>('/admin/v1/announcements/:id', async (request, reply) => { await announcements.deleteAnnouncement(db, request.ctx, request.params.id); return reply.code(204).send(); });
   app.get('/admin/v1/upcoming-cities', (request) => upcoming.listUpcomingCitiesForStaff(db, request.ctx));
   app.post('/admin/v1/upcoming-cities', (request) => upcoming.createUpcomingCity(db, request.ctx, request.body));
   app.patch<{ Params: { id: string } }>('/admin/v1/upcoming-cities/:id', (request) => upcoming.updateUpcomingCity(db, request.ctx, request.params.id, request.body));

@@ -564,6 +564,11 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
     listMarkets: () => call(() => MARKETS.filter((m) => m.isOpen)),
     getHousePhotos: () => call(() => ({})),
     listUpcomingCities: () => call(() => []),
+    // Sample announcements: one for everyone, one for members only (sent to signed-in members only, as the API does).
+    listAnnouncements: () => call(() => [
+      { id: 'ann-penthouse', title: 'Applications for The Penthouse Sessions close on 15 December.', body: '', audience: 'everyone' as const, linkUrl: '/experiences', linkLabel: 'See the evening', publishedAt: '2026-11-01T08:00:00.000Z' },
+      { id: 'ann-members', title: 'The members’ summer party is on 20 December, at a private villa on the Atlantic Seaboard.', body: '', audience: 'members' as const, linkUrl: null, linkLabel: '', publishedAt: '2026-11-02T08:00:00.000Z' },
+    ].filter((a) => a.audience === 'everyone' || state.session)),
     setCityInterest: () => call(() => []),
     listSectionCopy: () => call(() => SECTION_KEYS.map((key) => ({ key, ...SECTION_DEFAULTS[key], updatedAt: null }))),
     setMarket: (slug) => { marketSlug = slug; },
