@@ -320,6 +320,16 @@ itself once the records resolve, usually within an hour.
     - The API is ready and serves announcements (none published yet); its staff route refuses a visitor (401).
     - The console's Announcements page asks staff to sign in.
     - The website's main pages load (200), with no sideways scrolling on a phone.
+- **Phone tab bar shown in full (5 December 2026, approved by Quintara):** web app only.
+  - Commit `f602850`, deployment `dpl_7JrQEmjwzzwaVEbkBWod3Mpa8oGF`.
+  - To roll back, promote `dpl_AJen2wgqf2QCwDuUxNDBXLJfD3K6` in Vercel.
+  - What changed: the QÉRA circle stretched the tab bar's row, pushing every icon and label about 20 px below the
+    bottom of the screen. The row is now the bar's own height, and the circle rises above the bar.
+  - Before the deploy: the phone-fit test and reference screenshots passed (20 phone screens updated).
+  - **Checked live:**
+    - The live stylesheet carries the fix.
+    - At 375, 390 and 430 px wide every icon and label sits inside the bar.
+    - The main pages load (200).
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
