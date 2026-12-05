@@ -225,6 +225,30 @@ itself once the records resolve, usually within an hour.
       errors.
     - Experiences and every experience page in Cape Town, Johannesburg and Durban, on desktop and phone: no
       errors.
+- **QÉRA as the redesign mockup, and its messenger box (5 December 2026, approved by Quintara):** web app only.
+  - Commits `30f969b`, `02b52b4` and `add576e`, deployment `dpl_D7ut3wLUT8UBHkor8gzUuWbZXokA`.
+  - To roll back, promote `dpl_BF2CHZXRJc72skoa18Um4LvXtgB4` in Vercel.
+  - No API, database, admin console or Maison shop change. QÉRA's functions are unchanged.
+  - What changed:
+    - The QÉRA page is the Lodestar again, matched to the owner's mockup screenshots. Its sections: the
+      opening, What QÉRA does, In conversation, Connections, The Lodestar, and Trust with Recent activity.
+    - Recent activity lists the requests QÉRA sent to partners after a yes, and the documents it prepared.
+    - The working conversation, brief, reminders, the day and memory stay where they were.
+    - Wording follows the mockup. The opening's green no longer fades to white in the light theme.
+    - The page opens at the top and fits a phone.
+    - "Ask QÉRA or search" (or Cmd/Ctrl+K), the home page's "Ask QÉRA" and questions typed on the home page
+      open QÉRA as a messenger box over the page, as the mockup. It is the same conversation and actions.
+    - The phone tab bar's QÉRA button is a champagne ring with the star.
+  - Before the deploy:
+    - Type checks passed. End-to-end: 35 of 35 passed, including a new test of the messenger box.
+    - Reference screenshots were updated and passed on a clean recheck.
+    - QÉRA was checked by hand as a member on desktop and phone, in light and dark: the conversation, a plan
+      document and the "Please confirm" step all work.
+  - **Checked live:**
+    - QÉRA as a visitor, on desktop and phone: every mockup section, opened at the top, no sideways scrolling,
+      no script errors.
+    - Home, Experiences, Search, The Club, Membership, Sign in, Lifestyle, TV, Maison, Apply and Join load
+      (200).
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
