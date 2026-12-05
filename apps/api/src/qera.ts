@@ -66,7 +66,7 @@ function toolbox(db: Db, ctx: RequestContext, payments: PaymentProvider, marketI
   const experiences = async (): Promise<QeraExperience[]> => (await listExperiences(db, ctx)).map((e) => ({
     id: e.id, title: e.title, category: e.category, when: e.startsAt ? when(e.startsAt, e.timezone) : '', area: e.area,
     seatsLeft: e.capacity === null ? null : Math.max(0, e.capacity - (e.seatsTaken ?? 0)),
-    price: guest ? (e.priceMinor ? `${formatMoney(e.priceMinor, e.currency)} a seat` : 'complimentary') : e.memberPriceMinor ? `${formatMoney(e.memberPriceMinor, e.currency)} a seat` : 'complimentary', admission: e.admission,
+    price: e.priceMinor === null ? 'shared with members only' : guest ? (e.priceMinor ? `${formatMoney(e.priceMinor, e.currency)} a seat` : 'complimentary') : e.memberPriceMinor ? `${formatMoney(e.memberPriceMinor, e.currency)} a seat` : 'complimentary', admission: e.admission,
     ...(e.startsAt ? { date: localDay(e.startsAt, e.timezone), time: formatDateTime(e.startsAt, e.timezone).time } : {}),
   }));
   const partners = async (): Promise<QeraPartner[]> => guest ? [] : (await listPartners(db, ctx)).map((p) => ({ id: p.id, name: p.name, category: p.category, area: p.address || p.area, offer: p.offer || p.summary, bookable: Boolean(p.contactEmail), privileges: p.privileges.filter((v) => v.available).map((v) => v.title) }));
@@ -201,7 +201,7 @@ function toolbox(db: Db, ctx: RequestContext, payments: PaymentProvider, marketI
         const e = await getExperience(db, ctx, experienceId);
         if (seats > e.maxSeatsPerBooking) throw conflict(`${e.title} allows up to ${e.maxSeatsPerBooking} seat${e.maxSeatsPerBooking > 1 ? 's' : ''} per booking.`);
         // Above the amount Quintara lets QÉRA arrange on its own, a person takes over.
-        if (e.memberPriceMinor * seats > policy.escalateAboveMinor) throw conflict(`That comes to ${formatMoney(e.memberPriceMinor * seats, e.currency)}, which is more than I arrange on my own. Say “refer it to the curator” and ${CONCIERGE_SPECIALIST.shortName} will take it from here.`);
+        if ((e.memberPriceMinor ?? 0) * seats > policy.escalateAboveMinor) throw conflict(`That comes to ${formatMoney((e.memberPriceMinor ?? 0) * seats, e.currency)}, which is more than I arrange on my own. Say “refer it to the curator” and ${CONCIERGE_SPECIALIST.shortName} will take it from here.`);
         const cost = e.memberPriceMinor ? `${formatMoney(e.memberPriceMinor * seats, e.currency)} will be due, which you pay yourself under Bookings.` : 'It is complimentary.';
         return `I can reserve ${seats} seat${seats > 1 ? 's' : ''} at ${e.title} on ${when(e.startsAt!, e.timezone)}. ${cost}`;
       },

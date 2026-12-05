@@ -627,6 +627,8 @@ test('content staff broadcast announcements from the console: everyone sees one,
   await member.goto(WEB);
   await expect(member.getByRole('region', { name: 'Announcements' })).toContainText(club);
   await expect(member.getByRole('region', { name: 'Announcements' })).toContainText(open);
+  // Only staff can hide or remove an announcement: readers get no button for it.
+  await expect(member.getByRole('region', { name: 'Announcements' }).getByRole('button')).toHaveCount(0);
 
   // Hidden in the console: gone from the site.
   const clubRow = content.getByRole('row').filter({ has: content.locator(`input[value="${club}"]`) });

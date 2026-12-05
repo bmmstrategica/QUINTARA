@@ -298,7 +298,7 @@ test('experience payments: one charge however often it is asked, a declined card
     assert.equal(a.status, 'confirmed');
     assert.ok(b instanceof ApiError ? b.code === 'conflict' : b.status === 'confirmed', JSON.stringify(b instanceof ApiError ? { code: b.code, message: b.message } : b));
     assert.equal(s.payments.charges.length, before + 1);                         // charged once
-    assert.equal(s.payments.charges.at(-1)?.amountMinor, aura.memberPriceMinor * 2);
+    assert.equal(s.payments.charges.at(-1)?.amountMinor, aura.memberPriceMinor! * 2);
     const rows = await s.db.query(`SELECT status, amount_minor FROM payments WHERE booking_id = $1 ORDER BY created_at`, [held.id]);
     assert.deepEqual(rows.map((r) => r.status), ['failed', 'paid']);
 
@@ -352,7 +352,7 @@ test('tiers and payments: administrators only; a price change is audited and doe
     await daniel.payBooking(held.id);
     await daniel.cancelBooking(held.id);                                                     // refund window set to the start, so it is refunded
     const payments = (await admin('GET', '/admin/v1/payments')).body.payments;
-    assert.deepEqual([payments[0].payer, payments[0].description, payments[0].status, payments[0].refundedMinor], ['Daniel Fourie', 'The Aura Enclave, 1 seat', 'refunded', aura.memberPriceMinor]);
+    assert.deepEqual([payments[0].payer, payments[0].description, payments[0].status, payments[0].refundedMinor], ['Daniel Fourie', 'The Aura Enclave, 1 seat', 'refunded', aura.memberPriceMinor!]);
     assert.ok(!/card|pan|cvv/i.test(Object.keys(payments[0]).join(' ')));
   } finally { await s.close(); }
 });
@@ -865,6 +865,8 @@ test('lifestyle desk: services, booking requests, the partner directory, home sl
     assert.equal((await content('DELETE', `/admin/v1/home-slides/${photo.body.id}`)).status, 204);
     assert.deepEqual(await guest.listHomeSlides(), []);
     assert.equal((await thandi.listHomeSlides()).length, 0);
+    // The removed slide's photograph is deleted with it, freeing the space.
+    assert.equal((await s.app.inject({ method: 'GET', url: image.path })).statusCode, 404);
 
     // Profile pictures: other members see it; a file that is not an image is refused; replacing removes the old one.
     await assert.rejects(thandi.setMyAvatar('image/png', Buffer.from('this is not an image at all').toString('base64')), fails('validation'));
@@ -877,7 +879,6 @@ test('lifestyle desk: services, booking requests, the partner directory, home sl
     assert.equal((await s.app.inject({ method: 'GET', url: second })).statusCode, 200);
     await thandi.removeMyAvatar();
     assert.equal((await s.app.inject({ method: 'GET', url: second })).statusCode, 404);
-    assert.equal((await s.app.inject({ method: 'GET', url: image.path })).statusCode, 200);   // staff photographs are untouched
     void admin;
   } finally { await s.close(); }
 });

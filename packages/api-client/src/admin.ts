@@ -25,7 +25,7 @@ export interface StaffPhotograph extends SitePhoto {
   scene: string | null;
   width: number | null; height: number | null; createdAt: string;
 }
-export interface PhotographInput { area: PhotoArea; subjectId?: string | null; /** House photographs only. */ scene?: string; imageId: string; altText?: string; caption?: string; credit?: string; position?: number; isActive?: boolean }
+export interface PhotographInput { area: PhotoArea; subjectId?: string | null; /** House photographs only. */ scene?: string; imageId: string; altText?: string; caption?: string; credit?: string; position?: number; isActive?: boolean; /** The point kept in view, percent across and down (50/50 is the centre). */ focusX?: number; focusY?: number }
 /** What photographs can be attached to, per area the member of staff manages (an area they do not manage is left out). */
 export type PhotoSubjects = Partial<Record<PhotoSubjectArea, { id: string; name: string; detail: string }[]>>;
 export type PhotographChanges = Partial<Omit<PhotographInput, 'subjectId'>> & { subjectId?: string | null };
@@ -54,7 +54,7 @@ export interface StaffApplication { id: string; status: ApplicationStatus; data:
 export interface StaffTier { id: string; marketId: string; name: string; priceMinor: number; currency: string; billingPeriod: string; residency: Residency | null; termMonths: number | null; /** Quintara Charter Members: assigned only by staff on approval, no fee. */ isCharter: boolean }
 export interface StaffMember { id: string; userId: string; memberNumber: string; status: string; fullName: string; email: string; tierName: string; roles: string[]; joinedAt: string }
 /** Staff always see the date and the seat counts. */
-export interface StaffExperience extends Omit<Experience, 'startsAt' | 'capacity' | 'seatsTaken'> { startsAt: string; capacity: number; seatsTaken: number; status: 'draft' | 'published' | 'cancelled' | 'completed'; isHidden: boolean; seatsHeld: number; paymentHoldMinutes: number; refundHours: number }
+export interface StaffExperience extends Omit<Experience, 'startsAt' | 'capacity' | 'seatsTaken' | 'priceMinor' | 'memberPriceMinor'> { priceMinor: number; memberPriceMinor: number; startsAt: string; capacity: number; seatsTaken: number; status: 'draft' | 'published' | 'cancelled' | 'completed'; isHidden: boolean; seatsHeld: number; paymentHoldMinutes: number; refundHours: number }
 export type BillingPeriod = 'month' | 'year' | 'once' | 'none';
 export interface StaffTierDetail extends StaffTier { isActive: boolean; members: number }
 export interface TierInput { name: string; priceMinor: number; currency: string; billingPeriod: BillingPeriod; isActive?: boolean; residency?: Residency | null; termMonths?: number | null }

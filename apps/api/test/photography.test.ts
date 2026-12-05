@@ -172,3 +172,42 @@ test('house photographs: content staff replace a photograph the apps come with, 
     assert.deepEqual(house, {});
   } finally { await s.close(); }
 });
+
+test('photography: staff set the point a photograph is held on; replaced and unused pictures are deleted to free space', async () => {
+  const s = await startServer();
+  try {
+    const content = await s.staff('content@example.com');
+    const cookie = (await s.app.inject({ method: 'POST', url: '/admin/v1/session', payload: { email: 'content@example.com' } })).cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+    const upload = async (r: number) => (await s.app.inject({ method: 'POST', url: '/admin/v1/photos', headers: { cookie, 'content-type': 'image/jpeg' }, payload: await jpeg(r) })).json() as { id: string; path: string };
+    const visitor = s.client();
+    const open = (await visitor.listExperiences())[0]!;
+    const a = await upload(30);
+    const added = await content('POST', '/admin/v1/photographs', { area: 'experience', subjectId: open.id, imageId: a.id });
+    // Centred to begin with; then held on the point staff chose, for the apps and for the console.
+    assert.deepEqual(((await visitor.getExperience(open.id)).photos![0]! as any).focusX, 50);
+    assert.equal((await content('PATCH', `/admin/v1/photographs/${added.body.id}`, { focusX: 20, focusY: 85 })).status, 204);
+    const shown = (await visitor.getExperience(open.id)).photos![0]!;
+    assert.deepEqual([shown.focusX, shown.focusY], [20, 85]);
+    assert.deepEqual(((await content('GET', `/admin/v1/photographs?area=experience&subjectId=${open.id}`)).body as any[]).map((p) => [p.focusX, p.focusY]), [[20, 85]]);
+    assert.equal((await content('PATCH', `/admin/v1/photographs/${added.body.id}`, { focusX: 101 })).status, 422);
+    assert.equal((await content('PATCH', `/admin/v1/photographs/${added.body.id}`, { focusY: -1 })).status, 422);
+
+    // A home page slide whose photograph is replaced, then removed: each picture it no longer uses is deleted at once.
+    const one = await upload(60), two = await upload(90);
+    const slide = await content('POST', '/admin/v1/home-slides', { kind: 'image', imageId: one.id });
+    assert.equal(slide.status, 200);
+    assert.equal((await content('PATCH', `/admin/v1/home-slides/${slide.body.id}`, { imageId: two.id })).status, 204);
+    assert.equal((await s.app.inject({ method: 'GET', url: one.path })).statusCode, 404);
+    assert.equal((await content('DELETE', `/admin/v1/home-slides/${slide.body.id}`)).status, 204);
+    assert.equal((await s.app.inject({ method: 'GET', url: two.path })).statusCode, 404);
+
+    // Uploaded and never used: kept for an hour to be attached, then swept away. Pictures in use are never touched.
+    const { sweepUnusedMedia } = await import('../src/media.ts');
+    const stray = await upload(120);
+    assert.equal(await sweepUnusedMedia(s.db), 0);
+    await s.db.query(`UPDATE media SET created_at = now() - interval '2 hours' WHERE id = ANY($1::uuid[])`, [[stray.id, a.id]]);
+    assert.equal(await sweepUnusedMedia(s.db), 1);
+    assert.equal((await s.app.inject({ method: 'GET', url: stray.path })).statusCode, 404);
+    assert.equal((await s.app.inject({ method: 'GET', url: a.path })).statusCode, 200);
+  } finally { await s.close(); }
+});

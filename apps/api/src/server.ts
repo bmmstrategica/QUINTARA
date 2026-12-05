@@ -14,7 +14,7 @@ import { localNow } from './time.ts';
 import { redisRateLimiter } from './ratelimit.ts';
 import { auditObjectStore, mediaObjectStore } from './objects-config.ts';
 import { copyDueAuditDays } from './audit-export.ts';
-import { purgeDeletedMedia } from './media.ts';
+import { purgeDeletedMedia, sweepUnusedMedia } from './media.ts';
 import type { RateLimiter } from './ratelimit.ts';
 import { dispatchPush, ExpoPushProvider, MockPushProvider } from './push.ts';
 import type { PushProvider } from './push.ts';
@@ -180,6 +180,7 @@ await app.listen({ port: Number(process.env.PORT ?? 4000), host: process.env.HOS
 // Working records past their retention period (retention.ts), checked hourly. A bad RETENTION_*_DAYS stops the start.
 const retention = retentionFromEnv(process.env);
 let retentionAt = 0;
+let sweptAt = 0;
 const housekeeping = setInterval(() => {
   if (Date.now() - retentionAt >= 3_600_000) {
     retentionAt = Date.now();
@@ -187,6 +188,12 @@ const housekeeping = setInterval(() => {
   }
   void deliverEmails(db, email, webUrl).then(() => deliverPartnerBookings(db, email, webUrl)).catch((error) => app.log.error(error));
   void eraseDueAccounts(db).then((n) => { if (n) app.log.info(`Erased ${n} closed account(s).`); }).catch((error) => app.log.error(error));
+  // Pictures nothing uses any more (replaced or removed anywhere, or uploaded and never used) are deleted every ten
+  // minutes, an hour after upload at the earliest, to free the space.
+  if (Date.now() - sweptAt >= 600_000) {
+    sweptAt = Date.now();
+    void sweepUnusedMedia(db).then((n) => { if (n) app.log.info(`Deleted ${n} unused photograph(s).`); }).catch((error) => app.log.error(error));
+  }
   // Files of deleted photographs (replaced pictures, erased accounts) are removed from the bucket too.
   if (objects) void purgeDeletedMedia(db, objects).then((n) => { if (n) app.log.info(`Removed the files of ${n} deleted photograph(s).`); }).catch((error) => app.log.error(error));
   // QÉRA as Chief of Staff: due reminders, the Monday brief, dates coming up and tomorrow's bookings.

@@ -310,8 +310,9 @@ export interface Experience {
   /** Seat counts are shown to members only; null for guests and visitors. */
   capacity: number | null;
   seatsTaken: number | null;
-  priceMinor: number;
-  memberPriceMinor: number;
+  /** Prices are shown to guests and visitors only for open-booking (public) experiences; otherwise null for them. */
+  priceMinor: number | null;
+  memberPriceMinor: number | null;
   currency: string;
   admission: Admission;
   guestPolicy: string;
@@ -367,7 +368,7 @@ export function bookingOffer(experience: Experience, session: Session | null): B
   if (experience.admission === 'invitation_only' && !experience.invited) return 'invitation_needed';
   if (experience.admission === 'application_required') return 'apply';
   if (experience.capacity !== null && (experience.seatsTaken ?? 0) >= experience.capacity) return 'waitlist';
-  return experience.memberPriceMinor > 0 ? 'reserve' : 'rsvp';
+  return (experience.memberPriceMinor ?? 0) > 0 ? 'reserve' : 'rsvp';
 }
 
 /* ---------- Members ---------- */
@@ -818,7 +819,13 @@ export type HomeCollectionInput = z.input<typeof homeCollectionInputSchema>;
 export const PHOTO_AREAS = ['experience', 'partner', 'service', 'library', 'house'] as const;
 export type PhotoArea = (typeof PHOTO_AREAS)[number];
 /** A photograph shown with an experience, partner or service, in the order staff chose; the first is the cover. */
-export interface SitePhoto { id: string; src: string; alt: string; caption: string; credit: string }
+/** `focusX`/`focusY`: the point (percent across and down) kept in view when a screen crops the photograph; 50/50 is the centre. */
+export interface SitePhoto { id: string; src: string; alt: string; caption: string; credit: string; focusX?: number; focusY?: number }
+/** The CSS object-position for a photograph's chosen point, or undefined for the centre. */
+export function photoFocus(p?: Pick<SitePhoto, 'focusX' | 'focusY'> | null): string | undefined {
+  const x = p?.focusX ?? 50, y = p?.focusY ?? 50;
+  return x === 50 && y === 50 ? undefined : `${x}% ${y}%`;
+}
 /** Areas whose photographs illustrate one experience, partner or service. */
 export type PhotoSubjectArea = Exclude<PhotoArea, 'library' | 'house'>;
 /** Staff replacements for photographs of the house photography, by scene name. A scene without one keeps its own. */

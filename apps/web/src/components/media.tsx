@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useResource } from '@quintara/app-core';
-import { photoSrcSet, photoUrl } from '@quintara/domain';
+import { photoFocus, photoSrcSet, photoUrl } from '@quintara/domain';
 import type { SitePhoto } from '@quintara/domain';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
@@ -70,7 +70,7 @@ export function PhotoCover({ photos, children }: { photos?: SitePhoto[]; childre
   if (!cover) return <div className="cover">{children}</div>;
   return (
     <div className="cover with-photo">
-      <Photo path={cover.src} alt={cover.alt} eager sizes="(max-width: 1200px) 100vw, 1200px" className="cover-photo" />
+      <Photo path={cover.src} alt={cover.alt} eager sizes="(max-width: 1200px) 100vw, 1200px" className="cover-photo" style={photoFocus(cover) ? { objectPosition: photoFocus(cover) } : undefined} />
       <div className="cover-text">{children}</div>
       {cover.credit ? <small className="cover-credit">Photograph: {cover.credit}</small> : null}
     </div>
@@ -85,7 +85,7 @@ export function Gallery({ photos, title = 'Photographs' }: { photos?: SitePhoto[
     <section className="gallery" aria-label={title}>
       {rest.map((p) => (
         <figure key={p.id}>
-          <Photo path={p.src} alt={p.alt} sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 400px" />
+          <Photo path={p.src} alt={p.alt} sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 400px" style={photoFocus(p) ? { objectPosition: photoFocus(p) } : undefined} />
           {p.caption || p.credit ? <figcaption>{p.caption}{p.caption && p.credit ? ' ' : ''}{p.credit ? <span className="muted">Photograph: {p.credit}</span> : null}</figcaption> : null}
         </figure>
       ))}

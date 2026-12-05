@@ -55,7 +55,7 @@ function Detail({ experience, booking, onChanged }: { experience: Experience; bo
       <Body>{experience.description}</Body>
       <Divider />
       <Muted>Price</Muted>
-      <Body>{formatMoney(experience.memberPriceMinor, experience.currency)}{experience.memberPriceMinor ? ' per seat for members' : ''}</Body>
+      <Body>{experience.memberPriceMinor === null ? 'Shared with members' : `${formatMoney(experience.memberPriceMinor, experience.currency)}${experience.memberPriceMinor ? ' per seat for members' : ''}`}</Body>
       <Muted>{seatsLeft === null ? 'Date and seats' : 'Availability'}</Muted>
       <Body>{seatsLeft === null ? 'Shared with members' : seatsLeft > 0 ? `${seatsLeft} of ${experience.capacity} seats` : 'Full, waitlist open'}</Body>
       <Muted>Dress</Muted>

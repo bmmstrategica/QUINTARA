@@ -15,7 +15,7 @@ import { audit, requireStaffAny } from './context.ts';
 import type { RequestContext } from './context.ts';
 import type { Queryable, Row } from './db.ts';
 import { HttpError, notFound, validation } from './errors.ts';
-import { mediaPath } from './media.ts';
+import { dropIfUnused, mediaPath } from './media.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Enough for a full gallery, few enough that a page stays quick. */
@@ -36,13 +36,13 @@ export interface StaffPhotograph extends SitePhoto {
   width: number | null; height: number | null; createdAt: string;
 }
 
-const toSitePhoto = (row: Row): SitePhoto => ({ id: row.id as string, src: mediaPath(row.media_id as string), alt: row.alt_text as string, caption: row.caption as string, credit: row.credit as string });
+const toSitePhoto = (row: Row): SitePhoto => ({ id: row.id as string, src: mediaPath(row.media_id as string), alt: row.alt_text as string, caption: row.caption as string, credit: row.credit as string, focusX: Number(row.focus_x ?? 50), focusY: Number(row.focus_y ?? 50) });
 
 /** The photographs shown with each of these items, cover first. Items without any are left out of the map. */
 export async function photosFor(db: Queryable, area: PhotoSubjectArea, ids: string[]): Promise<Map<string, SitePhoto[]>> {
   const map = new Map<string, SitePhoto[]>();
   if (!ids.length) return map;
-  const rows = await db.query(`SELECT id, subject_id, media_id, alt_text, caption, credit FROM photographs
+  const rows = await db.query(`SELECT id, subject_id, media_id, alt_text, caption, credit, focus_x, focus_y FROM photographs
      WHERE area = $1 AND is_active AND subject_id = ANY($2::uuid[]) ORDER BY position, created_at`, [area, ids]);
   for (const row of rows) {
     const list = map.get(row.subject_id as string) ?? [];
@@ -103,8 +103,9 @@ export async function listSubjects(db: Queryable, ctx: RequestContext) {
 const textFields = {
   altText: z.string().trim().max(200), caption: z.string().trim().max(160), credit: z.string().trim().max(120),
   position: z.number().int().min(0).max(10000), isActive: z.boolean(),
+  focusX: z.number().int().min(0).max(100), focusY: z.number().int().min(0).max(100),
 };
-const createSchema = z.object({ area: z.enum(PHOTO_AREAS), subjectId: z.uuid().nullable().optional(), scene: z.enum(SCENES).optional(), imageId: z.uuid(), ...textFields }).partial({ altText: true, caption: true, credit: true, position: true, isActive: true });
+const createSchema = z.object({ area: z.enum(PHOTO_AREAS), subjectId: z.uuid().nullable().optional(), scene: z.enum(SCENES).optional(), imageId: z.uuid(), ...textFields }).partial({ altText: true, caption: true, credit: true, position: true, isActive: true, focusX: true, focusY: true });
 const updateSchema = z.object({ ...textFields, area: z.enum(PHOTO_AREAS), subjectId: z.uuid().nullable(), imageId: z.uuid() }).partial();
 
 /** The item a photograph illustrates must exist in the staff member's city; the library takes none. */
@@ -155,7 +156,7 @@ async function replaceHousePhoto(db: Queryable, marketId: string, staffId: strin
   await checkImage(db, d.imageId);
   const current = (await db.query<{ id: string; media_id: string }>(`SELECT id, media_id FROM photographs WHERE market_id = $1 AND area = 'house' AND scene = $2`, [marketId, scene]))[0];
   if (current) {
-    await db.query(`UPDATE photographs SET media_id = $2, alt_text = $3, caption = $4, credit = $5, is_active = $6, updated_at = now() WHERE id = $1`,
+    await db.query(`UPDATE photographs SET media_id = $2, alt_text = $3, caption = $4, credit = $5, is_active = $6, focus_x = 50, focus_y = 50, updated_at = now() WHERE id = $1`,
       [current.id, d.imageId, d.altText ?? '', d.caption ?? '', d.credit ?? '', d.isActive ?? true]);
     await audit(db, staffId, 'photograph.updated', 'photograph', current.id, { area: 'house', scene, imageId: d.imageId });
     if (current.media_id !== d.imageId) await dropUnused(db, current.media_id);
@@ -169,7 +170,7 @@ async function replaceHousePhoto(db: Queryable, marketId: string, staffId: strin
 
 /** The city's replacements for the house photography, by scene, for the apps. Hidden ones are left out. */
 export async function housePhotos(db: Queryable, marketId: string): Promise<HousePhotos> {
-  const rows = await db.query(`SELECT id, scene, media_id, alt_text, caption, credit FROM photographs WHERE market_id = $1 AND area = 'house' AND is_active`, [marketId]);
+  const rows = await db.query(`SELECT id, scene, media_id, alt_text, caption, credit, focus_x, focus_y FROM photographs WHERE market_id = $1 AND area = 'house' AND is_active`, [marketId]);
   return Object.fromEntries(rows.map((row) => [row.scene as string, toSitePhoto(row)]));
 }
 
@@ -200,8 +201,9 @@ export async function updatePhotograph(db: Queryable, ctx: RequestContext, id: s
   }
   if (d.imageId) await checkImage(db, d.imageId);
   await db.query(`UPDATE photographs SET area = $2, subject_id = $3, alt_text = COALESCE($4, alt_text), caption = COALESCE($5, caption), credit = COALESCE($6, credit),
-       position = COALESCE($7, position), is_active = COALESCE($8, is_active), media_id = COALESCE($9, media_id), updated_at = now() WHERE id = $1`,
-    [id, area, subjectId, d.altText ?? null, d.caption ?? null, d.credit ?? null, d.position ?? null, d.isActive ?? null, d.imageId ?? null]);
+       position = COALESCE($7, position), is_active = COALESCE($8, is_active), media_id = COALESCE($9, media_id),
+       focus_x = COALESCE($10, focus_x), focus_y = COALESCE($11, focus_y), updated_at = now() WHERE id = $1`,
+    [id, area, subjectId, d.altText ?? null, d.caption ?? null, d.credit ?? null, d.position ?? null, d.isActive ?? null, d.imageId ?? null, d.focusX ?? null, d.focusY ?? null]);
   await audit(db, staffId, 'photograph.updated', 'photograph', id, { ...d, ...(moving ? { from: { area: current.area, subjectId: current.subject_id } } : {}) });
   if (d.imageId && d.imageId !== current.media_id) await dropUnused(db, current.media_id);
 }
@@ -215,11 +217,4 @@ export async function deletePhotograph(db: Queryable, ctx: RequestContext, id: s
   await dropUnused(db, current.media_id);
 }
 
-/** Deletes a stored image nothing refers to any more. Anything still using it (a foreign key) keeps it. */
-async function dropUnused(db: Queryable, mediaId: string) {
-  try {
-    await db.query('DELETE FROM media WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM photographs WHERE media_id = $1)', [mediaId]);
-  } catch (error) {
-    if ((error as { code?: string }).code !== '23503') throw error;
-  }
-}
+const dropUnused = (db: Queryable, mediaId: string) => dropIfUnused(db, [mediaId]);

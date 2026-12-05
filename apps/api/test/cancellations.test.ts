@@ -23,12 +23,12 @@ test('staff cancel a paid booking with a full refund: seats freed, the member to
     const admin = await s.staff('admin@example.com');
     const r = await admin('POST', `/admin/v1/bookings/${booking.id}/cancel`, { reason: 'The host has fallen ill.', refund: 'full' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.deepEqual([r.body.status, r.body.refundedMinor, r.body.refundFailed], ['cancelled', aura.memberPriceMinor, false]);
+    assert.deepEqual([r.body.status, r.body.refundedMinor, r.body.refundFailed], ['cancelled', aura.memberPriceMinor!, false]);
     const mine = (await api.listBookings()).find((b) => b.id === booking.id)!;
-    assert.deepEqual([mine.status, mine.cancelledByQuintaraReason, mine.refundedMinor], ['cancelled', 'The host has fallen ill.', aura.memberPriceMinor]);
+    assert.deepEqual([mine.status, mine.cancelledByQuintaraReason, mine.refundedMinor], ['cancelled', 'The host has fallen ill.', aura.memberPriceMinor!]);
     assert.equal((await api.getExperience(aura.id)).seatsTaken, before - 1);
     const p = await paymentOf(s, booking.id);
-    assert.deepEqual([p.status, Number(p.refunded_minor)], ['refunded', aura.memberPriceMinor]);
+    assert.deepEqual([p.status, Number(p.refunded_minor)], ['refunded', aura.memberPriceMinor!]);
     const told = (await api.listNotifications()).map((n) => n.title);
     assert.ok(told.some((t) => t.includes('cancelled by Quintara') && t.includes('The host has fallen ill.')));
     assert.ok(told.some((t) => t.startsWith('We have refunded')));
@@ -41,7 +41,7 @@ test('a partial refund returns part of the payment; more than was paid is refuse
   try {
     const { aura, booking } = await paidBooking(s, 'daniel@example.com', 2);
     const admin = await s.staff('admin@example.com');
-    const paid = aura.memberPriceMinor * 2;
+    const paid = aura.memberPriceMinor! * 2;
     assert.equal((await admin('POST', `/admin/v1/bookings/${booking.id}/cancel`, { reason: 'One guest could not come.', refund: 'partial', amountMinor: paid + 1 })).status, 422);
     assert.equal((await admin('POST', `/admin/v1/bookings/${booking.id}/cancel`, { reason: 'One guest could not come.', refund: 'partial' })).status, 422);
     const r = await admin('POST', `/admin/v1/bookings/${booking.id}/cancel`, { reason: 'One guest could not come.', refund: 'partial', amountMinor: paid / 2 });
@@ -87,7 +87,7 @@ test('cancelling an experience cancels every booking and refunds everyone in ful
     assert.equal((await exp('PATCH', `/admin/v1/experiences/${a.aura.id}`, { status: 'cancelled' })).status, 409);
     const r = await exp('POST', `/admin/v1/experiences/${a.aura.id}/cancel`, { reason: 'Storm warning for the Atlantic Seaboard.' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.deepEqual([r.body.bookingsCancelled, r.body.refunds, r.body.refundsFailed, r.body.refundedMinor], [2, 2, 0, a.aura.memberPriceMinor * 3]);
+    assert.deepEqual([r.body.bookingsCancelled, r.body.refunds, r.body.refundsFailed, r.body.refundedMinor], [2, 2, 0, a.aura.memberPriceMinor! * 3]);
     for (const { api, booking } of [a, b]) {
       const mine = (await api.listBookings()).find((x) => x.id === booking.id)!;
       assert.deepEqual([mine.status, mine.cancelledByQuintaraReason], ['cancelled', 'Storm warning for the Atlantic Seaboard.']);
@@ -106,7 +106,7 @@ test('finance refund a payment from the ledger, in part then the rest; the payer
   try {
     const { api, booking, aura } = await paidBooking(s, 'thandi@example.com');
     const paymentId = (await s.db.query<{ id: string }>(`SELECT id FROM payments WHERE booking_id = $1 AND status = 'paid'`, [booking.id]))[0]!.id;
-    const price = aura.memberPriceMinor;
+    const price = aura.memberPriceMinor!;
     const desk = await s.staff('desk@example.com');
     assert.equal((await desk('POST', `/admin/v1/payments/${paymentId}/refund`, { reason: 'Goodwill.' })).status, 403);
     const admin = await s.staff('admin@example.com');
@@ -141,16 +141,16 @@ test('two refunds asked for at once: the ledger records exactly what the provide
     const refundsMade = new Set(s.payments.refunds.slice(before).map((r) => r.idempotencyKey)).size;
     assert.ok(refundsMade >= 1 && refundsMade <= 2);
     assert.equal(Number(p.refunded_minor), 500 * refundsMade, JSON.stringify(both.map((b) => b.status)));
-    assert.ok(aura.memberPriceMinor > 500);
+    assert.ok(aura.memberPriceMinor! > 500);
 
     // Two different refunds at once that together exceed what is left: never more than was paid goes back.
-    const left = aura.memberPriceMinor - Number(p.refunded_minor);
+    const left = aura.memberPriceMinor! - Number(p.refunded_minor);
     const sixty = Math.ceil(left * 0.6);
     const at = s.payments.refunds.length;
     const pair = await Promise.all([1, 2].map((n) => admin('POST', `/admin/v1/payments/${paymentId}/refund`, { reason: `Refund ${n}.`, amountMinor: sixty })));
     const sent = s.payments.refunds.slice(at).reduce((sum, r) => sum + r.amountMinor, 0);
     const after = await paymentOf(s, booking.id);
-    assert.ok(Number(after.refunded_minor) <= aura.memberPriceMinor, 'never more than was paid');
+    assert.ok(Number(after.refunded_minor) <= aura.memberPriceMinor!, 'never more than was paid');
     assert.equal(Number(after.refunded_minor) - Number(p.refunded_minor), sent, 'the ledger matches the provider');
     assert.ok(pair.some((r) => r.status === 200), JSON.stringify(pair.map((r) => [r.status, r.body])));
   } finally { await s.close(); }

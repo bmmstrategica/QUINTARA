@@ -128,6 +128,41 @@ export function createObjectMediaStore(db: Db, objects: ObjectStore): MediaStore
   };
 }
 
+/** Every column that holds a stored image. An image none of them names is no longer used anywhere. */
+const MEDIA_REFERENCES = [
+  ['photographs', 'media_id'], ['products', 'image_id'], ['tv_series', 'image_id'], ['tv_episodes', 'image_id'],
+  ['profiles', 'avatar_media_id'], ['home_slides', 'media_id'], ['home_collections', 'media_id'],
+] as const;
+const UNUSED = MEDIA_REFERENCES.map(([table, column]) => `NOT EXISTS (SELECT 1 FROM ${table} r WHERE r.${column} = m.id)`).join(' AND ');
+
+/**
+ * Deletes these stored images (with every size kept of them) if nothing uses them any more: called when a photograph
+ * is replaced or removed, so the space is freed at once. With object storage, their files follow (purgeDeletedMedia).
+ */
+export async function dropIfUnused(db: Queryable, ids: (string | null | undefined)[]): Promise<number> {
+  const list = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  if (!list.length) return 0;
+  try {
+    return (await db.query(`DELETE FROM media m WHERE m.id = ANY($1::uuid[]) AND ${UNUSED} RETURNING m.id`, [list])).length;
+  } catch (error) {
+    if ((error as { code?: string }).code === '23503') return 0; // still used by something added since
+    throw error;
+  }
+}
+
+/**
+ * Deletes stored images nothing uses: pictures replaced or removed anywhere (Maison pieces, Quintara TV, the home page,
+ * portraits), and uploads never attached to anything. An upload is given `graceMinutes` to be attached first.
+ */
+export async function sweepUnusedMedia(db: Queryable, graceMinutes = 60): Promise<number> {
+  try {
+    return (await db.query(`DELETE FROM media m WHERE m.created_at < now() - make_interval(mins => $1) AND ${UNUSED} RETURNING m.id`, [graceMinutes])).length;
+  } catch (error) {
+    if ((error as { code?: string }).code === '23503') return 0;
+    throw error;
+  }
+}
+
 /** Removes from the bucket the files of photographs deleted from the database (queued by a trigger). */
 export async function purgeDeletedMedia(db: Queryable, objects: ObjectStore, batch = 100): Promise<number> {
   const queued = await db.query<{ media_id: string }>('SELECT media_id FROM media_purge ORDER BY deleted_at LIMIT $1', [batch]);

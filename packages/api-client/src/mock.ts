@@ -57,7 +57,7 @@ const ZONE = 'Africa/Johannesburg';
 const MARKET = 'market-cape-town';
 const JOBURG = 'market-johannesburg';
 
-type ExperienceSeed = Omit<Experience, 'invited' | 'seatsTaken' | 'startsAt' | 'capacity' | 'openToGuests'> & { startsAt: string; capacity: number; openToGuests?: boolean; baseSeatsTaken: number; hidden: boolean; invitedMemberIds: string[] };
+type ExperienceSeed = Omit<Experience, 'invited' | 'seatsTaken' | 'startsAt' | 'capacity' | 'openToGuests' | 'priceMinor' | 'memberPriceMinor'> & { priceMinor: number; memberPriceMinor: number; startsAt: string; capacity: number; openToGuests?: boolean; baseSeatsTaken: number; hidden: boolean; invitedMemberIds: string[] };
 type MemberSeed = Omit<MemberProfile, 'connection' | 'avatarPath'>;
 
 const JOBURG_EXPERIENCES: ExperienceSeed[] = [
@@ -480,7 +480,7 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
     const { baseSeatsTaken: _base, hidden: _hidden, invitedMemberIds, openToGuests, ...rest } = seed;
     // Dates and seat counts are for members; guests and visitors are not sent them.
     const full = can(state.session, 'experiences.view_member');
-    return { ...rest, openToGuests: openToGuests ?? seed.admission === 'open', startsAt: full ? seed.startsAt : null, capacity: full ? seed.capacity : null, seatsTaken: full ? seatsTaken(seed) : null, invited: state.session ? invitedMemberIds.includes(state.session.memberId) : false };
+    return { ...rest, openToGuests: openToGuests ?? seed.admission === 'open', startsAt: full ? seed.startsAt : null, capacity: full ? seed.capacity : null, seatsTaken: full ? seatsTaken(seed) : null, priceMinor: full || seed.admission === 'open' ? seed.priceMinor : null, memberPriceMinor: full || seed.admission === 'open' ? seed.memberPriceMinor : null, invited: state.session ? invitedMemberIds.includes(state.session.memberId) : false };
   }
 
   function findExperience(id: string): ExperienceSeed {
@@ -1622,7 +1622,7 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
   const localDay = (iso: string, zone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
   const qeraExperiences = async (): Promise<QeraExperience[]> => (await api.listExperiences()).map((e) => ({
     id: e.id, title: e.title, category: e.category, when: e.startsAt ? qeraWhen(e.startsAt, e.timezone) : '', area: e.area, seatsLeft: e.capacity === null ? null : Math.max(0, e.capacity - (e.seatsTaken ?? 0)),
-    price: state.session ? (e.memberPriceMinor ? `${formatMoney(e.memberPriceMinor, e.currency)} a seat` : 'complimentary') : e.priceMinor ? `${formatMoney(e.priceMinor, e.currency)} a seat` : 'complimentary', admission: e.admission,
+    price: e.priceMinor === null ? 'shared with members only' : state.session ? (e.memberPriceMinor ? `${formatMoney(e.memberPriceMinor, e.currency)} a seat` : 'complimentary') : e.priceMinor ? `${formatMoney(e.priceMinor, e.currency)} a seat` : 'complimentary', admission: e.admission,
     ...(e.startsAt ? { date: localDay(e.startsAt, e.timezone), time: formatDateTime(e.startsAt, e.timezone).time } : {}),
   }));
 

@@ -216,3 +216,17 @@ label.small { font-size: 12px; color: var(--q-muted); display: grid; gap: 2px; m
 td.ann-main { min-width: 380px; }
 td.ann-main input, td.ann-main textarea { width: 100%; }
 .ann-link { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; margin-top: 6px; }
+/* Position: drag a photograph inside its frame to choose the part kept in view; smaller frames preview the others. */
+.position-tool { display: grid; gap: 12px; }
+.position-frame { position: relative; overflow: hidden; border-radius: 4px; background: var(--q-line); }
+.position-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+.position-frame.wide { aspect-ratio: 16 / 9; cursor: grab; touch-action: none; }
+.position-frame.wide:active { cursor: grabbing; }
+.position-frame.wide:focus-visible { outline: 2px solid var(--champ); outline-offset: 2px; }
+.position-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); pointer-events: none; }
+.position-previews { display: grid; grid-template-columns: 1fr 0.7fr 1.6fr; gap: 10px; align-items: end; }
+.position-previews figure { margin: 0; display: grid; gap: 4px; }
+.position-previews figcaption { font-size: 12px; color: var(--q-muted); }
+.position-frame.square { aspect-ratio: 1; }
+.position-frame.tall { aspect-ratio: 9 / 16; }
+.position-frame.banner { aspect-ratio: 3 / 1; }

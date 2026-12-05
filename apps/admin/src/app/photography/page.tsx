@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { PhotoSubjects, StaffPhotograph } from '@quintara/api-client';
 import type { PhotoArea, PhotoSubjectArea } from '@quintara/domain';
 import { HousePhotographs } from '@/components/house-photos';
+import { PhotoPosition } from '@/components/photo-position';
 import { PhotoUpload, thumb } from '@/components/photo-upload';
 import { Loaded, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
 
@@ -140,7 +141,7 @@ function AddPhotographs({ subjects, areas, initialArea, initialSubject, onAdded 
 function PhotoCard({ photo: p, subjects, areas, onChanged }: { photo: StaffPhotograph; subjects: PhotoSubjects; areas: PhotoArea[]; onChanged: () => void }) {
   const { api } = useAdmin();
   const { run, pending, error } = useRun();
-  const [open, setOpen] = useState<'crop' | 'move' | null>(null);
+  const [open, setOpen] = useState<'position' | 'crop' | 'move' | null>(null);
   const [moveArea, setMoveArea] = useState<PhotoArea>(p.area);
   const [moveTo, setMoveTo] = useState(p.subjectId ?? '');
   const save = (changes: Parameters<typeof api.updatePhotograph>[1]) => run(() => api.updatePhotograph(p.id, changes), onChanged);
@@ -150,7 +151,7 @@ function PhotoCard({ photo: p, subjects, areas, onChanged }: { photo: StaffPhoto
   };
   return (
     <article className="photo-card" aria-label={p.alt || p.caption || 'Photograph'}>
-      <img src={thumb(p.src, 340)} alt={p.alt} />
+      <img src={thumb(p.src, 340)} alt={p.alt} style={{ objectPosition: `${p.focusX ?? 50}% ${p.focusY ?? 50}%` }} />
       <div className="photo-card-body">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <span className="chip gold">{p.area === 'library' ? 'Library' : ONE[p.area]}</span>
@@ -165,9 +166,10 @@ function PhotoCard({ photo: p, subjects, areas, onChanged }: { photo: StaffPhoto
         {error ? <p className="error" role="alert">{error}</p> : null}
         <div className="row">
           {p.area !== 'library' ? <button className="btn ghost" disabled={pending} onClick={() => void save({ isActive: !p.isActive })}>{p.isActive ? 'Hide' : 'Show'}</button> : null}
+          <button className="btn ghost" aria-expanded={open === 'position'} onClick={() => setOpen(open === 'position' ? null : 'position')}>{open === 'position' ? 'Close' : 'Position'}</button>
           <button className="btn ghost" aria-expanded={open === 'crop'} onClick={() => setOpen(open === 'crop' ? null : 'crop')}>{open === 'crop' ? 'Close' : 'Crop'}</button>
           <button className="btn ghost" aria-expanded={open === 'move'} onClick={() => setOpen(open === 'move' ? null : 'move')}>{open === 'move' ? 'Close' : 'Move'}</button>
-          <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm('Remove this photograph? It is deleted unless it is also used elsewhere.')) void run(() => api.deletePhotograph(p.id), onChanged); }}>Remove</button>
+          <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm('Remove this photograph? It is deleted from storage too, unless it is also used elsewhere.')) void run(() => api.deletePhotograph(p.id), onChanged); }}>Remove</button>
         </div>
         {open === 'move' ? (
           <form className="form" onSubmit={(event) => { event.preventDefault(); void run(() => api.updatePhotograph(p.id, { area: moveArea, subjectId: moveArea === 'library' ? null : moveTo }), () => { setOpen(null); onChanged(); }); }}>
@@ -179,6 +181,10 @@ function PhotoCard({ photo: p, subjects, areas, onChanged }: { photo: StaffPhoto
             <SubjectPicker area={moveArea} subjects={subjects} value={moveTo} onChange={setMoveTo} label="Which" />
             <div><button className="btn" disabled={pending || (moveArea !== 'library' && !moveTo)}>Move</button></div>
           </form>
+        ) : null}
+        {open === 'position' ? (
+          <PhotoPosition src={p.src} alt={p.alt} focusX={p.focusX} focusY={p.focusY} onCancel={() => setOpen(null)}
+            onSave={async (focus) => { await api.updatePhotograph(p.id, focus); setOpen(null); onChanged(); }} />
         ) : null}
         {open === 'crop' ? (
           <PhotoUpload frame="landscape" source={p.src} actionLabel="Save the crop" hint="Cropping starts from the photograph now in use. To bring back a part already cut away, upload the original again"

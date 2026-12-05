@@ -13,7 +13,7 @@ import { audit, requireMember, requireStaff } from './context.ts';
 import type { RequestContext } from './context.ts';
 import type { Db, Queryable, Row } from './db.ts';
 import { conflict, HttpError, notFound, validation } from './errors.ts';
-import { mediaPath } from './media.ts';
+import { mediaPath, dropIfUnused } from './media.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const day = (value: unknown) => (value ? (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10) : null);
@@ -235,18 +235,21 @@ export async function updateHomeSlide(db: Db, ctx: RequestContext, id: string, b
   const parsed = z.object({ caption: z.string().trim().max(160), position: z.number().int().min(0).max(10000), isActive: z.boolean(), imageId: z.uuid() }).partial().safeParse(body);
   if (!parsed.success) throw validation(parsed.error.issues);
   const d = parsed.data;
-  const slide = UUID.test(id) ? (await db.query<{ kind: string }>('SELECT kind FROM home_slides WHERE id = $1', [id]))[0] : undefined;
+  const slide = UUID.test(id) ? (await db.query<{ kind: string; media_id: string | null }>('SELECT kind, media_id FROM home_slides WHERE id = $1', [id]))[0] : undefined;
   if (!slide) throw notFound('This slide does not exist.');
   if (d.imageId && slide.kind !== 'image') throw new HttpError(422, 'Only a photograph slide can take a photograph.', { imageId: 'Not a photograph slide' });
   if (d.imageId && !(await db.query('SELECT 1 FROM media WHERE id = $1', [d.imageId]))[0]) throw new HttpError(422, 'That photograph was not found.', { imageId: 'Not found' });
   await db.query('UPDATE home_slides SET caption = COALESCE($2, caption), position = COALESCE($3, position), is_active = COALESCE($4, is_active), media_id = COALESCE($5, media_id) WHERE id = $1',
     [id, d.caption ?? null, d.position ?? null, d.isActive ?? null, d.imageId ?? null]);
   await audit(db, staffId, 'home_slide.updated', 'home_slide', id, d.imageId ? { imageId: d.imageId } : undefined);
+  // A replaced photograph is deleted at once, unless it is used somewhere else too.
+  if (d.imageId && d.imageId !== slide.media_id) await dropIfUnused(db, [slide.media_id]);
 }
 
 export async function deleteHomeSlide(db: Db, ctx: RequestContext, id: string): Promise<void> {
   const staffId = requireStaff(ctx, 'admin.content.manage');
-  const rows = UUID.test(id) ? await db.query('DELETE FROM home_slides WHERE id = $1 RETURNING id', [id]) : [];
+  const rows = UUID.test(id) ? await db.query<{ media_id: string | null }>('DELETE FROM home_slides WHERE id = $1 RETURNING id, media_id', [id]) : [];
   if (!rows[0]) throw notFound('This slide does not exist.');
   await audit(db, staffId, 'home_slide.deleted', 'home_slide', id);
+  await dropIfUnused(db, [rows[0].media_id]);
 }

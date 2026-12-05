@@ -37,7 +37,7 @@ function Detail({ experience: e, guests, members, onChanged }: { experience: Sta
   return (
     <>
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <div><h1>{e.title}</h1><p className="lede">{fmtDate(e.startsAt, e.timezone)}. {e.venueName}{e.area ? `, ${e.area}` : ''}. {ADMISSION_LABEL[e.admission]}{e.openToGuests ? ', open to guests' : ', members only'}. {fmtMoney(e.memberPriceMinor, e.currency)}.</p></div>
+        <div><h1>{e.title}</h1><p className="lede">{fmtDate(e.startsAt, e.timezone)}. {e.venueName}{e.area ? `, ${e.area}` : ''}. {ADMISSION_LABEL[e.admission]}{e.openToGuests ? ', open to guests' : ', members only'}. {fmtMoney(e.memberPriceMinor ?? 0, e.currency)}.</p></div>
         <div className="row">
           {canEdit ? <Link className="btn ghost" href={`/photography?area=experience&subject=${e.id}`}>Photographs</Link> : null}
           <span className={`chip ${e.status === 'published' ? 'ok' : 'gold'}`}>{e.status[0]?.toUpperCase() + e.status.slice(1)}</span>
@@ -57,7 +57,7 @@ function Detail({ experience: e, guests, members, onChanged }: { experience: Sta
         </div>
       </div> : null}
 
-      {canEdit && e.memberPriceMinor > 0 ? (
+      {canEdit && (e.memberPriceMinor ?? 0) > 0 ? (
         <div className="panel">
           <div className="row">
             <strong style={{ fontWeight: 500 }}>Payment rules</strong>

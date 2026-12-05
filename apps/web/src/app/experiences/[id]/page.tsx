@@ -42,7 +42,8 @@ function ExperienceDetail({ experience, booking, related, statusOf, onChanged }:
   // Guests and visitors are not sent the date or the seat counts.
   const when = experience.startsAt ? formatDateTime(experience.startsAt, experience.timezone) : null;
   const seatsLeft = experience.capacity === null ? null : experience.capacity - (experience.seatsTaken ?? 0);
-  const memberPriceDiffers = experience.memberPriceMinor !== experience.priceMinor;
+  const priceKnown = experience.priceMinor !== null && experience.memberPriceMinor !== null;
+  const memberPriceDiffers = priceKnown && experience.memberPriceMinor !== experience.priceMinor;
   const cover = experience.photos?.[0];
 
   return (
@@ -90,11 +91,11 @@ function ExperienceDetail({ experience, booking, related, statusOf, onChanged }:
         </div>
         <aside className="bookcard" aria-label="Booking">
           <div className="from">{experience.priceMinor ? 'Per seat' : 'Price'}</div>
-          <div className="big price">{formatMoney(isMember && memberPriceDiffers ? experience.memberPriceMinor : experience.priceMinor, experience.currency)}</div>
+          <div className="big price">{priceKnown ? formatMoney((isMember && memberPriceDiffers ? experience.memberPriceMinor : experience.priceMinor) ?? 0, experience.currency) : 'For members'}</div>
           <dl>
             {memberPriceDiffers ? (isMember
-              ? <><dt>Before the member price</dt><dd>{formatMoney(experience.priceMinor, experience.currency)} per seat</dd></>
-              : <><dt>Members</dt><dd>{formatMoney(experience.memberPriceMinor, experience.currency)} per seat</dd></>) : null}
+              ? <><dt>Before the member price</dt><dd>{formatMoney(experience.priceMinor ?? 0, experience.currency)} per seat</dd></>
+              : <><dt>Members</dt><dd>{formatMoney(experience.memberPriceMinor ?? 0, experience.currency)} per seat</dd></>) : null}
             <dt>Date</dt><dd>{when ? `${when.long}, ${when.time}` : 'Shared with members'}</dd>
             <dt>Availability</dt><dd>{seatsLeft === null ? 'Shared with members' : seatsLeft > 0 ? `${seatsLeft} of ${experience.capacity} seats left` : 'Full, waitlist open'}</dd>
           </dl>

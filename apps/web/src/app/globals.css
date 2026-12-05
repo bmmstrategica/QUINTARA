@@ -1266,8 +1266,6 @@ a.portrait { text-decoration: none; }
 .announce-text p span { color: var(--q-muted); }
 .announce-tag { font-size: .68rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--q-accent); border: 1px solid color-mix(in srgb, var(--q-champagne) 60%, transparent); border-radius: 999px; padding: 3px 9px; }
 .announce-link { font-size: .9rem; font-weight: 500; color: var(--q-ink); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.announce-x { flex: none; width: 32px; height: 32px; margin-top: -4px; border-radius: 50%; border: 0; background: none; color: var(--q-muted); display: grid; place-items: center; cursor: pointer; }
-.announce-x:hover { color: var(--q-ink); background: var(--q-surface); }
 /* Business: the list's column may shrink to the screen, so its row of filters scrolls instead of widening the page;
    on a phone each listing's actions go under its text. */
 .biz-split > * { min-width: 0; }
@@ -1312,4 +1310,20 @@ hr { align-self: stretch; width: 100%; height: 0; margin: 1.2rem 0; border: 0; b
 @media (max-width: 760px) {
   .hero-full { height: auto; min-height: max(82svh, 560px); display: flex; flex-direction: column; justify-content: flex-end; }
   .hero-copy { position: relative; bottom: auto; width: 100%; padding-top: calc(var(--hdr) + 32px); padding-bottom: 64px; }
+}
+/* Explore: the phone's second tab, as the mockup's phone menu — tiles in a grid, a champagne icon over each name. */
+.explore-page { padding: clamp(24px, 5vw, 64px) 0 3rem; }
+.explore-page > h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); margin-top: 4px; }
+.explore-page > .lede { max-width: 560px; margin: 10px 0 26px; }
+.explore-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 760px; }
+.explore-tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 22px 8px 18px; background: var(--q-surface); border: 1px solid var(--q-line); border-radius: 6px; color: var(--q-ink); text-decoration: none; transition: border-color .2s; }
+.explore-tile:hover, .explore-tile:focus-visible { border-color: var(--q-champagne); }
+.explore-tile b { font-weight: 500; font-size: 14px; letter-spacing: .02em; }
+.explore-tile small { color: var(--q-muted); font-size: 12px; line-height: 1.4; }
+.explore-ic { color: var(--q-champagne); display: grid; place-items: center; height: 28px; }
+.explore-tile.wide { grid-column: span 2; }
+@media (max-width: 520px) {
+  .explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .explore-tile.wide { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; text-align: left; gap: 14px; padding: 18px; }
+  .explore-tile.wide b { min-width: 3.5em; }
 }

@@ -29,7 +29,7 @@ const visibility = (ctx: RequestContext) =>
     : `AND e.open_to_guests AND NOT e.is_hidden`;
 
 /**
- * Dates and seat counts are for members. For guests and visitors they are left out of the reply altogether,
+ * Dates and seat counts are for members, and so are prices, except for open-booking (public) experiences. For guests and visitors they are left out of the reply altogether,
  * not merely hidden by the apps. Staff screens pass `full`.
  */
 export function toExperience(row: Row, full = true): Experience {
@@ -50,8 +50,8 @@ export function toExperience(row: Row, full = true): Experience {
     included: row.included as string[],
     capacity: full ? Number(row.capacity) : null,
     seatsTaken: full ? Number(row.seats_taken) : null,
-    priceMinor: Number(row.price_minor),
-    memberPriceMinor: Number(row.member_price_minor),
+    priceMinor: full || row.admission === 'open' ? Number(row.price_minor) : null,
+    memberPriceMinor: full || row.admission === 'open' ? Number(row.member_price_minor) : null,
     currency: (row.currency_code as string).trim(),
     admission: row.admission as Experience['admission'],
     guestPolicy: row.guest_policy as string,
@@ -121,7 +121,7 @@ export async function bookExperience(db: Db, ctx: RequestContext, experienceId: 
     const existing = await tx.query('SELECT 1 FROM experience_bookings WHERE experience_id = $1 AND member_id = $2 AND status = ANY($3::text[])', [experienceId, session.memberId, LIVE]);
     if (existing[0]) throw conflict('You already have a booking for this experience.');
 
-    const amountDue = experience.memberPriceMinor * seats;
+    const amountDue = (experience.memberPriceMinor ?? 0) * seats;
     // A paid experience holds the seats while the member pays; a complimentary one is confirmed at once.
     const status: BookingStatus =
       experience.admission === 'application_required' ? 'applied' : (experience.seatsTaken ?? 0) + seats > (experience.capacity ?? 0) ? 'waitlisted' : amountDue > 0 ? 'awaiting_payment' : 'confirmed';

@@ -68,7 +68,7 @@ function contract(name: string, fresh: () => Promise<QuintaraApi> | QuintaraApi)
       const aura = await byTitle(api, 'The Aura Enclave');
       const held = await api.bookExperience(aura.id, 2);
       assert.equal(held.status, 'awaiting_payment');
-      assert.equal(held.amountDueMinor, aura.memberPriceMinor * 2);
+      assert.equal(held.amountDueMinor, aura.memberPriceMinor! * 2);
       assert.ok(held.paymentDueAt && Date.parse(held.paymentDueAt) > Date.now());
       assert.equal((await api.getExperience(aura.id)).seatsTaken, aura.seatsTaken! + 2);   // held seats are not for sale
       const paid = await api.payBooking(held.id);
@@ -76,7 +76,7 @@ function contract(name: string, fresh: () => Promise<QuintaraApi> | QuintaraApi)
       await assert.rejects(api.payBooking(held.id), fails('conflict'));                  // nothing left to pay
       assert.ok((await api.listNotifications()).some((n) => n.title.includes('The Aura Enclave')));
       const cancelled = await api.cancelBooking(held.id);
-      assert.deepEqual([cancelled.status, cancelled.refundedMinor], ['cancelled', aura.memberPriceMinor * 2]);
+      assert.deepEqual([cancelled.status, cancelled.refundedMinor], ['cancelled', aura.memberPriceMinor! * 2]);
       assert.equal((await api.getExperience(aura.id)).seatsTaken, aura.seatsTaken);
       await assert.rejects(api.payBooking('no-such-booking'), fails('not_found'));
     });
@@ -584,6 +584,11 @@ function contract(name: string, fresh: () => Promise<QuintaraApi> | QuintaraApi)
       const open = await api.listExperiences();
       assert.ok(open.length > 0);
       for (const e of open) { assert.equal(e.startsAt, null); assert.equal(e.capacity, null); assert.equal(e.seatsTaken, null); assert.equal(e.openToGuests, true); }
+      // Prices too, unless the experience is open booking (public).
+      for (const e of open) {
+        if (e.admission === 'open') assert.equal(typeof e.priceMinor, 'number');
+        else { assert.equal(e.priceMinor, null, e.title); assert.equal(e.memberPriceMinor, null, e.title); }
+      }
       const one = await api.getExperience(open[0]!.id);
       assert.equal(one.startsAt, null);
       assert.equal(one.capacity, null);
@@ -591,7 +596,7 @@ function contract(name: string, fresh: () => Promise<QuintaraApi> | QuintaraApi)
       assert.ok((await api.listExperiences()).every((e) => e.startsAt === null && e.seatsTaken === null));
       await api.signOut();
       await api.signIn(MEMBER);
-      assert.ok((await api.listExperiences()).every((e) => typeof e.startsAt === 'string' && typeof e.capacity === 'number'));
+      assert.ok((await api.listExperiences()).every((e) => typeof e.startsAt === 'string' && typeof e.capacity === 'number' && typeof e.memberPriceMinor === 'number'));
     });
 
     test('a guest creates a personal account, signs in again later, and holds no member powers', async () => {

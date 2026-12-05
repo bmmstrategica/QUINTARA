@@ -116,7 +116,7 @@ export function Header() {
       ) : null}
       <nav className="tabbar" aria-label="Quick links">
         <Link href="/" aria-current={at('/') ? 'page' : undefined}><Icon name="home" size={22} />Home</Link>
-        <Link href="/experiences" aria-current={at('/experiences') ? 'page' : undefined}><Icon name="compass" size={22} />Explore</Link>
+        <Link href="/explore" aria-current={at('/explore') ? 'page' : undefined}><Icon name="compass" size={22} />Explore</Link>
         <Link className="orbtab" href={account ? '/qera' : '/join'} aria-current={at('/qera') ? 'page' : undefined}
           onClick={(event) => { if (account && pathname !== '/qera' && openQeraMessenger()) event.preventDefault(); }}><span className="qtab" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-1.9z" /></svg></span>QÉRA</Link>
         <Link href={isMember ? '/members' : '/apply'} aria-current={at('/members') ? 'page' : undefined}><Icon name="users" size={22} />Club</Link>

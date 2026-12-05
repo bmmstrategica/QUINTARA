@@ -8,7 +8,7 @@ import { audit, requireStaff } from './context.ts';
 import type { RequestContext } from './context.ts';
 import type { Queryable, Row } from './db.ts';
 import { conflict, HttpError, notFound, validation } from './errors.ts';
-import { mediaPath } from './media.ts';
+import { mediaPath, dropIfUnused } from './media.ts';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const MAX_PER_CITY = 12;
@@ -66,10 +66,13 @@ export async function updateCollection(db: Queryable, ctx: RequestContext, id: s
   await checkImage(db, parsed.data.imageId);
   // Staff work in one city at a time: a collection of another city is not theirs to change from here.
   const where = 'WHERE id = $1 AND market_id = $2';
+  const before = entries.some(([k]) => k === 'imageId') ? (await db.query<{ media_id: string | null }>('SELECT media_id FROM home_collections WHERE id = $1 AND market_id = $2', [id, ctx.marketId]))[0] : undefined;
   if (entries.length) {
     const done = await db.query(`UPDATE home_collections SET ${entries.map(([k], i) => `${COLUMNS[k]} = $${i + 3}`).join(', ')}, updated_at = now() ${where} RETURNING id`, [id, ctx.marketId, ...entries.map(([, v]) => v)]);
     if (!done[0]) throw notFound('This collection does not exist.');
     await audit(db, staffId, 'home_collection.updated', 'home_collection', id, Object.fromEntries(entries));
+    // A replaced (or removed) photograph is deleted at once, unless it is used somewhere else too.
+    if (before?.media_id && before.media_id !== parsed.data.imageId) await dropIfUnused(db, [before.media_id]);
   }
   const row = (await db.query(`SELECT * FROM home_collections ${where}`, [id, ctx.marketId]))[0];
   if (!row) throw notFound('This collection does not exist.');
@@ -78,7 +81,8 @@ export async function updateCollection(db: Queryable, ctx: RequestContext, id: s
 
 export async function deleteCollection(db: Queryable, ctx: RequestContext, id: string): Promise<void> {
   const staffId = requireStaff(ctx, 'admin.content.manage');
-  const row = UUID.test(id) ? (await db.query<{ title: string }>('DELETE FROM home_collections WHERE id = $1 AND market_id = $2 RETURNING title', [id, ctx.marketId]))[0] : undefined;
+  const row = UUID.test(id) ? (await db.query<{ title: string; media_id: string | null }>('DELETE FROM home_collections WHERE id = $1 AND market_id = $2 RETURNING title, media_id', [id, ctx.marketId]))[0] : undefined;
   if (!row) throw notFound('This collection does not exist.');
   await audit(db, staffId, 'home_collection.deleted', 'home_collection', id, { title: row.title });
+  await dropIfUnused(db, [row.media_id]);
 }

@@ -33,9 +33,11 @@ export function accessLabel(experience: Pick<Experience, 'admission' | 'openToGu
 /** The house photograph that suits an experience until staff add its own. */
 export const experienceScene = (e: Pick<Experience, 'id' | 'title' | 'category'>) => sceneFor(`${e.title} ${e.category}`, e.id);
 
-/** The price as members see it: the member price where there is one. */
+/** The price as members see it: the member price where there is one. Guests and visitors are sent a price only for
+    open-booking (public) experiences; otherwise it reads "Price for members". */
 export function priceLine(e: Pick<Experience, 'priceMinor' | 'memberPriceMinor' | 'currency'>, member: boolean) {
-  return formatMoney(member ? e.memberPriceMinor : e.priceMinor, e.currency);
+  const price = member ? e.memberPriceMinor : e.priceMinor;
+  return price === null ? 'Price for members' : formatMoney(price, e.currency);
 }
 
 /** Seats left, when the viewer is sent seat numbers (guests and visitors are not). */
