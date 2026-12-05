@@ -249,6 +249,19 @@ itself once the records resolve, usually within an hour.
       no script errors.
     - Home, Experiences, Search, The Club, Membership, Sign in, Lifestyle, TV, Maison, Apply and Join load
       (200).
+- **QÉRA's WhatsApp connection always shown (5 December 2026, approved by Quintara):** web app only.
+  - Commit `fabac99`, deployment `dpl_285FrqFQDDjgYpcVESLUP2g3cPZe`.
+  - To roll back, promote `dpl_D7ut3wLUT8UBHkor8gzUuWbZXokA` in Vercel.
+  - No API, database, admin console or Maison shop change.
+  - What changed: the WhatsApp card under "Bring QÉRA into your day" (and WhatsApp in the messenger box) is
+    shown, as the mockup, even while Quintara's WhatsApp number is not set up. Until it is, "Connect WhatsApp"
+    opens the QÉRA on WhatsApp page, which says it is not available yet.
+  - Still to do to switch it on: the six `WHATSAPP_*` settings from Quintara's Meta WhatsApp Business account, on
+    the production API (see Environment above), and Meta's webhook pointed at the API.
+  - Before the deploy: type checks passed; end-to-end 35 of 35 passed; the section was checked with WhatsApp
+    switched off, as in production.
+  - **Checked live:** QÉRA shows the Calendar and WhatsApp cards on desktop and phone, with no sideways
+    scrolling and no script errors. The main pages load (200).
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
