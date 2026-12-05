@@ -273,6 +273,17 @@ itself once the records resolve, usually within an hour.
     - Reference screenshots: 20 light-theme screens updated, no dark-theme screen changed.
   - **Checked live:** in the light theme the footer is emerald with white text, links and logo; in the dark theme
     it is as before. The main pages load (200) with no script errors.
+- **Social accounts in the footer (5 December 2026, approved by Quintara):** web app only.
+  - Commit `3ae7f33`, deployment `dpl_8HmJgVxp7H2XoPHHLnXPKevUvcku`.
+  - To roll back, promote `dpl_EFK9VrFFHQ9D1gtbtFiHrVcfejCx` in Vercel.
+  - No API, database, admin console or Maison shop change.
+  - What changed: beneath the footer's logo, with space above, round icon links to Quintara's Instagram, Facebook,
+    LinkedIn and TikTok, in the order quintaralifestyle.com shows them. Each opens in a new tab.
+  - The TikTok link is the plain profile address (the site's was a share link with tracking and a personal user
+    id).
+  - Before the deploy: accessibility and route tests passed (8 of 8); reference screenshots updated.
+  - **Checked live:** the four links point to the right accounts and open in a new tab, on desktop and phone, with
+    no sideways scrolling and no script errors. The main pages load (200).
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
