@@ -14,10 +14,17 @@
  * Files are served under an unguessable id with headers that stop a browser treating them as anything but an image.
  */
 import sharp from 'sharp';
+
+// The API runs in a small container (512 MB on the current plan). Without these, a large camera original made the
+// process run out of memory: libvips kept decoded images in its cache and decoded the photograph once per copy, all
+// at the same time. One photograph is now worked on with two threads and nothing cached; the results are the same.
+sharp.cache(false);
+sharp.concurrency(2);
 import { z } from 'zod';
 import { audit, requireMember, requireStaffAny } from './context.ts';
 import type { RequestContext } from './context.ts';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { Db, Queryable } from './db.ts';
 import type { ObjectStore } from './objects.ts';
 import { HttpError, notFound, validation } from './errors.ts';
@@ -182,8 +189,62 @@ export function photoOptionsFromQuery(query: Record<string, string | undefined>)
 
 const tooLarge = (limit: number) => new HttpError(413, `Photographs can be up to ${Math.round(limit / 1024 / 1024)} MB.`, { file: 'Too large' });
 
+/**
+ * Memory. Making a master costs about 15 bytes for each of its pixels (20 are allowed, for the copies after it) while it is decoded, resized and encoded (measured:
+ * 4096 px about 180 MB, 8000 px about 610 MB). The server's memory limit is read from its container, and a master that
+ * would not fit is kept at the largest size that does, so an upload never stops the API. On a server with room enough,
+ * nothing is reduced.
+ */
+const BYTES_PER_MASTER_PIXEL = 20;
+const MEMORY_MARGIN = 128 * 1024 * 1024;
+let containerLimit: number | null | undefined;
+function memoryLimit(): number | null {
+  if (containerLimit !== undefined) return containerLimit;
+  containerLimit = null;
+  // MEMORY_LIMIT_MB sets it by hand (tests, or a host that does not expose its container's limit).
+  const set = Number(process.env.MEMORY_LIMIT_MB);
+  if (Number.isFinite(set) && set > 0) return (containerLimit = set * 1024 * 1024);
+  for (const file of ['/sys/fs/cgroup/memory.max', '/sys/fs/cgroup/memory/memory.limit_in_bytes']) {
+    try {
+      const text = readFileSync(file, 'utf8').trim();
+      const n = Number(text);
+      // "max", or the huge number cgroup v1 reports for "no limit", means none.
+      if (Number.isFinite(n) && n > 0 && n < 2 ** 50) { containerLimit = n; break; }
+    } catch { /* not in a container */ }
+  }
+  return containerLimit;
+}
+/** The most pixels a master may have right now; Infinity where the server sets no limit. */
+export function masterPixelBudget(limit = memoryLimit(), rss = process.memoryUsage().rss): number {
+  if (!limit) return Infinity;
+  return Math.max(4_000_000, Math.floor((limit - rss - MEMORY_MARGIN) / BYTES_PER_MASTER_PIXEL));
+}
+/** Copies for screens go up to this width; a larger master is served as it is (its WebP copy alone took 1.4 GB at 8000 px). */
+const LARGEST_COPY: number = Math.max(...PHOTO_WIDTHS);
+
+/** One photograph is processed at a time: two at once would need twice the memory. */
+let queue: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
+  const run = queue.then(work, work);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+/** Masters up to this many pixels are encoded with mozjpeg; larger ones with the standard encoder (see processPhoto). */
+const MOZJPEG_MAX_PIXELS = 12_000_000;
+/** How many pixels the master will have: the upright photograph, cropped as asked, fitted inside maxEdge. */
+function masterPixels(upright: { width: number; height: number }, options: PhotoOptions) {
+  const w = upright.width * (options.crop?.width ?? 1), h = upright.height * (options.crop?.height ?? 1);
+  const scale = Math.min(1, options.maxEdge / Math.max(w, h));
+  return Math.round(w * scale) * Math.round(h * scale);
+}
+
 /** Checks a photograph, turns it upright, crops and resizes it as asked, and makes the screen copies. */
-export async function processPhoto(bytes: Buffer, declared: string, options: PhotoOptions, limit = MAX_UPLOAD_BYTES): Promise<ProcessedPhoto> {
+export function processPhoto(bytes: Buffer, declared: string, options: PhotoOptions, limit = MAX_UPLOAD_BYTES): Promise<ProcessedPhoto> {
+  return oneAtATime(() => processOne(bytes, declared, options, limit));
+}
+
+async function processOne(bytes: Buffer, declared: string, asked: PhotoOptions, limit: number): Promise<ProcessedPhoto> {
   if (bytes.length > limit) throw tooLarge(limit);
   if (!(UPLOAD_TYPES as readonly string[]).includes(declared) || sniff(bytes) !== declared) throw new HttpError(422, 'That file is not a JPEG, PNG, WebP, AVIF or TIFF image.', { file: 'Not an image' });
   const open = () => sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error', sequentialRead: true });
@@ -193,6 +254,9 @@ export async function processPhoto(bytes: Buffer, declared: string, options: Pho
   if (meta.width * meta.height > MAX_INPUT_PIXELS) throw new HttpError(422, 'That photograph has too many pixels. Up to 120 megapixels can be uploaded.', { file: 'Too many pixels' });
   // Upright size: phones often store a portrait photograph sideways with a note to turn it.
   const upright = meta.autoOrient ?? { width: meta.width, height: meta.height };
+  // Kept within the memory the server has: the longest side is reduced only as far as needed.
+  const budget = masterPixelBudget(), wanted = masterPixels(upright, asked);
+  const options = wanted <= budget ? asked : { ...asked, maxEdge: Math.max(320, Math.floor(Math.min(asked.maxEdge, Math.max(upright.width * (asked.crop?.width ?? 1), upright.height * (asked.crop?.height ?? 1))) * Math.sqrt(budget / wanted))) };
 
   let pipeline = open().rotate();
   if (options.crop) {
@@ -207,16 +271,20 @@ export async function processPhoto(bytes: Buffer, declared: string, options: Pho
   const encoded = alpha
     ? await pipeline.png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer({ resolveWithObject: true })
     // High quality keeps full colour detail (no chroma subsampling) so fabrics, type and edges stay clean.
-    : await pipeline.jpeg({ quality: options.quality, mozjpeg: true, chromaSubsampling: options.quality >= 90 ? '4:4:4' : '4:2:0' }).toBuffer({ resolveWithObject: true });
+    // mozjpeg makes a smaller file at the same quality, but holds the whole image's coefficients in memory: above about
+    // 12 megapixels the standard encoder (with optimised Huffman tables) is used instead, at the same quality setting.
+    : await pipeline.jpeg({ quality: options.quality, chromaSubsampling: options.quality >= 90 ? '4:4:4' : '4:2:0', ...(masterPixels(upright, options) <= MOZJPEG_MAX_PIXELS ? { mozjpeg: true } : { optimiseCoding: true }) }).toBuffer({ resolveWithObject: true });
   const master: StoredImage = { contentType: alpha ? 'image/png' : 'image/jpeg', bytes: encoded.data, width: encoded.info.width, height: encoded.info.height };
 
   // WebP copies: every standard width smaller than the master, and one at the master's own size.
-  const widths = [...PHOTO_WIDTHS.filter((w) => w < master.width), master.width];
+  const widths = [...new Set([...PHOTO_WIDTHS.filter((w) => w < master.width), Math.min(master.width, LARGEST_COPY)])];
   const webpQuality = Math.min(options.quality, 95);
-  const variants = await Promise.all(widths.map(async (width) => {
-    const out = await sharp(master.bytes).resize({ width, kernel: 'lanczos3' }).webp({ quality: webpQuality, alphaQuality: 100, smartSubsample: true, effort: 5 }).toBuffer({ resolveWithObject: true });
-    return { contentType: 'image/webp' as const, bytes: out.data, width: out.info.width, height: out.info.height };
-  }));
+  // One copy at a time, so only one decoded image is held in memory at once.
+  const variants: StoredImage[] = [];
+  for (const width of widths) {
+    const out = await sharp(master.bytes, { sequentialRead: true }).resize({ width, kernel: 'lanczos3' }).webp({ quality: webpQuality, alphaQuality: 100, smartSubsample: true, effort: 5 }).toBuffer({ resolveWithObject: true });
+    variants.push({ contentType: 'image/webp', bytes: out.data, width: out.info.width, height: out.info.height });
+  }
   return { master, variants };
 }
 

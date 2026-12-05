@@ -96,6 +96,8 @@ export function PhotoUpload({ onUploaded, frame: initialFrame = 'original', acti
   const [quality, setQuality] = useState(92);
   const [crop, setCrop] = useState<Crop | null>(null);
   const [done, setDone] = useState<UploadedPhoto | null>(null);
+  // The longest side asked for, to say so when the server kept a smaller size to stay within its memory.
+  const [asked, setAsked] = useState(0);
   const [loading, setLoading] = useState(Boolean(source));
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -217,7 +219,9 @@ export function PhotoUpload({ onUploaded, frame: initialFrame = 'original', acti
     if (!file) return;
     void run(async () => {
       const options: PhotoUploadOptions = { maxEdge, quality, crop };
+      const longest = bitmap ? Math.max(bitmap.width * (crop?.width ?? 1), bitmap.height * (crop?.height ?? 1)) : maxEdge;
       const photo = await api.uploadPhoto(await asUploadable(file, bitmap), options);
+      setAsked(Math.round(Math.min(maxEdge, longest)));
       await onUploaded(photo);
       setDone(photo);
       setFile(null); setBitmap(null); setCrop(null);
@@ -274,7 +278,7 @@ export function PhotoUpload({ onUploaded, frame: initialFrame = 'original', acti
           </div>
         </div>
       ) : null}
-      {done ? <p className="muted" role="status">Uploaded: {done.width.toLocaleString('en-ZA')} × {done.height.toLocaleString('en-ZA')} px, {mb(done.bytes)}.</p> : null}
+      {done ? <p className="muted" role="status">Uploaded: {done.width.toLocaleString('en-ZA')} × {done.height.toLocaleString('en-ZA')} px, {mb(done.bytes)}.{asked && Math.max(done.width, done.height) < asked - 4 ? ` Kept at ${Math.max(done.width, done.height).toLocaleString('en-ZA')} px on the longest side, the largest the server's memory allows just now (${asked.toLocaleString('en-ZA')} px was chosen).` : ''}</p> : null}
     </div>
   );
 }

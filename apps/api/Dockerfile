@@ -2,6 +2,9 @@
 # Node runs the TypeScript sources directly (type stripping), so there is no build step.
 FROM node:22-slim
 ENV NODE_ENV=production PORT=4000 HOST=0.0.0.0
+# The image library (libvips, through sharp) holds on to freed memory with glibc's default allocator arenas; two
+# arenas keep the process well inside a small container when photographs are uploaded.
+ENV MALLOC_ARENA_MAX=2
 WORKDIR /app
 RUN corepack enable
 # Dependencies first, so they are cached between builds.
