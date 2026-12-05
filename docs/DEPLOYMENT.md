@@ -201,6 +201,30 @@ itself once the records resolve, usually within an hour.
       crash and no script errors.
     - Home, QÉRA (the visitor invitation), Search, The Club, Membership, Sign in, Lifestyle, TV, Maison, Apply
       and Join load (200). The only failed requests are member-only calls answering 401 to a visitor.
+- **Experiences fixed for members (5 December 2026, approved by Quintara):** web app only.
+  - Commit `ef8c7db`, deployment `dpl_BF2CHZXRJc72skoa18Um4LvXtgB4`.
+  - To roll back, promote `dpl_5z9GGiEuvNb6hXSMXNm8HToqtYq8` in Vercel. Rolling back brings the failure back.
+  - No API, database, admin console or Maison shop change.
+  - What failed:
+    - A signed-in member opening Experiences saw "This page did not load".
+    - The API logs showed every request answered 200, so the page failed in the browser.
+    - The month filter made its key by formatting each date in the en-CA locale and reading the text back as
+      YYYY-MM. Browsers do not all format that locale alike ("12/2026" against "2026-12"). The unreadable key
+      threw "RangeError: Invalid time value".
+    - Only members are sent dates, so visitors and guests were not affected.
+  - The fix:
+    - The month key is built from the date's parts, and a month that cannot be read is skipped.
+    - The error page now shows a short reference to pass on.
+  - Before the deploy:
+    - Reproduced on a production build, signed in as a member, with the live experiences and the "12/2026"
+      month format. It failed before the fix and loaded all nine Cape Town experiences after it.
+    - Members, guests and visitors, on desktop and phone: no errors.
+    - Type checks passed; end-to-end 34 of 34 passed.
+  - **Checked live:**
+    - Experiences, with the member data and the "12/2026" month format, loads all nine experiences with no
+      errors.
+    - Experiences and every experience page in Cape Town, Johannesburg and Durban, on desktop and phone: no
+      errors.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
