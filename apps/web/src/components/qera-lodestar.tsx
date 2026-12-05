@@ -179,11 +179,10 @@ export function Connections({ signedIn, member }: { signedIn: boolean; member: b
         <ConnectionCard kind="cal" connected={Boolean(cal)} who={cal ? `${cal.label}${since(cal.connectedAt)}` : null}
           perms={[['See when you’re free', 'Busy and free times only, never event details'], ['Add your Quintara plans', 'Bookings, tickets and itineraries you confirm']]}
           href={member ? '/qera/calendar' : signedIn ? '/apply' : '/sign-in'} action={!signedIn ? 'Sign in to connect' : !member ? 'For members' : cal ? 'Manage' : 'Connect your calendar'} />
-        {wa && !wa.available ? null : (
-          <ConnectionCard kind="wa" connected={waLinked} who={waLinked && wa?.numberMasked ? `Number ending ${wa.numberMasked.slice(-4)}` : null}
-            perms={[['Chat with QÉRA on WhatsApp', 'It still asks before it books, buys or sends'], ['Confirmations and reminders', 'From Quintara’s verified business account']]}
-            href={signedIn ? '/qera/whatsapp' : '/sign-in'} action={!signedIn ? 'Sign in to connect' : waLinked ? 'Manage' : 'Connect WhatsApp'} />
-        )}
+        {/* Always shown, as the mockup. Until Quintara's WhatsApp number is live, Connect WhatsApp opens the page that says so. */}
+        <ConnectionCard kind="wa" connected={waLinked} who={waLinked && wa?.numberMasked ? `Number ending ${wa.numberMasked.slice(-4)}` : null}
+          perms={[['Chat with QÉRA on WhatsApp', 'It still asks before it books, buys or sends'], ['Confirmations and reminders', 'From Quintara’s verified business account']]}
+          href={signedIn ? '/qera/whatsapp' : '/sign-in'} action={!signedIn ? 'Sign in to connect' : waLinked ? 'Manage' : 'Connect WhatsApp'} />
       </div>
       <p className="secure"><LIcon name="shield" /><span>Quintara keeps an access token, never your passwords. Nothing is shared with members or partners, and every change is recorded in your activity below.</span></p>
     </section>

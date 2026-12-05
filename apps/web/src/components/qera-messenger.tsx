@@ -99,7 +99,7 @@ export function QeraMessenger() {
     setLoadError(false);
     api.getQeraThread().then((t) => { if (live) setThread(t); }).catch(() => { if (live) setLoadError(true); });
     Promise.all([isGuest ? Promise.resolve(null) : api.getCalendar().catch(() => null), api.getWhatsApp().catch(() => null)]).then(([cal, wa]) => {
-      if (live) setConnected({ calendar: Boolean(cal?.connection), whatsapp: wa?.status === 'linked', whatsappOffered: wa ? wa.available !== false : false });
+      if (live) setConnected({ calendar: Boolean(cal?.connection), whatsapp: wa?.status === 'linked', whatsappOffered: true });
     });
     window.setTimeout(() => input.current?.focus({ preventScroll: true }), 60);
     return () => { live = false; };
