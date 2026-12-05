@@ -164,6 +164,10 @@ main { display: block; max-width: calc(1320px + 2 * var(--gut)); margin: 0 auto;
 :root[data-theme="light"] .foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
 :root[data-theme="light"] .foot a:focus-visible { outline-color: #FFFFFF; }
 .foot-inner { max-width: 1320px; margin: 0 auto; }
+/* Quintara's social accounts, in a row beneath the logo and the house line, with space above. */
+.foot .foot-social { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.foot .foot-social a { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--q-line-strong); color: var(--q-ink); transition: background .2s, border-color .2s; }
+.foot .foot-social a:hover { border-color: var(--q-ink); background: color-mix(in srgb, var(--q-ink) 10%, transparent); text-decoration: none; }
 .foot .cols { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 28px; }
 .foot .lockup { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .foot .lockup .q-emblem { height: 34px; width: auto; display: block; }
