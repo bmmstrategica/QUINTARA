@@ -10,6 +10,7 @@ import { useId } from 'react';
 import { CONCIERGE_SPECIALIST, SECTION_DEFAULTS } from '@quintara/domain';
 import { useSection } from '@/components/section-copy';
 import { useResource } from '@quintara/app-core';
+import { openQeraMessenger } from './qera-messenger';
 
 /** Sends a question to the conversation on the QÉRA page (if one is open) and brings it into view. */
 export function askQera(text?: string) {
@@ -21,6 +22,8 @@ export function askQera(text?: string) {
 
 /** From another page: opens the QÉRA conversation with the question asked. Visitors are first invited to make a free guest account. */
 export function askQeraElsewhere(router: { push: (href: string) => void }, text: string, signedIn: boolean) {
+  // Signed in, the question opens QÉRA's messenger box over the page; the full page is the fallback.
+  if (signedIn && openQeraMessenger(text.slice(0, 300))) return;
   router.push(signedIn ? `/qera?ask=${encodeURIComponent(text.slice(0, 300))}#qera-chat` : '/join');
 }
 

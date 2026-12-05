@@ -1172,3 +1172,32 @@ a.portrait { text-decoration: none; }
 .chips-row.qera-ideas { flex-wrap: nowrap; overflow-x: auto; }
 .qera-ideas .filter { font-size: .84rem; padding-inline: 14px; min-height: 36px; }
 .qera-page .head .lede { font-size: 1rem; color: var(--q-muted); }
+
+/* ---------- QÉRA's messenger box, over the page ---------- */
+.qmsg { position: fixed; z-index: 70; right: 24px; bottom: 24px; width: min(400px, calc(100vw - 32px)); height: min(620px, calc(100vh - 120px)); display: flex; flex-direction: column; border-radius: 26px; padding: 10px; background: #0A0B0C; color: #F4F0E6; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .75), inset 0 0 0 1px rgba(255, 255, 255, .09); animation: qmsgin .25s var(--ease) both; }
+@keyframes qmsgin { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.qmsg-h { display: flex; gap: 10px; align-items: center; padding: 8px 6px 12px 10px; }
+.qmsg-t { flex: 1; min-width: 0; }
+.qmsg-t b { display: block; font: 600 1.2rem var(--display); }
+.qmsg-t small { color: #3DBE84; font-size: .75rem; }
+.qmsg-full { font-size: .8rem; color: #E7D3A6; text-decoration: none; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(231, 211, 166, .4); }
+.qmsg-full:hover { border-color: #E7D3A6; }
+.qmsg-x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(244, 240, 230, .2); background: none; color: inherit; display: grid; place-items: center; cursor: pointer; }
+.qmsg-b { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 20px; background: #101413; overscroll-behavior: contain; }
+.qmsg-b .lp { white-space: pre-wrap; overflow-wrap: anywhere; }
+.qmsg-b .lp.muted { opacity: .7; }
+.qmsg-b .lp a { color: #E7D3A6; }
+.qmsg-sum { font-size: .875rem; opacity: 1 !important; }
+.qmsg-yes { display: flex; gap: 8px; margin-top: 10px; opacity: 1 !important; }
+.qmsg-yes button { padding: 7px 14px; border-radius: 999px; border: 0; background: #F4F0E6; color: #0A0B0C; font: 600 .8rem var(--body); cursor: pointer; }
+.qmsg-yes button.no { background: none; color: #F4F0E6; border: 1px solid rgba(244, 240, 230, .35); }
+.qmsg-ideas { margin: 10px 2px 8px; flex-wrap: nowrap !important; overflow-x: auto !important; }
+.qmsg-ideas .filter { flex: none; font-size: .8rem; min-height: 34px; padding-inline: 12px; color: #F4F0E6; border-color: rgba(244, 240, 230, .25); background: none; }
+.qmsg .qera-composer { margin: 0; max-width: none !important; background: #16191A; border-color: rgba(244, 240, 230, .2); }
+.qmsg .qera-composer textarea { color: #F4F0E6; }
+.qmsg .qera-composer textarea::placeholder { color: rgba(244, 240, 230, .55); }
+.qmsg .qera-composer .send { background: #F4F0E6; color: #0A0B0C; }
+@media (max-width: 900px) {
+  .qmsg { inset: 0 0 calc(70px + env(safe-area-inset-bottom)) 0; width: auto; height: auto; border-radius: 0; padding: 8px 10px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .qmsg { animation: none; } }

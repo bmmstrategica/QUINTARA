@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLive, usePermission, useResource, useSession } from '@quintara/app-core';
+import { openQeraMessenger, QeraMessenger } from './qera-messenger';
 import { CityPicker } from './city-picker';
 import { Menu, MenuSheet } from './menu';
 import { ThemeToggle } from './theme-toggle';
@@ -85,7 +86,8 @@ export function Header() {
     <>
       <header className={`bar${solid ? ' solid' : ''}`}>
         <Link className="brand" href="/" aria-label="Quintara home"><Emblem /><Wordmark /></Link>
-        <Link className="askpill" href={account ? '/qera' : '/search'} aria-label={account ? 'Ask QÉRA or search' : 'Search Quintara'}>
+        <Link className="askpill" href={account ? '/qera' : '/search'} aria-label={account ? 'Ask QÉRA or search' : 'Search Quintara'}
+          onClick={(event) => { if (account && pathname !== '/qera' && openQeraMessenger()) event.preventDefault(); }}>
           <span className="orb" aria-hidden="true" /><span>{account ? 'Ask QÉRA or search' : 'Search Quintara'}</span>
         </Link>
         <div className="bar-tools">
@@ -119,6 +121,7 @@ export function Header() {
         <Link href={isMember ? '/members' : '/apply'} aria-current={at('/members') ? 'page' : undefined}><Icon name="users" size={22} />Club</Link>
         <Link href={you} aria-current={at(you) ? 'page' : undefined}><Icon name="user" size={22} />You</Link>
       </nav>
+      <QeraMessenger />
     </>
   );
 }

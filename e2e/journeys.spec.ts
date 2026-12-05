@@ -576,3 +576,20 @@ test('collections curated and a city announced in the console appear on the home
   await admin.reload();
   await expect(admin.getByRole('row').filter({ has: admin.locator(`input[value="${city}"]`) }).getByRole('cell').nth(4)).toHaveText('1');
 });
+
+test('Ask QÉRA in the header opens QÉRA as a messenger box over the page, in the same conversation', async ({ page }) => {
+  await webSignIn(page, MEMBER);
+  await page.goto(`${WEB}/`);
+  await page.getByRole('link', { name: 'Ask QÉRA or search' }).click();
+  const box = page.getByRole('dialog', { name: 'QÉRA' });
+  await expect(box).toBeVisible();
+  await expect(page).toHaveURL(`${WEB}/`);
+  await box.getByLabel('Message QÉRA').fill('What does my week look like?');
+  await box.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(box.getByRole('log')).toContainText('What does my week look like?');
+  await expect(box.getByLabel('Message QÉRA')).toHaveValue('');
+  // The same conversation is on the QÉRA page.
+  await box.getByRole('link', { name: 'Open QÉRA' }).click();
+  await page.waitForURL(/\/qera$/);
+  await expect(page.getByRole('log', { name: 'Conversation with QÉRA' })).toContainText('What does my week look like?');
+});

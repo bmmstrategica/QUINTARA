@@ -17,6 +17,7 @@ import { Scene } from '@/components/scene';
 import { Loading } from '@/components/states';
 import { isEdited, useSection } from '@/components/section-copy';
 import { askQeraElsewhere } from '@/components/qera-lodestar';
+import { openQeraMessenger } from '@/components/qera-messenger';
 
 /** The home page: a cinematic welcome, then QÉRA's briefing (members), the season's experiences and each part of the house. */
 export default function HomePage() {
@@ -189,7 +190,7 @@ function Briefing({ bookings, invitations, unread }: { bookings: Booking[]; invi
           <p className="kick">Your briefing from QÉRA</p>
           <h2>{next && when ? <>{next.experienceTitle}, {when.long}</> : 'Your calendar is open'}</h2>
           <p className="lede">{next ? `${next.seats} seat${next.seats > 1 ? 's' : ''}, ${when!.time}.` : 'Nothing is booked yet.'}{notes.length ? ` You have ${notes.join(' and ')}.` : ''}</p>
-          <div className="row" style={{ marginTop: 24 }}><Link className="btn" href="/qera">Ask QÉRA</Link><Link className="btn quiet" href="/bookings">Your bookings</Link></div>
+          <div className="row" style={{ marginTop: 24 }}><Link className="btn" href="/qera" onClick={(event) => { if (openQeraMessenger()) event.preventDefault(); }}>Ask QÉRA</Link><Link className="btn quiet" href="/bookings">Your bookings</Link></div>
         </div>
         <ol className="tl" aria-label="Coming up">
           {upcoming.slice(0, 3).map((b) => { const w = formatDateTime(b.startsAt, b.timezone); return <li key={b.id}><time dateTime={b.startsAt}>{w.long} · {w.time}</time><p>{b.experienceTitle}, {b.seats} seat{b.seats > 1 ? 's' : ''}.</p></li>; })}
