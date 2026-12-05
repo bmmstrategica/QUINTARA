@@ -55,6 +55,16 @@ export function QeraMessenger() {
   const input = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  // On a phone the on-screen keyboard covers the bottom of the screen: the box keeps its message field above it.
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!open || !vv) return;
+    const fit = () => setKeyboard(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    fit();
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
+  }, [open]);
 
   const send = useAction((a, message: string) => a.sendQeraMessage(message));
   const decide = useAction((a, id: string, yes: boolean) => (yes ? a.confirmQeraProposal(id) : a.cancelQeraProposal(id)));
@@ -132,7 +142,7 @@ export function QeraMessenger() {
   return (
     <div id="qera-messenger-root" data-ready="1">
       {open ? (
-        <section className="qmsg" role="dialog" aria-modal="false" aria-labelledby="qmsg-title">
+        <section className="qmsg" role="dialog" aria-modal="false" aria-labelledby="qmsg-title" style={{ '--kb': `${keyboard}px` } as React.CSSProperties}>
           <header className="qmsg-h">
             <button type="button" className="qmsg-back" aria-label="Close QÉRA" onClick={close}><Svg size={20}><path d="M15 5l-7 7 7 7" /></Svg></button>
             <span className="qmsg-av"><QeraMark size={44} /><i aria-hidden="true" /></span>
@@ -140,7 +150,7 @@ export function QeraMessenger() {
               <b id="qmsg-title">QÉRA</b><small>{isGuest ? 'The Quintara Intelligence' : 'Your Chief of Staff'} · online</small>
             </Link>
             {isGuest ? null : (
-              <Link className="qmsg-shield" href="/qera/memory" aria-label="Privacy: what QÉRA remembers" onClick={() => setOpen(false)}>
+              <Link className="qmsg-shield" href="/qera/memory" aria-label="What QÉRA remembers (opens the page)" title="What QÉRA remembers" onClick={() => setOpen(false)}>
                 <Svg size={20}><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z" /><path d="M9 12l2 2 4-4" /></Svg>
               </Link>
             )}
@@ -190,7 +200,7 @@ export function QeraMessenger() {
             <button type="button" className="qmsg-plus" aria-label={more ? 'Hide suggestions' : 'Show suggestions'} aria-expanded={more || empty} disabled={exhausted} onClick={() => setMore((v) => !v)}>
               <Svg size={20}><path d="M12 5v14M5 12h14" /></Svg>
             </button>
-            <input ref={input} aria-label="Message QÉRA" value={text} maxLength={1000} disabled={exhausted} placeholder={isGuest ? 'Ask about Quintara' : 'Message QÉRA'} onChange={(event) => setText(event.target.value)} />
+            <input ref={input} aria-label="Message QÉRA" enterKeyHint="send" autoComplete="off" value={text} maxLength={1000} disabled={exhausted} placeholder={isGuest ? 'Ask about Quintara' : 'Message QÉRA'} onChange={(event) => setText(event.target.value)} />
             <button className="qmsg-send" aria-label="Send" disabled={busy || exhausted || !thread || !text.trim()}>
               <Svg size={19}><path d="M21 3L10 14" /><path d="M21 3l-7 18-4-7-7-4z" /></Svg>
             </button>

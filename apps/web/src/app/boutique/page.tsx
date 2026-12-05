@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { FilterChips, useQueryFilter } from '@/components/filter-chips';
 import Link from 'next/link';
 import { payThrough, useAction, usePermission, useResource } from '@quintara/app-core';
@@ -33,10 +33,12 @@ function Boutique() {
   const wishOnly = saved === '1';
   const reload = () => { products.reload(); orders.reload(); };
 
-  const add = (product: Product, option: string) => setBag((lines) => {
+  const add = (product: Product, option: string, quantity = 1) => setBag((lines) => {
     const found = lines.find((l) => l.product.id === product.id && l.option === option);
-    return found ? lines.map((l) => (l === found ? { ...l, quantity: Math.min(20, l.quantity + 1) } : l)) : [...lines, { product, option, quantity: 1 }];
+    return found ? lines.map((l) => (l === found ? { ...l, quantity: Math.min(20, l.quantity + quantity) } : l)) : [...lines, { product, option, quantity: Math.min(20, quantity) }];
   });
+  // The piece opened in full (as on the Maison Quintara site), by id so it follows the latest prices and wishlist.
+  const [viewing, setViewing] = useState<string | null>(null);
 
   const deliveries = useResource((api) => api.listDeliveryOptions());
   const all = products.data ?? [];
@@ -82,7 +84,7 @@ function Boutique() {
         ) : null}
         <ResourceView resource={products} isEmpty={(list) => list.length === 0} empty={<p className="muted">The shelves are being filled.</p>}>
           {() => shown.length ? (
-            <div className="edit-grid">{shown.map((product) => <ProductCard key={product.id} product={product} canShop={canShop} isMember={isMember} onAdd={add} onChanged={products.reload} />)}</div>
+            <div className="edit-grid">{shown.map((product) => <ProductCard key={product.id} product={product} canShop={canShop} isMember={isMember} onAdd={add} onChanged={products.reload} onOpen={() => setViewing(product.id)} />)}</div>
           ) : <p className="muted">{wishOnly ? 'Nothing saved yet. Tap the heart on any piece.' : 'Nothing matches.'}</p>}
         </ResourceView>
         {isMember ? null : <p className="muted" style={{ fontSize: '0.9rem', marginTop: '1.5rem' }}>Members pay member prices and see pieces kept for members. <Link href="/apply">Apply for membership</Link> or <Link href="/sign-in">sign in</Link>.</p>}
@@ -111,6 +113,7 @@ function Boutique() {
           </div>
         </section>
       ) : null}
+      {viewing ? <PieceView product={all.find((p) => p.id === viewing) ?? null} canShop={canShop} isMember={isMember} onAdd={add} onChanged={products.reload} onClose={() => setViewing(null)} /> : null}
       <section className="band" aria-label="Delivery and membership">
         <div className="promises">
           {courier ? <div><b>{courier.name}</b><small>{courier.description || (courier.feeMinor ? formatMoney(courier.feeMinor, courier.currency) : 'No charge')}</small></div> : null}
@@ -124,14 +127,16 @@ function Boutique() {
 }
 
 /** One piece in the edit, as the mockup: a tall photograph with the heart, the maker, the name and the price. */
-function ProductCard({ product: p, canShop, isMember, onAdd, onChanged }: { product: Product; canShop: boolean; isMember: boolean; onAdd: (product: Product, option: string) => void; onChanged: () => void }) {
+function ProductCard({ product: p, canShop, isMember, onAdd, onChanged, onOpen }: { product: Product; canShop: boolean; isMember: boolean; onAdd: (product: Product, option: string) => void; onChanged: () => void; onOpen: () => void }) {
   const [option, setOption] = useState(p.options[0] ?? '');
   const wish = useAction(async (api) => { await api.setWishlist(p.id, !p.wished); return true; });
   const soldOut = p.stock !== null && p.stock <= 0;
   return (
     <article className="piece-card" aria-labelledby={`piece-${p.id}`}>
       <div className="ph r45">
-        {p.imagePath ? <Photo path={p.imagePath} sizes="(max-width: 760px) 50vw, 20vw" /> : <div aria-hidden="true" className={`product-mono tone-${[...p.id].reduce((n, ch) => (n + ch.charCodeAt(0)) % 6, 0)}`}>{p.title.charAt(0)}</div>}
+        <button type="button" className="piece-open" aria-label={`See ${p.title} in full`} onClick={onOpen}>
+          {p.imagePath ? <Photo path={p.imagePath} sizes="(max-width: 760px) 50vw, 20vw" /> : <div aria-hidden="true" className={`product-mono tone-${[...p.id].reduce((n, ch) => (n + ch.charCodeAt(0)) % 6, 0)}`}>{p.title.charAt(0)}</div>}
+        </button>
         {p.membersOnly ? <span className="tl"><span className="tag gold glass">Members only</span></span> : null}
         {isMember ? (
           <button type="button" className={`heart${p.wished ? ' on' : ''}`} aria-pressed={p.wished} aria-label={p.wished ? `Remove ${p.title} from your wishlist` : `Add ${p.title} to your wishlist`} disabled={wish.pending} onClick={async () => { if (await wish.run()) onChanged(); }}>
@@ -140,7 +145,7 @@ function ProductCard({ product: p, canShop, isMember, onAdd, onChanged }: { prod
         ) : null}
       </div>
       {p.maker ? <p className="maker">{p.maker}</p> : null}
-      <h3 id={`piece-${p.id}`}>{p.title}</h3>
+      <h3 id={`piece-${p.id}`}><button type="button" className="piece-title" onClick={onOpen}>{p.title}</button></h3>
       <p className="price"><strong>{formatMoney(p.priceMinor, p.currency)}</strong>{p.publicPriceMinor ? <> <s>{formatMoney(p.publicPriceMinor, p.currency)}</s><span className="vh"> before the member price</span></> : null}</p>
       <details className="piece-more">
         <summary>Details</summary>
@@ -258,6 +263,76 @@ function OrderItem({ order: o, onChanged }: { order: Order; onChanged: () => voi
         {step < 0 || o.status === 'awaiting_payment' ? <span className={`tag ${o.status === 'awaiting_payment' ? 'accent' : ''}`}>{ORDER_STATUS_LABEL[o.status]}</span> : null}
         {o.status === 'awaiting_payment' ? <button className="btn small" disabled={pay.pending} onClick={async () => { if (window.confirm(`Pay ${formatMoney(o.totalMinor, o.currency)}?`) && follow(await pay.run())) onChanged(); }}>Pay</button> : null}
         {o.status === 'awaiting_payment' || o.status === 'paid' ? <button className="btn quiet small" disabled={cancel.pending} onClick={async () => { if (window.confirm(`Cancel order ${o.orderNumber}?`) && (await cancel.run())) onChanged(); }}>Cancel</button> : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A piece in full, as on the Maison Quintara site: the photograph large, the maker and type, the price (the member
+ * price for members), the whole description, the options, how many, the bag, the wishlist and when it can be had.
+ */
+function PieceView({ product: p, canShop, isMember, onAdd, onChanged, onClose }: { product: Product | null; canShop: boolean; isMember: boolean; onAdd: (product: Product, option: string, quantity: number) => void; onChanged: () => void; onClose: () => void }) {
+  const [option, setOption] = useState(p?.options[0] ?? '');
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
+  const wish = useAction(async (api) => { if (p) await api.setWishlist(p.id, !p.wished); return true; });
+  const close = useRef<HTMLButtonElement>(null);
+  // Set up once when the piece opens; the latest onClose is read when it is used.
+  const closing = useRef(onClose);
+  closing.current = onClose;
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') closing.current(); };
+    window.addEventListener('keydown', onKey);
+    // The page behind does not scroll while the piece is open.
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = before; opener?.focus?.(); };
+  }, []);
+  const soldOut = p ? p.stock !== null && p.stock <= 0 : true;
+  const max = !p || p.stock === null ? 20 : Math.max(1, Math.min(20, p.stock));
+  return (
+    <div className="piece-scrim" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="piece-sheet" role="dialog" aria-modal="true" aria-labelledby="piece-view-title">
+        <button ref={close} type="button" className="link piece-close" onClick={onClose}>Close</button>
+        {!p ? <p id="piece-view-title">This piece is no longer on the shelves.</p> : (
+          <div className="piece-detail">
+            <div className="ph r45">
+              {p.imagePath ? <Photo path={p.imagePath} eager sizes="(max-width: 820px) 92vw, 46vw" /> : <div aria-hidden="true" className={`product-mono tone-${[...p.id].reduce((n, ch) => (n + ch.charCodeAt(0)) % 6, 0)}`}>{p.title.charAt(0)}</div>}
+              {p.membersOnly ? <span className="tl"><span className="tag gold glass">Members only</span></span> : null}
+            </div>
+            <div className="piece-info">
+              {p.maker ? <p className="maker">{p.maker}</p> : null}
+              <h2 id="piece-view-title">{p.title}</h2>
+              <p className="muted">{p.category}</p>
+              <p className="price"><strong>{formatMoney(p.priceMinor, p.currency)}</strong>{p.publicPriceMinor ? <> <s>{formatMoney(p.publicPriceMinor, p.currency)}</s> <span className="muted small">Your member price</span></> : null}</p>
+              <p>{p.description}</p>
+              {canShop ? (
+                <>
+                  {p.options.length > 1 ? (
+                    <div className="piece-field"><span id="piece-opt">Choose</span>
+                      <div className="chips-row" role="group" aria-labelledby="piece-opt">{p.options.map((o) => <button key={o} type="button" className={`filter${option === o ? ' on' : ''}`} aria-pressed={option === o} onClick={() => setOption(o)}>{o}</button>)}</div>
+                    </div>
+                  ) : null}
+                  <div className="piece-field"><span id="piece-qty">Quantity</span>
+                    <div className="qty" role="group" aria-labelledby="piece-qty">
+                      <button type="button" aria-label="One fewer" disabled={quantity <= 1} onClick={() => setQuantity((n) => Math.max(1, n - 1))}>−</button>
+                      <span aria-live="polite">{quantity}</span>
+                      <button type="button" aria-label="One more" disabled={quantity >= max} onClick={() => setQuantity((n) => Math.min(max, n + 1))}>+</button>
+                    </div>
+                  </div>
+                  <button type="button" className="btn piece-add" disabled={soldOut} onClick={() => { onAdd(p, option, quantity); setAdded(true); }}>{soldOut ? 'Sold out' : 'Add to bag'}</button>
+                  {added ? <p className="notice" role="status">In your bag. <a href="#bag" onClick={onClose}>See your bag</a></p> : null}
+                </>
+              ) : <p className="muted small"><Link href="/sign-in">Sign in</Link> or <Link href="/join">create a free guest account</Link> to order.</p>}
+              {isMember ? <button type="button" className="link" disabled={wish.pending} onClick={async () => { if (await wish.run()) onChanged(); }}>{p.wished ? 'On your wishlist. Remove it' : 'Add to your wishlist'}</button> : null}
+              <ActionError error={wish.error} />
+              <p className="muted small">{p.stock === null ? 'Made to order for you.' : soldOut ? 'Sold out for now.' : `${p.stock} available.`} Delivered by courier across South Africa.</p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
