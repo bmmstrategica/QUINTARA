@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useAction, useApi, useResource, useSession } from '@quintara/app-core';
-import { CONCIERGE_SPECIALIST, longDay, PARTNER_BOOKING_STATUS_LABEL, QERA_GUEST_HELP, QERA_HELP } from '@quintara/domain';
+import { longDay, PARTNER_BOOKING_STATUS_LABEL, QERA_GUEST_HELP } from '@quintara/domain';
 import type { BriefLink, QeraMemory, QeraReminder, QeraThread, QeraUsage, WeeklyBrief } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
 import { useSection } from '@/components/section-copy';
@@ -29,7 +29,7 @@ export default function QeraPage() {
     <div className="view qera-page">
       <div className="head">
         <div>
-          {member ? <p className="kick">Your Chief of Staff</p> : null}
+          {member ? <p className="qera-eyebrow">Your Chief of Staff</p> : null}
           <h1 className="page-title qera-title"><em>QÉRA</em></h1>
           <p className="lede">{member ? copy.description : 'The Quintara Intelligence. As a guest you can ask about Quintara, its experiences, services, Maison Quintara and TV, for up to five hours a day. Booking, plans and introductions are for members.'}</p>
         </div>
@@ -185,6 +185,9 @@ function MemoryPanel({ version }: { version: number }) {
   );
 }
 
+/** Good morning, afternoon or evening, in Quintara's time (South Africa). */
+const greeting = () => { const h = Number(new Intl.DateTimeFormat('en-ZA', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Johannesburg' }).formatToParts(new Date()).find((p) => p.type === 'hour')?.value ?? 12); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+
 const hours = (seconds: number) => { const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`; };
 
 /** A guest's time today, counted by the server. The screen sends a heartbeat each minute while it is in view. */
@@ -271,7 +274,7 @@ function Chat({ initial, guest = false, onTurn }: { initial: QeraThread; guest?:
     <div style={{ maxWidth: '44rem' }}>
       {usage ? <GuestAllowance usage={exhausted ? { ...usage, exhausted: true, usedSeconds: usage.limitSeconds } : usage} onUsage={setUsage} /> : null}
       <div className="thread" role="log" aria-live="polite" aria-label="Conversation with QÉRA" style={{ maxWidth: 'none' }}>
-        {thread.messages.length === 0 ? <div className="bubble">{guest ? QERA_GUEST_HELP : QERA_HELP}</div> : null}
+        {thread.messages.length === 0 ? <div className="bubble">{guest ? QERA_GUEST_HELP : `${greeting()}. Ask me about experiences, members, partners or your own plans.`}</div> : null}
         {thread.messages.map((m) => (
           <div key={m.id} className={`bubble ${m.role === 'member' ? 'mine' : ''}`}>
             {m.text}{m.via === 'whatsapp' ? <small className="via">On WhatsApp</small> : null}
@@ -296,11 +299,11 @@ function Chat({ initial, guest = false, onTurn }: { initial: QeraThread; guest?:
         </div>
       ) : null}
       <ActionError error={exhausted && send.error?.code === 'forbidden' ? null : send.error ?? decide.error ?? clear.error ?? cancelBooking.error} />
-      {thread.messages.length === 0 && !exhausted ? <div className="row" style={{ margin: '1rem 0' }}>{(guest ? GUEST_IDEAS : IDEAS).map((idea) => <button key={idea} className="btn quiet small" disabled={busy} onClick={() => submit(idea)}>{idea}</button>)}</div> : null}
-      <form className="composer" style={{ maxWidth: 'none', marginTop: '1rem' }} onSubmit={(event) => { event.preventDefault(); void submit(text); }}>
-        <textarea aria-label="Message QÉRA" value={text} maxLength={1000} disabled={exhausted} placeholder={exhausted ? 'Apply for membership to keep talking to QÉRA' : guest ? 'Ask about Quintara' : 'Ask, or tell me what you would like arranged'} onChange={(event) => setText(event.target.value)}
+      {exhausted ? null : <div className="chips-row qera-ideas" role="group" aria-label="Try asking">{(guest ? GUEST_IDEAS : IDEAS).map((idea) => <button key={idea} type="button" className="filter" disabled={busy} onClick={() => submit(idea)}>{idea}</button>)}</div>}
+      <form className="composer qera-composer" onSubmit={(event) => { event.preventDefault(); void submit(text); }}>
+        <textarea aria-label="Message QÉRA" rows={1} value={text} maxLength={1000} disabled={exhausted} placeholder={exhausted ? 'Apply for membership to keep talking to QÉRA' : guest ? 'Ask about Quintara' : 'Ask QÉRA'} onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void submit(text); } }} />
-        <button className="btn" disabled={busy || exhausted || !text.trim()}>Send</button>
+        <button className="send" aria-label="Send" disabled={busy || exhausted || !text.trim()}><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
       </form>
       {documents.data?.length ? (
         <section className="panel" style={{ marginTop: '2rem' }} aria-label="Documents">
