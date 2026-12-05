@@ -47,7 +47,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .price { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; font-weight: 600; }
 
 /* ---------- Header ---------- */
-.bar { position: sticky; top: 0; z-index: 40; height: var(--hdr); display: flex; align-items: center; gap: 4px; padding: 0 clamp(14px, 3vw, 40px); background: var(--q-glass); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); border-bottom: 1px solid var(--q-line); transition: background .3s, border-color .3s, color .3s; }
+.bar { position: sticky; top: 0; z-index: 40; height: var(--hdr); display: flex; align-items: center; gap: 4px; padding: 0 clamp(14px, 3vw, 40px); background: var(--q-bg); border-bottom: 1px solid var(--q-line); transition: background .3s, border-color .3s, color .3s; }
 /* Over a full-bleed photograph (home, an experience, Quintara TV): see-through until the page scrolls. */
 body:has(.top-hero) .bar:not(.solid) { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom-color: transparent; color: var(--q-ivory); --q-ink: var(--q-ivory); --q-muted: rgba(244, 240, 230, .82); --q-line: rgba(244, 240, 230, .3); --q-line-strong: rgba(244, 240, 230, .42); }
 .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; flex: none; }
@@ -122,7 +122,7 @@ body:has(.top-hero) .bar:not(.solid) .menu-panel { --q-ink: var(--theme-ink); --
   .bar .menu, .bar .askpill, .bar .theme-moon, .bar-tools .hide-phone { display: none; }
   .brand .q-emblem { height: 32px; }
   .menu-open { display: inline-grid; }
-  .tabbar { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; height: calc(70px + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom); background: var(--q-glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--q-line); }
+  .tabbar { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; height: calc(70px + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom); background: var(--q-bg); border-top: 1px solid var(--q-line); }
   .tabbar a { display: grid; justify-items: center; gap: 3px; padding: 8px 0 10px; font-size: .7rem; font-weight: 500; color: var(--q-muted); text-decoration: none; }
   .tabbar a[aria-current="page"] { color: var(--q-ink); }
   .tabbar .orbtab { position: relative; top: -12px; }
@@ -191,6 +191,8 @@ button.filter.on { background: var(--q-ink); }
 .chips-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
 .chips-row::-webkit-scrollbar { display: none; }
 .chips-row .chips-row { margin: 0; }
+/* Groups of chips inside one row keep their full width; on a phone the outer row scrolls them as one line. */
+.chips-row > .chips-row { flex: none; overflow: visible; }
 @media (min-width: 761px) { .chips-row { flex-wrap: wrap; overflow: visible; } }
 .tag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--q-line-strong); color: var(--q-muted); font-size: .79rem; font-weight: 600; white-space: nowrap; }
 .tag.accent { color: var(--q-accent); border-color: color-mix(in srgb, var(--q-accent) 55%, transparent); }
@@ -1141,3 +1143,13 @@ a.portrait { text-decoration: none; }
 .xrow .tr .tag { background: rgba(10, 11, 12, .7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .xrow .tr .tag.positive { color: #8fd3a8; }
 .xrow .tr .tag.gold { color: var(--q-champagne); border-color: rgba(201, 171, 114, .55); }
+
+/* Three experience cards side by side (the home page's Chosen for you), two then one on narrower screens. */
+.xgrid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1000px) { .xgrid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .xgrid.three { grid-template-columns: 1fr; } }
+
+/* Sections: two plain sections share one gap, but a coloured section (green, dark, surface) keeps its own space
+   inside, and the section after it starts with space of its own, so no heading sits against the section above. */
+.band + .band:is(.zone-green, .zone-dark, .zone-surface),
+.band:is(.zone-green, .zone-dark, .zone-surface) + .band { padding-top: clamp(2.8rem, 7vw, 6.5rem); }

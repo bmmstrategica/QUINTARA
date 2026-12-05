@@ -59,7 +59,7 @@ function Home({ isMember }: { isMember: boolean }) {
     <div className="view">
       <Welcome isMember={isMember} signedIn={Boolean(session || guest)} firstName={session?.fullName.split(' ')[0] ?? guest?.fullName.split(' ')[0]} next={upcoming[0]} picks={data ? picks : 0} />
       {isMember && data ? <Briefing bookings={live} invitations={experiences.filter((e) => e.invited && !booked.has(e.id))} unread={data.notifications.filter((n) => !n.readAt).length} /> : null}
-      {chosen.length ? <Season list={chosen.slice(0, 8)} isMember={isMember} statusOf={statusOf} interests={data?.interests ?? []} /> : null}
+      {chosen.length ? <Season list={chosen.slice(0, 3)} isMember={isMember} statusOf={statusOf} interests={data?.interests ?? []} /> : null}
       {data?.collections.length ? <Curated collections={data.collections} /> : experiences.length ? <Collections experiences={experiences} /> : null}
       <Divisions isMember={isMember} signedIn={Boolean(session || guest)} tv={data?.tv ?? []} />
       {data && data.products.length ? <MaisonEdit products={data.products} canSave={isMember} onChanged={home.reload} /> : null}
@@ -227,7 +227,8 @@ function Season({ list, isMember, statusOf, interests }: { list: Experience[]; i
         </div>
         <Link className="btn quiet small" href="/experiences">All experiences <span aria-hidden="true">→</span></Link>
       </div>
-      <div className="rail">
+      {/* As the mockup: three cards side by side, the whole calendar one click away. */}
+      <div className="xgrid three">
         {list.map((e) => <ExperienceCard key={e.id} experience={e} member={isMember} status={statusOf.get(e.id)} why={isMember ? why(e) : undefined} />)}
       </div>
     </section>
