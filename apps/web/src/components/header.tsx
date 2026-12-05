@@ -86,9 +86,9 @@ export function Header() {
     <>
       <header className={`bar${solid ? ' solid' : ''}`}>
         <Link className="brand" href="/" aria-label="Quintara home"><Emblem /><Wordmark /></Link>
-        <Link className="askpill" href={account ? '/qera' : '/search'} aria-label={account ? 'Ask QÉRA or search' : 'Search Quintara'}
+        <Link className="askpill" href={account ? '/qera' : '/search'} aria-label={account ? 'Ask QÉRA or search ⌘K' : 'Search Quintara'}
           onClick={(event) => { if (account && pathname !== '/qera' && openQeraMessenger()) event.preventDefault(); }}>
-          <span className="orb" aria-hidden="true" /><span>{account ? 'Ask QÉRA or search' : 'Search Quintara'}</span>
+          <span className="orb" aria-hidden="true" /><span>{account ? 'Ask QÉRA or search' : 'Search Quintara'}</span>{account ? <kbd aria-hidden="true">⌘K</kbd> : null}
         </Link>
         <div className="bar-tools">
           {isMember ? <><IconLink className="hide-phone" href="/messages" label="Messages" name="messages" current={at('/messages')} unread={unread.data?.messages} /><IconLink href="/notifications" label="Notifications" name="bell" current={at('/notifications')} unread={unread.data?.notifications} /><IconLink className="hide-phone" href="/profile" label="Your profile" name="user" current={at('/profile')} /></> : null}

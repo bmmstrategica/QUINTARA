@@ -589,7 +589,7 @@ test('Ask QÉRA in the header opens QÉRA as a messenger box over the page, in t
   await expect(box.getByRole('log')).toContainText('What does my week look like?');
   await expect(box.getByLabel('Message QÉRA')).toHaveValue('');
   // The same conversation is on the QÉRA page.
-  await box.getByRole('link', { name: 'Open QÉRA' }).click();
+  await box.getByRole('link', { name: /Your Chief of Staff/ }).click();
   await page.waitForURL(/\/qera$/);
   await expect(page.getByRole('log', { name: 'Conversation with QÉRA' })).toContainText('What does my week look like?');
 });

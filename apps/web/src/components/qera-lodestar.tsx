@@ -91,7 +91,7 @@ export function LodestarHero({ actions, tries, onTry, note }: { actions: React.R
 }
 
 const CAPABILITIES: [LodestarIconName, string, string, string][] = [
-  ['spark', 'Plans', 'Evenings, weekends and trips, laid out as an itinerary you keep.', 'Plan a weekend for me'],
+  ['spark', 'Plans', 'Evenings, weekends and trips, laid out as an itinerary you keep.', 'Plan me a weekend'],
   ['cal', 'Books', 'Experiences and partners, with your confirmation every time.', 'Dinner somewhere special tonight'],
   ['users', 'Introduces', 'Members worth meeting, only with both sides’ permission.', 'Who should I meet?'],
   ['bag', 'Shops', 'Gifts and pieces from Maison Quintara, wrapped and delivered.', 'A gift under R 3 000'],
@@ -124,10 +124,10 @@ export function InConversation() {
         <div>
           <p className="kick">In conversation</p>
           <h2 id="lsx-convo">As easy as messaging someone who knows everyone.</h2>
-          <p className="lede">Ask in your own words. QÉRA answers with the experiences and partners it draws on, and every booking, purchase or message waits for your yes.</p>
+          <p className="lede">Ask in your own words. QÉRA answers with sources you can open, and every booking, purchase or message waits for your yes.</p>
           <ul className="lsx-ticks">
             <li><LIcon name="check" />Replies in seconds, day or night</li>
-            <li><LIcon name="check" />Names the experiences and partners it suggests</li>
+            <li><LIcon name="check" />Cites the experiences and partners it suggests</li>
             <li><LIcon name="check" />Hands over to {CONCIERGE_SPECIALIST.name} when a person is better</li>
           </ul>
         </div>
@@ -177,15 +177,15 @@ export function Connections({ signedIn, member }: { signedIn: boolean; member: b
       <div className="lsx-sh"><p className="kick">Connections</p><h2 id="lsx-conn-title">Bring QÉRA into your day.</h2><p className="lede">Connect only what you want. You choose what QÉRA may do with each, and you can change it or disconnect at any time.</p></div>
       <div className="lsx-conns">
         <ConnectionCard kind="cal" connected={Boolean(cal)} who={cal ? `${cal.label}${since(cal.connectedAt)}` : null}
-          perms={[['See when you’re free', 'Busy and free times only, unless you choose to share titles'], ['Plan around your day', 'Your brief and QÉRA’s suggestions take your diary into account']]}
+          perms={[['See when you’re free', 'Busy and free times only, never event details'], ['Add your Quintara plans', 'Bookings, tickets and itineraries you confirm']]}
           href={member ? '/qera/calendar' : signedIn ? '/apply' : '/sign-in'} action={!signedIn ? 'Sign in to connect' : !member ? 'For members' : cal ? 'Manage' : 'Connect your calendar'} />
         {wa && !wa.available ? null : (
           <ConnectionCard kind="wa" connected={waLinked} who={waLinked && wa?.numberMasked ? `Number ending ${wa.numberMasked.slice(-4)}` : null}
-            perms={[['Chat with QÉRA on WhatsApp', 'It still asks before it books, buys or sends'], ['Confirmations and reminders', 'In the same conversation, from Quintara’s business account']]}
+            perms={[['Chat with QÉRA on WhatsApp', 'It still asks before it books, buys or sends'], ['Confirmations and reminders', 'From Quintara’s verified business account']]}
             href={signedIn ? '/qera/whatsapp' : '/sign-in'} action={!signedIn ? 'Sign in to connect' : waLinked ? 'Manage' : 'Connect WhatsApp'} />
         )}
       </div>
-      <p className="secure"><LIcon name="shield" /><span>Quintara keeps an access token, never your passwords. Nothing is shared with members or partners, and you can disconnect at any time.</span></p>
+      <p className="secure"><LIcon name="shield" /><span>Quintara keeps an access token, never your passwords. Nothing is shared with members or partners, and every change is recorded in your activity below.</span></p>
     </section>
   );
 }
@@ -214,14 +214,15 @@ const TRUST: [LodestarIconName, string, string][] = [
   ['shield', 'Permissions', 'QÉRA can only use what your account can use.'],
   ['check', 'Confirms', 'Every booking, purchase and message waits for your yes.'],
   ['lock', 'Private', 'It never shares members’ details or contact information.'],
-  ['doc', 'Never pays', 'Payments are always made by you, never by QÉRA.'],
+  ['doc', 'Recorded', 'Every action is logged where you can see it.'],
 ];
 
-export function Trust() {
+export function Trust({ children }: { children?: React.ReactNode }) {
   return (
     <section className="band lsx-sec" aria-labelledby="lsx-trust">
       <div className="lsx-sh"><p className="kick">Trust</p><h2 id="lsx-trust">Powerful, and on a short leash.</h2></div>
       <div className="lsx-trust">{TRUST.map(([icon, title, text]) => <div key={title}><LIcon name={icon} /><b>{title}</b><small>{text}</small></div>)}</div>
+      {children}
     </section>
   );
 }

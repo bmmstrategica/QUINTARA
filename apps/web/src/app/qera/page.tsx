@@ -2,91 +2,94 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { useAction, useApi, useResource, useSession } from '@quintara/app-core';
+import { useAction, useApi, useMarket, useResource, useSession } from '@quintara/app-core';
 import { longDay, PARTNER_BOOKING_STATUS_LABEL, QERA_GUEST_HELP } from '@quintara/domain';
 import type { BriefLink, QeraMemory, QeraReminder, QeraThread, QeraUsage, WeeklyBrief } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
-import { useSection } from '@/components/section-copy';
-import { QeraMark } from '@/components/qera-lodestar';
+import { useRouter } from 'next/navigation';
+import { askQera, Capabilities, Connections, InConversation, LIcon, LodestarHero, TheSymbol, Trust } from '@/components/qera-lodestar';
 
 const GUEST_IDEAS = ['What is Quintara?', 'What experiences are open to guests?', 'What services are there?', 'How does membership work?'];
 const IDEAS = ['What does my week look like?', 'Remember that I am vegetarian', 'Plan a weekend for me', 'Book the whole plan for 2', 'What would you recommend for me?', 'Remind me to call the florist tomorrow at 10am', 'What services can you arrange?', 'Show my bookings'];
 
 /**
- * QÉRA as the web mockup draws it: the title and QÉRA's description, then for members two columns of panels (your day
- * and your brief; reminders, what QÉRA remembers and QÉRA on WhatsApp) above the conversation. Guests see their time
- * today, the conversation and WhatsApp; visitors are invited to make a free guest account.
+ * QÉRA as the redesign mockup draws it: "The Lodestar". The opening, the working conversation (for members, with the
+ * brief, reminders, the day and memory beside it), what QÉRA does, an example conversation, the connections, the
+ * symbol, and trust with recent activity.
  */
 export default function QeraPage() {
   const { session, guest, status } = useSession();
+  const { market } = useMarket();
   const loaded = useResource((api) => (session || guest ? api.getQeraThread() : Promise.resolve(null)), [Boolean(session || guest)]);
-  const copy = useSection('qera');
+  const router = useRouter();
   const signedIn = Boolean(session || guest);
   const member = Boolean(session);
   const visitor = status === 'ready' && !signedIn;
-  if (visitor) return <div className="view qera-page"><QeraInvite /></div>;
-  return (
-    <div className="view qera-page">
-      <div className="head">
-        <div>
-          {member ? <p className="qera-eyebrow">Your Chief of Staff</p> : null}
-          <h1 className="page-title qera-title"><em>QÉRA</em></h1>
-          <p className="lede">{member ? copy.description : 'The Quintara Intelligence. As a guest you can ask about Quintara, its experiences, services, Maison Quintara and TV, for up to five hours a day. Booking, plans and introductions are for members.'}</p>
-        </div>
-      </div>
-      {member ? <ChiefOfStaff loaded={loaded} /> : signedIn ? (
-        <>
-          <section id="qera-chat" className="qera-chat" aria-label="Your conversation">
-            <ResourceView resource={loaded}>{(thread) => (thread ? <Chat initial={thread} guest /> : null)}</ResourceView>
-          </section>
-          <WhatsAppPanel guest />
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-/** For visitors, as the mockup: QÉRA introduced, with a free guest account to talk to it. */
-function QeraInvite() {
-  return (
-    <section className="qera-invite" aria-labelledby="qera-invite-title">
-      <span className="ring" aria-hidden="true"><QeraMark size={34} /></span>
-      <h1 id="qera-invite-title">QÉRA, the Quintara Intelligence</h1>
-      <p className="lede">Create a free guest account to ask QÉRA about Quintara, its experiences, services, Maison Quintara and TV, for up to five hours a day.</p>
-      <div className="row"><Link className="btn" href="/join">Create a guest account</Link><Link className="btn quiet" href="/sign-in">Sign in</Link></div>
-      <p className="muted small">Members talk to QÉRA without a daily limit, and QÉRA books and plans for them. <Link href="/apply">Apply for membership</Link></p>
-    </section>
-  );
-}
-
-/** For members: QÉRA as Chief of Staff. The day, the brief, reminders, memory and WhatsApp, then the conversation. */
-function ChiefOfStaff({ loaded }: { loaded: ReturnType<typeof useResource<QeraThread | null>> }) {
-  const [turn, setTurn] = useState(0);
+  // Visitors are invited to make a free guest account first; signed in, a question goes straight to the conversation.
+  const onTry = (q: string) => (signedIn ? askQera(q) : router.push('/join'));
+  const tries = guest && !member ? ['What is Quintara?', 'What experiences are open to guests?', 'How does membership work?'] : ['Plan me a weekend', `What’s on in ${market?.name ?? 'Cape Town'} this week?`, 'Who should I meet?'];
   return (
     <>
-      <div className="qera-cols">
-        <div className="stack"><TodayPanel /><BriefPanel version={turn} /></div>
-        <div className="stack"><RemindersPanel version={turn} /><MemoryPanel version={turn} /><WhatsAppPanel /></div>
-      </div>
-      <section id="qera-chat" className="qera-chat" aria-label="Your conversation">
-        <ResourceView resource={loaded}>{(thread) => (thread ? <Chat initial={thread} onTurn={() => setTurn((n) => n + 1)} /> : null)}</ResourceView>
-      </section>
+      <LodestarHero
+        tries={tries}
+        onTry={onTry}
+        actions={visitor ? (
+          <><Link className="btn lsx-gold" href="/join"><LIcon name="chat" />Create a guest account</Link><Link className="btn quiet" href="/sign-in">Sign in</Link></>
+        ) : (
+          <><button type="button" className="btn lsx-gold" onClick={() => askQera()}><LIcon name="chat" />Message QÉRA</button>
+            {member ? <Link className="btn quiet" href="/qera/memory">What QÉRA remembers</Link> : <a className="btn quiet" href="#lsx-conn">Connections</a>}</>
+        )}
+        note={visitor ? <>A free guest account lets you ask QÉRA about Quintara for up to five hours a day. Members talk to QÉRA without a daily limit, and QÉRA books and plans for them. <Link href="/apply">Apply for membership</Link></>
+          : guest && !member ? 'As a guest you can ask QÉRA about Quintara, its experiences, services, Maison Quintara and TV, for up to five hours a day. Booking, plans and introductions are for members.' : null}
+      />
+      {signedIn ? (
+        <section id="qera-chat" className="qera-chat" aria-labelledby="qera-chat-title">
+          <div className="lsx-sh"><p className="kick">{member ? 'Your Chief of Staff' : 'The Quintara Intelligence'}</p><h2 id="qera-chat-title">Your conversation</h2></div>
+          {member ? <ChiefOfStaff loaded={loaded} /> : <ResourceView resource={loaded}>{(thread) => (thread ? <Chat initial={thread} guest /> : null)}</ResourceView>}
+        </section>
+      ) : null}
+      <Capabilities onTry={onTry} />
+      <InConversation />
+      <Connections signedIn={signedIn} member={member} />
+      <TheSymbol />
+      <Trust>{member ? <RecentActivity /> : null}</Trust>
     </>
   );
 }
 
-/** QÉRA on WhatsApp, linked from the QÉRA page. Hidden where WhatsApp is not offered. */
-function WhatsAppPanel({ guest = false }: { guest?: boolean }) {
-  const whatsapp = useResource((api) => api.getWhatsApp().catch(() => null));
-  const wa = whatsapp.data ?? null;
-  if (wa && !wa.available) return null;
-  const linked = wa?.status === 'linked';
+/** For members: QÉRA as Chief of Staff. The conversation, with the week, reminders, the day and memory beside it. */
+function ChiefOfStaff({ loaded }: { loaded: ReturnType<typeof useResource<QeraThread | null>> }) {
+  const [turn, setTurn] = useState(0);
   return (
-    <section className="panel" aria-label="QÉRA on WhatsApp">
-      <h3>QÉRA on WhatsApp</h3>
-      <p className="muted">{guest ? 'Talk to QÉRA from WhatsApp too, within the same five hours a day.' : linked && wa?.numberMasked ? `Linked to your number ending ${wa.numberMasked.slice(-4)}. Write to QÉRA there as you do here.` : 'Ask, plan and book from WhatsApp, in the same conversation. QÉRA acts only when you tap Confirm.'}</p>
-      <Link className="btn quiet small full" href="/qera/whatsapp">{linked ? 'Open the chat' : 'Link WhatsApp'}</Link>
-    </section>
+    <div className="chief-grid">
+      <div><ResourceView resource={loaded}>{(thread) => (thread ? <Chat initial={thread} onTurn={() => setTurn((n) => n + 1)} /> : null)}</ResourceView></div>
+      <aside className="stack" aria-label="Your Chief of Staff">
+        <BriefPanel version={turn} />
+        <RemindersPanel version={turn} />
+        <TodayPanel />
+        <MemoryPanel version={turn} />
+      </aside>
+    </div>
+  );
+}
+
+/** What QÉRA has done for the member, newest first: requests sent to partners (only ever after a yes) and documents. */
+function RecentActivity() {
+  const activity = useResource(async (api) => {
+    const [bookings, documents] = await Promise.all([api.listPartnerBookings().catch(() => []), api.listQeraDocuments().catch(() => [])]);
+    return [
+      ...bookings.map((b) => ({ id: b.id, at: b.createdAt, text: `Asked ${b.partnerName} for ${b.partySize === 1 ? 'one' : `a table for ${b.partySize}`} on ${longDay(b.date)}${b.time ? ` at ${b.time}` : ''}`, tag: b.status === 'cancelled' || b.status === 'declined' ? PARTNER_BOOKING_STATUS_LABEL[b.status] : 'You confirmed', ok: b.status !== 'cancelled' && b.status !== 'declined' })),
+      ...documents.map((d) => ({ id: d.id, at: d.createdAt, text: `Prepared “${d.title}”`, tag: 'Ready to read', ok: true })),
+    ].sort((x, y) => y.at.localeCompare(x.at)).slice(0, 6);
+  });
+  const when = (iso: string) => { const d = new Date(iso); if (Number.isNaN(d.getTime())) return ''; const p = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Johannesburg' }).formatToParts(d); const g = (t: string) => p.find((x) => x.type === t)?.value ?? ''; return `${g('day')} ${g('month')}, ${g('hour')}:${g('minute')}`; };
+  return (
+    <div className="lsx-activity">
+      <h3>Recent activity</h3>
+      {activity.data?.length ? (
+        <ul>{activity.data.map((a) => <li key={a.id}><time dateTime={a.at}>{when(a.at)}</time><span>{a.text}</span><span className={`tag${a.ok ? ' positive' : ''}`}>{a.tag}</span></li>)}</ul>
+      ) : <p className="muted">{activity.status === 'loading' ? 'Loading' : 'Nothing yet. What QÉRA does for you, once you say yes, is listed here.'}</p>}
+    </div>
   );
 }
 
