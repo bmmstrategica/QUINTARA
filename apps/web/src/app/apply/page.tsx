@@ -15,6 +15,7 @@ const STEP_TITLES: Record<ApplicationStepKey, string> = {
 };
 
 export default function ApplyPage() {
+  const { session } = useSession();
   const resource = useResource(async (api) => {
     const [application, plans, questions] = await Promise.all([api.getApplication(), api.listMembershipPlans(), api.getApplicationQuestions()]);
     return { application, plans, questions };
@@ -24,6 +25,9 @@ export default function ApplyPage() {
       {({ application, plans, questions }) =>
         application && application.status !== 'draft'
           ? <ApplicationStatusView application={application} onChanged={resource.reload} />
+          // A signed-in member has nothing to apply for: say so, rather than asking them to create an account.
+          : session
+            ? <div className="state"><h2>You are a member</h2><p className="lede">Signed in as {session.fullName}. Your membership is in your account.</p><div className="row"><Link className="btn" href="/account">Your account</Link><Link className="btn quiet" href="/">Home</Link></div></div>
           : <ApplicationForm draft={application} plans={plans} questions={questions} onSubmitted={resource.reload} />
       }
     </ResourceView>

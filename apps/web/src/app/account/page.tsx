@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAction, useResource, useSession } from '@quintara/app-core';
 import { ActionError, ResourceView } from '@/components/states';
 import { TwoFactorSettings } from '@/components/two-factor';
@@ -15,6 +15,8 @@ export default function AccountPage() {
   const router = useRouter();
   const { guest, session, status, refresh, deleteGuestAccount, signOut } = useSession();
   const [fullName, setFullName] = useState(guest?.fullName ?? '');
+  // The account loads after the page first draws: fill the name in then, unless the guest has started typing.
+  useEffect(() => { if (guest?.fullName) setFullName((typed) => typed || guest.fullName); }, [guest?.fullName]);
   const [confirm, setConfirm] = useState('');
   const usage = useResource((api) => (guest ? api.getQeraThread().then((t) => t.usage ?? null) : Promise.resolve(null)), [guest?.userId]);
   const rename = useAction(async (api, name: string) => { await api.updateGuestAccount({ fullName: name }); await refresh(); return true; });
@@ -34,7 +36,7 @@ export default function AccountPage() {
     <>
     <YouHeader active="overview" />
     <div className="split">
-      <div>
+      <div className="stack">
         <p className="lede">{guest.fullName}, guest of Quintara since {new Date(guest.createdAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
         <p className="muted">{guest.email}</p>
         <section className="panel" aria-label="QÉRA today">

@@ -437,7 +437,7 @@ dd { margin: 0; }
 .panel-item { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: .9rem 0; border-bottom: 1px solid var(--q-line); }
 .panel-item:last-child { border-bottom: 0; }
 .panel-item small { display: block; color: var(--q-muted); font-size: .9rem; }
-.stack { display: grid; gap: 1rem; }
+.stack { display: grid; gap: 1rem; align-content: start; }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .split { display: grid; grid-template-columns: 1fr 1.3fr; gap: clamp(1.5rem, 4vw, 4rem); }
 .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: end; padding-bottom: 3rem; border-bottom: 1px solid var(--q-line); }
@@ -1261,3 +1261,10 @@ a.portrait { text-decoration: none; }
 .announce-link { font-size: .9rem; font-weight: 500; color: var(--q-ink); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .announce-x { flex: none; width: 32px; height: 32px; margin-top: -4px; border-radius: 50%; border: 0; background: none; color: var(--q-muted); display: grid; place-items: center; cursor: pointer; }
 .announce-x:hover { color: var(--q-ink); background: var(--q-surface); }
+/* Business: the list's column may shrink to the screen, so its row of filters scrolls instead of widening the page;
+   on a phone each listing's actions go under its text. */
+.biz-split > * { min-width: 0; }
+.biz-row { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 640px) { .biz-row { grid-template-columns: minmax(0, 1fr); } .biz-row .actions { justify-content: flex-start; } }
+/* A divider: a full-width hairline (the browser's own shrank to a dot inside centred and flex columns). */
+hr { align-self: stretch; width: 100%; height: 0; margin: 1.2rem 0; border: 0; border-top: 1px solid var(--q-line); }

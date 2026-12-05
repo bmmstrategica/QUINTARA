@@ -98,10 +98,10 @@ function AnnouncementRow({ announcement: a, onChanged }: { announcement: StaffAn
   const [label, tone] = status(a);
   return (
     <tr>
-      <td style={{ minWidth: 280 }}>
+      <td className="ann-main">
         <input aria-label="Title" defaultValue={a.title} maxLength={120} onBlur={onBlur('title')} />
         <textarea aria-label={`Message of “${a.title}”`} defaultValue={a.body} maxLength={1000} rows={2} placeholder="No message" onBlur={onBlur('body')} style={{ marginTop: 6 }} />
-        <div className="row" style={{ marginTop: 6 }}>
+        <div className="ann-link">
           <input aria-label={`Link of “${a.title}”`} defaultValue={a.linkUrl ?? ''} maxLength={300} placeholder="Link (optional)" onBlur={onBlur('linkUrl')} />
           <input aria-label={`Link text of “${a.title}”`} defaultValue={a.linkLabel} maxLength={40} placeholder="Link text" onBlur={onBlur('linkLabel')} />
         </div>
@@ -124,9 +124,11 @@ function AnnouncementRow({ announcement: a, onChanged }: { announcement: StaffAn
         <small className="muted">Added {when(a.createdAt)}</small>
       </td>
       <td><span className={`chip ${tone}`}>{label}</span></td>
-      <td className="row">
-        <button className="btn ghost" disabled={pending} onClick={() => save({ isPublished: !a.isPublished })}>{a.isPublished ? 'Hide' : 'Publish'}</button>
-        <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm(`Remove “${a.title}”? It stops showing at once.`)) void run(() => api.deleteAnnouncement(a.id), onChanged); }}>Remove</button>
+      <td>
+        <div className="row">
+          <button className="btn ghost" disabled={pending} onClick={() => save({ isPublished: !a.isPublished })}>{a.isPublished ? 'Hide' : 'Publish'}</button>
+          <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm(`Remove “${a.title}”? It stops showing at once.`)) void run(() => api.deleteAnnouncement(a.id), onChanged); }}>Remove</button>
+        </div>
       </td>
     </tr>
   );

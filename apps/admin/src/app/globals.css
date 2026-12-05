@@ -212,3 +212,7 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 fieldset.choice { border: 0; padding: 0; margin: 4px 0 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; }
 fieldset.choice legend { width: 100%; padding: 0; margin-bottom: 6px; font-size: 13px; color: var(--q-muted); }
 label.small { font-size: 12px; color: var(--q-muted); display: grid; gap: 2px; margin-bottom: 6px; }
+/* The list: the announcement's own fields take the room they need. */
+td.ann-main { min-width: 380px; }
+td.ann-main input, td.ann-main textarea { width: 100%; }
+.ann-link { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; margin-top: 6px; }
