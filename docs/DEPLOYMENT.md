@@ -330,6 +330,19 @@ itself once the records resolve, usually within an hour.
     - The live stylesheet carries the fix.
     - At 375, 390 and 430 px wide every icon and label sits inside the bar.
     - The main pages load (200).
+- **Phone header, Fashion piece view, QÉRA chat from the tab bar (5 December 2026, approved by Quintara):** web app only.
+  - Commit `25b8dd3`, deployment `dpl_EC6LRDuE2pGRMtFxwy4VfPn4vTGG`.
+  - To roll back, promote `dpl_7JrQEmjwzzwaVEbkBWod3Mpa8oGF` in Vercel.
+  - What changed:
+    - On phones the header and menu sit below the status bar or notch, and pages have 24 px side margins.
+    - The home photograph grows so its words start below the header.
+    - Fashion: a piece opens large, with its details, options, quantity, Add to bag and wishlist.
+    - The QÉRA tab on phones opens the chat box. Its input is 16 px, so iOS doesn't zoom, and it stays above the keyboard.
+  - Before the deploy: type checks; end-to-end 36 of 36; reference screenshots (26 updated).
+  - **Checked live:**
+    - The stylesheet carries the changes.
+    - Fashion: a piece opens, shows its details and closes with Escape. No script errors.
+    - With a simulated 47 px status bar, the home text starts 32 px below the header.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
