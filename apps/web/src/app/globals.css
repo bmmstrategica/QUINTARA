@@ -157,6 +157,12 @@ main { display: block; max-width: calc(1320px + 2 * var(--gut)); margin: 0 auto;
 
 /* ---------- Footer ---------- */
 .foot { border-top: 1px solid var(--q-line); padding: clamp(2.5rem, 6vw, 3.5rem) var(--gut) 2.5rem; font-size: .9rem; color: var(--q-muted); }
+/* In the light theme the footer is emerald (the heritage green) with white words and a white logo; the dark theme's
+   footer is unchanged. */
+:root[data-theme="light"] .foot { --q-ink: #FFFFFF; --q-muted: #FFFFFF; --q-line: rgba(255, 255, 255, .22); --q-line-strong: rgba(255, 255, 255, .45); background: var(--q-green); color: #FFFFFF; border-top: 0; }
+:root[data-theme="light"] .foot .lockup { color: #FFFFFF; }
+:root[data-theme="light"] .foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
+:root[data-theme="light"] .foot a:focus-visible { outline-color: #FFFFFF; }
 .foot-inner { max-width: 1320px; margin: 0 auto; }
 .foot .cols { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 28px; }
 .foot .lockup { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
