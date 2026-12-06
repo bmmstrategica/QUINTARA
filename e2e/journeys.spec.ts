@@ -130,7 +130,7 @@ test('each staff role sees its own menu and the server refuses the rest', async 
   await adminSignIn(page, 'content@example.com');
   await expect(page.locator('.sb-me')).toContainText('Content Manager');
   const nav = page.locator('aside nav');
-  await expect(nav.getByRole('link', { name: 'Maison Quintara' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Products' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Members' })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Payments' })).toHaveCount(0);
   await page.goto(`${ADMIN}/members`);
