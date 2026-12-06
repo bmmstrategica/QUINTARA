@@ -5,6 +5,7 @@ import type { StaffTvEpisode, StaffTvSeries } from '@quintara/api-client';
 import { formatDuration } from '@quintara/domain';
 import type { PublishStatus } from '@quintara/domain';
 import { Loaded, useAdmin, useLoad, useRun } from '@/lib/admin';
+import { Drawer } from '@/components/drawer';
 import { PhotoUpload, thumb } from '@/components/photo-upload';
 
 /**
@@ -83,12 +84,18 @@ function SeriesPanel({ series: s, onChanged }: { series: StaffTvSeries; onChange
         <div className="row">
           {s.comingSoon ? <span className="chip gold">Coming soon{s.premieresOn ? `, ${s.premieresOn}` : ''}</span> : null}
           <span className={`chip ${tone(s.status)}`}>{STATUS[s.status]}</span>
-          <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit'}</button>
+          <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(true)} aria-label={`Edit ${s.title}`}>Edit</button>
           {s.status !== 'published' ? <button className="btn" disabled={pending} onClick={() => run(() => api.updateTvSeries(s.id, { status: 'published' }), onChanged)}>Publish</button> : <button className="btn ghost" disabled={pending} onClick={() => run(() => api.updateTvSeries(s.id, { status: 'draft' }), onChanged)}>Unpublish</button>}
         </div>
       </div>
       {editing ? (
-        <form aria-label={`Edit ${s.title}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
+        <Drawer kicker="Quintara TV · Programme" title={s.title} onClose={() => setEditing(false)} footer={<>
+          {s.status !== 'published' ? <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateTvSeries(s.id, { status: 'published' }), onChanged)}>Publish</button> : <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateTvSeries(s.id, { status: 'draft' }), onChanged)}>Unpublish</button>}
+          <span className="sp" />
+          <button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>
+          <button className="btn" form={`series-${s.id}`} disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button>
+        </>}>
+        <form id={`series-${s.id}`} aria-label={`Edit ${s.title}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
           event.preventDefault();
           const f = new FormData(event.currentTarget);
           void run(() => api.updateTvSeries(s.id, { title: String(f.get('title') ?? '').trim(), summary: String(f.get('summary') ?? '').trim(), ...comingFrom(f) }), () => { setEditing(false); onChanged(); });
@@ -97,8 +104,9 @@ function SeriesPanel({ series: s, onChanged }: { series: StaffTvSeries; onChange
           <label>Description<textarea name="summary" maxLength={600} rows={3} defaultValue={s.summary} /></label>
           <ComingSoonFields comingSoon={s.comingSoon} premieresOn={s.premieresOn} />
           <TvPicture path={s.imagePath} label="series" onSave={async (imageId) => { await api.updateTvSeries(s.id, { imageId }); onChanged(); }} />
-          <div className="row"><button className="btn" disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button><button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button></div>
+          {error ? <p className="error" role="alert">{error}</p> : null}
         </form>
+        </Drawer>
       ) : null}
       {error ? <p className="error" role="alert">{error}</p> : null}
       {s.episodes.length ? (
@@ -126,10 +134,14 @@ function EpisodeRow({ episode: e, onChanged }: { episode: StaffTvEpisode; onChan
   const { api } = useAdmin();
   const { run, pending, error } = useRun();
   const [editing, setEditing] = useState(false);
-  if (editing) {
-    return (
-      <tr><td colSpan={7}>
-        <form aria-label={`Edit ${e.title}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
+  const drawer = editing ? (
+    <Drawer kicker={`Episode ${e.number}`} title={e.title} onClose={() => setEditing(false)} footer={<>
+      {e.status !== 'published' ? <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateTvEpisode(e.id, { status: 'published' }), onChanged)}>Publish</button> : <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateTvEpisode(e.id, { status: 'archived' }), onChanged)}>Withdraw</button>}
+      <span className="sp" />
+      <button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>
+      <button className="btn" form={`episode-${e.id}`} disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button>
+    </>}>
+        <form id={`episode-${e.id}`} aria-label={`Edit ${e.title}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
           event.preventDefault();
           const f = new FormData(event.currentTarget), text = (key: string) => String(f.get(key) ?? '').trim();
           void run(() => api.updateTvEpisode(e.id, { title: text('title'), summary: text('summary'), durationSeconds: Math.round(Number(f.get('minutes')) * 60), videoUrl: text('video') || null, ...comingFrom(f) }), () => { setEditing(false); onChanged(); });
@@ -143,11 +155,9 @@ function EpisodeRow({ episode: e, onChanged }: { episode: StaffTvEpisode; onChan
           <ComingSoonFields comingSoon={e.comingSoon} premieresOn={e.premieresOn} />
           <TvPicture path={e.imagePath} label="episode" onSave={async (imageId) => { await api.updateTvEpisode(e.id, { imageId }); onChanged(); }} />
           {error ? <p className="error" role="alert">{error}</p> : null}
-          <div className="row"><button className="btn" disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button><button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button></div>
         </form>
-      </td></tr>
-    );
-  }
+    </Drawer>
+  ) : null;
   return (
     <tr>
       <td>{e.number}. {e.title}<small>{e.summary || 'No description'}</small>{error ? <small className="error" role="alert">{error}</small> : null}</td>
@@ -156,7 +166,7 @@ function EpisodeRow({ episode: e, onChanged }: { episode: StaffTvEpisode; onChan
       <td>{e.comingSoon ? <span className="chip gold">Coming soon{e.premieresOn ? `, ${e.premieresOn}` : ''}</span> : e.videoUrl ? <span className="chip ok">Linked</span> : <span className="chip gold">No video yet</span>}</td>
       <td>{e.viewers}</td>
       <td><span className={`chip ${tone(e.status)}`}>{STATUS[e.status]}</span></td>
-      <td className="row"><button className="btn ghost" onClick={() => setEditing(true)}>Edit</button>{e.status !== 'published' ? <button className="btn" disabled={pending} onClick={() => run(() => api.updateTvEpisode(e.id, { status: 'published' }), onChanged)}>Publish</button> : <button className="btn ghost" disabled={pending} onClick={() => run(() => api.updateTvEpisode(e.id, { status: 'archived' }), onChanged)}>Withdraw</button>}</td>
+      <td className="row"><button className="btn ghost" onClick={() => setEditing(true)} aria-label={`Edit ${e.title}`}>Edit</button>{drawer}{e.status !== 'published' ? <button className="btn" disabled={pending} onClick={() => run(() => api.updateTvEpisode(e.id, { status: 'published' }), onChanged)}>Publish</button> : <button className="btn ghost" disabled={pending} onClick={() => run(() => api.updateTvEpisode(e.id, { status: 'archived' }), onChanged)}>Withdraw</button>}</td>
     </tr>
   );
 }

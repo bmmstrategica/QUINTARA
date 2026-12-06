@@ -70,14 +70,16 @@ export interface InsightRange { from: string; to: string; label: string }
 /** The Overview: GET /admin/v1/dashboard. A section is null when the viewer's role does not include it. */
 export interface StaffDashboard {
   market: { name: string; currency: string };
+  me: { fullName: string; title: string };
   business: null | {
     revenueMinor: number; revenuePrevMinor: number; activeMembers: number; newMembers: number; newMembersPrev: number;
     bookings: number; bookingsPrev: number; orders: number; ordersPrev: number; revenueBySource: { label: string; totalMinor: number }[];
+    revenueByMonth: { label: string; totalMinor: number }[];
   };
   membership: null | { activeMembers: number; suspendedMembers: number; applicationsToReview: number; awaitingPayment: number; renewalsDue30: number };
   experiences: null | {
     upcoming: number; full: number; seatsBooked: number; seatsTotal: number; awaitingDecision: number;
-    next: { id: string; title: string; startsAt: string; seatsTaken: number; capacity: number }[];
+    next: { id: string; title: string; startsAt: string; seatsTaken: number; capacity: number; area: string; cover: string | null }[];
   };
   concierge: null | { openRequests: number; newRequests: number; openServiceRequests: number; partnerBookingsWaiting: number };
   maison: null | { toProcess: number; preparing: number; withCourier: number };

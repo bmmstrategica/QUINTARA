@@ -4,7 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ADMISSION_LABEL, ADMISSIONS, localToInstant } from '@quintara/domain';
 import type { Admission } from '@quintara/domain';
-import { fmtDate, Loaded, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
+import { useState } from 'react';
+import type { StaffExperience } from '@quintara/api-client';
+import { fmtMoney, Loaded, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
+import { ExperienceDrawer } from '@/components/experience-drawer';
+import { Icon } from '@/components/shell';
+import { thumb } from '@/components/photo-upload';
 
 export default function ExperiencesPage() {
   const { api, market } = useAdmin();
@@ -30,32 +35,61 @@ export default function ExperiencesPage() {
     });
   }
 
+  const [category, setCategory] = useState('');
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<StaffExperience | null>(null);
   return (
     <>
-      <div><h1>Experiences</h1><p className="lede">{canEdit ? <>New experiences start as drafts. Publish from the experience page when it is ready. Tick “Open to guests” for each experience guests may see; guests never see dates or seat numbers.</> : 'Open an experience for its guest list: confirm seats, check guests in, cancel a booking.'}</p></div>
+      <div className="ph">
+        <div><h1>Experiences</h1><p className="lede">{canEdit ? <>The season&rsquo;s calendar. Open one to edit its details, photography and capacity; publish when it is ready. Tick &ldquo;Open to guests&rdquo; for each experience guests may see; guests never see dates or seat numbers.</> : 'Open an experience for its guest list: confirm seats, check guests in, cancel a booking.'}</p></div>
+        {canEdit ? <a className="btn" href="#new-experience"><Icon name="plus" />New experience</a> : null}
+      </div>
       <Loaded state={state}>
-        {(experiences) => (
-          <div className="scroll"><table>
-            <thead><tr><th>Experience</th><th>When</th><th>Admission</th><th>Open to guests</th><th>Seats</th><th>Status</th><th></th></tr></thead>
-            <tbody>{experiences.map((e) => (
-              <tr key={e.id}>
-                <td>{e.title}<small>{e.category}. {e.venueName}{e.area ? `, ${e.area}` : ''}</small></td>
-                <td>{fmtDate(e.startsAt, e.timezone)}</td>
-                <td>{ADMISSION_LABEL[e.admission]}{e.isHidden ? <small>Hidden from the calendar</small> : null}</td>
-                <td>
-                  {canEdit ? <label className="check"><input type="checkbox" checked={e.openToGuests} disabled={pending} aria-label={`Open ${e.title} to guests`}
-                    onChange={(event) => run(() => api.updateExperience(e.id, { openToGuests: event.target.checked }), state.reload)} /> {e.openToGuests ? 'Yes' : 'No'}</label> : e.openToGuests ? 'Yes' : 'No'}
-                </td>
-                <td>{e.seatsTaken} of {e.capacity}</td>
-                <td><span className={`chip ${e.status === 'published' ? 'ok' : e.status === 'draft' ? 'gold' : ''}`}>{e.status[0]?.toUpperCase() + e.status.slice(1)}</span></td>
-                <td><Link className="btn ghost" href={`/experiences/${e.id}`}>Open</Link></td>
-              </tr>
-            ))}</tbody>
-          </table></div>
-        )}
+        {(experiences) => {
+          const types = [...new Set(experiences.map((e) => e.category))].sort();
+          const words = search.trim().toLowerCase();
+          const shown = experiences.filter((e) => (!category || e.category === category) && (!words || `${e.title} ${e.category} ${e.venueName} ${e.area}`.toLowerCase().includes(words)));
+          return (
+            <>
+              <div className="toolbar" style={{ justifyContent: 'flex-start' }}>
+                <div className="chips" role="group" aria-label="Type of experience">
+                  {['', ...types].map((t) => <button type="button" key={t || 'all'} className="chip" aria-pressed={category === t} onClick={() => setCategory(t)}>{t || 'All'}</button>)}
+                </div>
+                <label className="search"><Icon name="search" /><input type="search" aria-label="Search experiences" placeholder="Search experiences" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+              </div>
+              {shown.length === 0 ? <p className="empty">No experiences match.</p> : (
+                <div className="egrid">{shown.map((e) => {
+                  const cover = (e as StaffExperience & { photos?: { src: string }[] }).photos?.[0]?.src;
+                  const open = () => (canEdit ? setEditing(e) : router.push(`/experiences/${e.id}`));
+                  return (
+                    <article className="ecard" key={e.id}>
+                      <button type="button" className="im" onClick={open} aria-label={canEdit ? `Edit ${e.title}` : `Open ${e.title}`}>
+                        {cover ? <img src={thumb(cover, 720)} alt="" /> : <span className="im0" aria-hidden="true"><Icon name="cal" /></span>}
+                        <span className={`tag ${e.status === 'published' ? 'ok' : e.status === 'draft' ? 'warn' : ''}`}>{e.status[0]?.toUpperCase() + e.status.slice(1)}</span>
+                      </button>
+                      <div className="bd">
+                        <small className="muted">{[e.category, e.area].filter(Boolean).join(' · ')}</small>
+                        <h3><button type="button" onClick={open}>{e.title}</button></h3>
+                        <div className="meta"><span>{new Date(e.startsAt).toLocaleString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: e.timezone })}</span><span>{(e.memberPriceMinor ?? 0) ? fmtMoney(e.memberPriceMinor ?? 0, e.currency) : 'No charge'}</span></div>
+                        <span className="cap"><i style={{ width: `${Math.min(100, Math.round((e.seatsTaken / Math.max(1, e.capacity)) * 100))}%` }} /></span>
+                        <div className="meta"><span>{e.seatsTaken} of {e.capacity} booked</span><span>{e.openToGuests ? 'Open to guests' : ADMISSION_LABEL[e.admission]}{e.isHidden ? ' · Hidden' : ''}</span></div>
+                        <div className="row" style={{ marginTop: 8 }}>
+                          <Link className="btn ghost sm" href={`/experiences/${e.id}`}>Guest list</Link>
+                          {canEdit ? <label className="check small"><input type="checkbox" checked={e.openToGuests} disabled={pending} aria-label={`Open ${e.title} to guests`}
+                            onChange={(event) => run(() => api.updateExperience(e.id, { openToGuests: event.target.checked }), state.reload)} /> Open to guests</label> : null}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}</div>
+              )}
+              {editing ? <ExperienceDrawer experience={editing} onClose={() => setEditing(null)} onChanged={state.reload} /> : null}
+            </>
+          );
+        }}
       </Loaded>
       {canEdit ? <>
-      <h2>New experience</h2>
+      <h2 id="new-experience">New experience</h2>
       <form className="panel" onSubmit={create}>
         <div className="form">
           <label>Title<input name="title" required minLength={2} /></label>

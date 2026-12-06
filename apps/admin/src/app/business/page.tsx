@@ -5,6 +5,7 @@ import type { StaffBusinessUpdate, StaffIntroduction, StaffRmEnquiry } from '@qu
 import { BUSINESS_ROLE_LABEL, BUSINESS_ROLES, INTRODUCTION_STATUS_LABEL, LISTING_KIND_LABEL, RM_NOTICE, RM_TOPIC_LABEL } from '@quintara/domain';
 import type { BusinessListing, BusinessRole } from '@quintara/domain';
 import { fmtDate, Loaded, useAdmin, useLoad, useRun } from '@/lib/admin';
+import { Drawer } from '@/components/drawer';
 
 const LISTING_STATUS: Record<BusinessListing['status'], string> = { pending: 'To review', published: 'Published', declined: 'Declined', closed: 'Closed' };
 
@@ -88,14 +89,20 @@ function ListingRow({ listing: l, onChanged }: { listing: BusinessListing; onCha
       <td>{l.audience.map((role) => BUSINESS_ROLE_LABEL[role]).join(', ')}</td>
       <td><span className={`chip ${l.status === 'published' ? 'ok' : l.status === 'pending' ? 'gold' : ''}`}>{LISTING_STATUS[l.status]}</span></td>
       <td className="row">
-        <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit'}</button>
+        <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(true)} aria-label={`Edit ${l.title}`}>Edit</button>
         {l.status === 'pending' ? <><button className="btn" disabled={pending} onClick={() => run(() => api.reviewListing(l.id, 'publish'), onChanged)}>Publish</button><button className="btn ghost" disabled={pending} onClick={decline}>Decline</button></> : null}
         {l.status === 'published' ? <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm('Remove this listing? Members will no longer see it.')) void run(() => api.reviewListing(l.id, 'close'), onChanged); }}>Remove</button> : null}
       </td>
     </tr>
     {editing ? (
-      <tr><td colSpan={5}>
-        <form aria-label={`Edit ${l.title}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
+      <Drawer kicker={`${LISTING_KIND_LABEL[l.kind]} · ${l.postedBy.fullName}`} title={l.title} onClose={() => setEditing(false)} footer={<>
+        {l.status === 'pending' ? <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.reviewListing(l.id, 'publish'), () => { onChanged(); setEditing(false); })}>Publish</button> : null}
+        {l.status === 'published' ? <button type="button" className="btn danger" disabled={pending} onClick={() => { if (window.confirm('Remove this listing? Members will no longer see it.')) void run(() => api.reviewListing(l.id, 'close'), () => { onChanged(); setEditing(false); }); }}>Remove</button> : null}
+        <span className="sp" />
+        <button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>
+        <button className="btn" form={`listing-${l.id}`} disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button>
+      </>}>
+        <form id={`listing-${l.id}`} aria-label={`Edit ${l.title}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
           event.preventDefault();
           const f = new FormData(event.currentTarget), text = (key: string) => String(f.get(key) ?? '').trim();
           void run(() => api.editListing(l.id, { title: text('title'), summary: text('summary'), sector: text('sector'), audience: BUSINESS_ROLES.filter((role) => f.get(`aud_${role}`) === 'on') }), () => { setEditing(false); onChanged(); });
@@ -106,10 +113,10 @@ function ListingRow({ listing: l, onChanged }: { listing: BusinessListing; onCha
           </div>
           <label>Description<textarea name="summary" required minLength={20} maxLength={1200} rows={3} defaultValue={l.summary} /></label>
           {l.kind === 'capital' ? <p className="muted">A listing about raising capital is always shown to investors only.</p> : <Audience selected={l.audience} />}
-          <p className="muted">The member is told that the team edited their listing.</p>
-          <div className="row"><button className="btn" disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button><button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button></div>
+          <p className="note">The member is told that the team edited their listing.</p>
+          {error ? <p className="error" role="alert">{error}</p> : null}
         </form>
-      </td></tr>
+      </Drawer>
     ) : null}
     </>
   );
@@ -162,12 +169,12 @@ function UpdateRow({ update: u, onChanged }: { update: StaffBusinessUpdate; onCh
         <td>{u.enquiries}</td>
         <td><span className={`chip ${u.status === 'published' ? 'ok' : u.status === 'draft' ? 'gold' : ''}`}>{UPDATE_STATUS[u.status]}</span></td>
         <td className="row">
-          <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit'}</button>
+          <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(true)} aria-label={`Edit ${u.title}`}>Edit</button>
           {u.status !== 'published' ? <button className="btn" disabled={pending} onClick={() => run(() => api.updateBusinessUpdate(u.id, { status: 'published' }), onChanged)}>Publish</button> : <button className="btn ghost" disabled={pending} onClick={() => run(() => api.updateBusinessUpdate(u.id, { status: 'draft' }), onChanged)}>Unpublish</button>}
           <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm(`Remove "${u.title}"? Members will no longer see it. Conversations already started are kept.`)) void run(() => api.deleteBusinessUpdate(u.id), onChanged); }}>Remove</button>
         </td>
       </tr>
-      {editing ? <tr><td colSpan={5}><UpdateForm update={u} onSaved={() => { setEditing(false); onChanged(); }} onCancel={() => setEditing(false)} /></td></tr> : null}
+      {editing ? <Drawer kicker="Opportunity from Quintara" title={u.title} onClose={() => setEditing(false)}><UpdateForm update={u} onSaved={() => { setEditing(false); onChanged(); }} onCancel={() => setEditing(false)} /></Drawer> : null}
     </>
   );
 }

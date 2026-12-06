@@ -6,6 +6,7 @@ import { Fragment, useState } from 'react';
 import type { Guest, StaffExperience, StaffMember } from '@quintara/api-client';
 import { ADMISSION_LABEL } from '@quintara/domain';
 import { fmtDate, fmtMoney, Loaded, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
+import { ExperienceDrawer } from '@/components/experience-drawer';
 
 export default function ExperiencePage() {
   const { id } = useParams<{ id: string }>();
@@ -34,11 +35,14 @@ function Detail({ experience: e, guests, members, onChanged }: { experience: Sta
   const [invitee, setInvitee] = useState('');
   const [hold, setHold] = useState(e.paymentHoldMinutes);
   const [refund, setRefund] = useState(e.refundHours);
+  const [editing, setEditing] = useState(false);
   return (
     <>
+      {editing ? <ExperienceDrawer experience={e} onClose={() => setEditing(false)} onChanged={onChanged} /> : null}
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div><h1>{e.title}</h1><p className="lede">{fmtDate(e.startsAt, e.timezone)}. {e.venueName}{e.area ? `, ${e.area}` : ''}. {ADMISSION_LABEL[e.admission]}{e.openToGuests ? ', open to guests' : ', members only'}. {fmtMoney(e.memberPriceMinor ?? 0, e.currency)}.</p></div>
         <div className="row">
+          {canEdit ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit details</button> : null}
           {canEdit ? <Link className="btn ghost" href={`/photography?area=experience&subject=${e.id}`}>Photographs</Link> : null}
           <span className={`chip ${e.status === 'published' ? 'ok' : 'gold'}`}>{e.status[0]?.toUpperCase() + e.status.slice(1)}</span>
         </div>

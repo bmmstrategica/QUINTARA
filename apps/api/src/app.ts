@@ -764,7 +764,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.get('/admin/v1/members', (request) => admin.listMembersForStaff(db, request.ctx));
   app.post<Id>('/admin/v1/members/:id/status', (request, reply) => done(admin.setMemberStatus(db, request.ctx, request.params.id, request.body), reply));
   app.post<Id>('/admin/v1/members/:id/roles', (request, reply) => done(admin.setMemberRole(db, request.ctx, request.params.id, request.body), reply));
-  app.get('/admin/v1/experiences', (request) => admin.listExperiencesForStaff(db, request.ctx));
+  app.get('/admin/v1/experiences', async (request) => photography.withPhotos(db, 'experience', await admin.listExperiencesForStaff(db, request.ctx)));
   app.post('/admin/v1/experiences', async (request) => admin.createExperience(db, request.ctx, request.ctx.marketId, request.body));
   app.patch<Id>('/admin/v1/experiences/:id', (request) => admin.updateExperience(db, request.ctx, request.params.id, request.body));
   app.post<Id>('/admin/v1/experiences/:id/invitations', (request, reply) => done(admin.inviteMember(db, request.ctx, request.params.id, request.body), reply));
@@ -804,7 +804,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.patch<Id>('/admin/v1/tv/episodes/:id', (request, reply) => done(tv.updateEpisode(db, request.ctx, request.params.id, request.body), reply));
   app.get('/admin/v1/partner-bookings', (request) => partnerBookings.listPartnerBookingsForStaff(db, request.ctx));
   app.post<Id>('/admin/v1/partner-bookings/:id/settle', (request, reply) => done(partnerBookings.settlePartnerBookingAsStaff(db, request.ctx, request.params.id, request.body), reply));
-  app.get('/admin/v1/services', (request) => lifestyle.listServicesForStaff(db, request.ctx));
+  app.get('/admin/v1/services', async (request) => photography.withPhotos(db, 'service', await lifestyle.listServicesForStaff(db, request.ctx)));
   app.post('/admin/v1/services', async (request) => lifestyle.createService(db, request.ctx, request.ctx.marketId, request.body));
   app.patch<Id>('/admin/v1/services/:id', (request, reply) => done(lifestyle.updateService(db, request.ctx, request.params.id, request.body), reply));
   app.post<Id>('/admin/v1/services/:id/packages', (request) => lifestyle.createServicePackage(db, request.ctx, request.params.id, request.body));
@@ -826,7 +826,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.post('/admin/v1/home-collections', (request) => collections.createCollection(db, request.ctx, request.ctx.marketId, request.body));
   app.patch<Id>('/admin/v1/home-collections/:id', (request) => collections.updateCollection(db, request.ctx, request.params.id, request.body));
   app.delete<Id>('/admin/v1/home-collections/:id', (request, reply) => done(collections.deleteCollection(db, request.ctx, request.params.id), reply));
-  app.get('/admin/v1/partners', (request) => partners.listPartnersForStaff(db, request.ctx));
+  app.get('/admin/v1/partners', async (request) => photography.withPhotos(db, 'partner', await partners.listPartnersForStaff(db, request.ctx)));
   app.post('/admin/v1/partners', async (request) => partners.createPartner(db, request.ctx, request.ctx.marketId, request.body));
   app.patch<Id>('/admin/v1/partners/:id', (request, reply) => done(partners.updatePartner(db, request.ctx, request.params.id, request.body), reply));
   app.post<Id>('/admin/v1/partners/:id/privileges', (request) => partners.createPrivilege(db, request.ctx, request.params.id, request.body));

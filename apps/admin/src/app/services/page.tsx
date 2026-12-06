@@ -6,6 +6,7 @@ import type { StaffPartnerBooking, StaffService, StaffServicePackage, StaffServi
 import { CONCIERGE_SPECIALIST, leadTimeLabel, longDay, packagePriceLabel, PARTNER_BOOKING_STATUS_LABEL, PRICE_BASES, PRICE_BASIS_LABEL, SERVICE_REQUEST_STATUS_LABEL } from '@quintara/domain';
 import type { PriceBasis, PublishStatus, ServicePackageInput, ServiceRequestStatus } from '@quintara/domain';
 import { fmtDate, Loaded, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
+import { Drawer, DrawerPhoto } from '@/components/drawer';
 
 /** The directory details a service shares with partners: shown to members on Lifestyle. The contact details are for members only. */
 type Directory = Pick<StaffService, 'summary' | 'area' | 'website' | 'offer' | 'contactName' | 'contactEmail' | 'contactPhone' | 'address'>;
@@ -119,14 +120,23 @@ function ServiceRow({ service: s, onChanged }: { service: StaffService; onChange
         <td>{s.requests}</td>
         <td><span className={`chip ${s.status === 'published' ? 'ok' : s.status === 'draft' ? 'gold' : ''}`}>{STATUS[s.status]}</span></td>
         <td className="row">
-          <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit'}</button>
+          <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(true)} aria-label={`Edit ${s.name}`}>Edit</button>
           <Link className="btn ghost" href={`/photography?area=service&subject=${s.id}`}>Photographs</Link>
           {s.status !== 'published' ? <button className="btn" disabled={pending} onClick={() => run(() => api.updateService(s.id, { status: 'published' }), onChanged)}>Offer</button> : <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm(`Withdraw ${s.name}? It will no longer be offered. Requests already made are kept.`)) void run(() => api.updateService(s.id, { status: 'archived' }), onChanged); }}>Remove</button>}
         </td>
       </tr>
       {editing ? (
-        <tr><td colSpan={7}>
-          <form aria-label={`Edit ${s.name}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
+        <Drawer kicker={s.category} title={s.name} onClose={() => setEditing(false)} wide footer={<>
+          {s.status !== 'published' ? <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateService(s.id, { status: 'published' }), onChanged)}>Offer</button>
+            : <button type="button" className="btn danger" disabled={pending} onClick={() => { if (window.confirm(`Withdraw ${s.name}? It will no longer be offered. Requests already made are kept.`)) void run(() => api.updateService(s.id, { status: 'archived' }), () => { onChanged(); setEditing(false); }); }}>Remove</button>}
+          <span className="sp" />
+          <button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>
+          <button className="btn" form={`service-${s.id}`} disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button>
+        </>}>
+          <DrawerPhoto path={(s as StaffService & { photos?: { src: string }[] }).photos?.[0]?.src ?? null} label="Photograph" hint="Shown on the service in the Lifestyle directory; the first is the cover.">
+            <Link className="link" href={`/photography?area=service&subject=${s.id}`}>Change or add photographs</Link>
+          </DrawerPhoto>
+          <form id={`service-${s.id}`} aria-label={`Edit ${s.name}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
             event.preventDefault();
             const f = new FormData(event.currentTarget), text = (key: string) => String(f.get(key) ?? '').trim();
             void run(() => api.updateService(s.id, { name: text('name'), description: text('description'), category: text('category') || s.category, position: Number(f.get('position') || 0), ...readDirectory(f) }), () => { setEditing(false); onChanged(); });
@@ -138,10 +148,11 @@ function ServiceRow({ service: s, onChanged }: { service: StaffService; onChange
             </div>
             <label>Description<textarea name="description" maxLength={1000} rows={4} defaultValue={s.description} /></label>
             <DirectoryFields s={s} />
-            <div className="row"><button className="btn" disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button><button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button></div>
+            {error ? <p className="error" role="alert">{error}</p> : null}
           </form>
+          <h3 style={{ marginTop: 8 }}>Packages</h3>
           <Packages service={s} onChanged={onChanged} />
-        </td></tr>
+        </Drawer>
       ) : null}
     </>
   );

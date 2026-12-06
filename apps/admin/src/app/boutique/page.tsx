@@ -6,6 +6,8 @@ import type { StaffDeliveryOption, StaffProduct, UploadedPhoto } from '@quintara
 import type { PublishStatus } from '@quintara/domain';
 import { PhotoUpload, thumb } from '@/components/photo-upload';
 import { Loaded, useAdmin, useLoad, useRun } from '@/lib/admin';
+import { Drawer, DrawerPhoto } from '@/components/drawer';
+import { Icon } from '@/components/shell';
 
 const STATUS: Record<PublishStatus, string> = { draft: 'Draft', published: 'On sale', archived: 'Archived' };
 const rand = (value: FormDataEntryValue | null) => Math.round(Number(value) * 100);
@@ -49,7 +51,7 @@ export default function BoutiquePage() {
       <Loaded state={products}>
         {(list) => (
           <div className="scroll"><table>
-            <thead><tr><th></th><th>Product</th><th>Public price (rand)</th><th>Member price</th><th>In stock</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th></th><th>Product</th><th>Price</th><th>Members&rsquo; price</th><th>In stock</th><th>Status</th><th></th></tr></thead>
             <tbody>{list.map((p) => <ProductRow key={p.id} product={p} onChanged={products.reload} />)}</tbody>
           </table></div>
         )}
@@ -132,67 +134,79 @@ function NewDelivery({ onCreated }: { onCreated: () => void }) {
 function ProductRow({ product: p, onChanged }: { product: StaffProduct; onChanged: () => void }) {
   const { api } = useAdmin();
   const { run, pending, error } = useRun();
-  const [price, setPrice] = useState(p.priceMinor / 100);
-  const [member, setMember] = useState(p.memberPriceMinor === null ? '' : String(p.memberPriceMinor / 100));
-  const [stock, setStock] = useState(p.stock === null ? '' : String(p.stock));
-  const nextStock = stock === '' ? null : Number(stock), nextMember = member === '' ? null : Math.round(Number(member) * 100);
-  const changed = Math.round(price * 100) !== p.priceMinor || nextStock !== p.stock || nextMember !== p.memberPriceMinor;
   const [editing, setEditing] = useState(false);
-  const [photoOpen, setPhotoOpen] = useState<false | 'replace' | 'crop'>(false);
+  const money = (minor: number | null) => (minor === null ? 'Same' : `R ${(minor / 100).toLocaleString('en-ZA')}`);
   return (
-    <>
-    <tr>
-      <td>{p.imagePath ? <img src={thumb(p.imagePath, 56)} alt="" style={{ width: 56, height: 70, objectFit: 'cover', borderRadius: 4 }} /> : <span className="muted">No photo</span>}</td>
-      <td>{p.title}<small>{p.category}{p.maker ? `. ${p.maker}` : ''}{p.options.length ? `. ${p.options.join(', ')}` : ''}</small>
-        <label className="check" style={{ fontSize: 13 }}><input type="checkbox" checked={p.membersOnly} disabled={pending} onChange={(event) => run(() => api.updateProduct(p.id, { membersOnly: event.target.checked }), onChanged)} /> Members only</label>
-        <span className="row" style={{ gap: 10, marginTop: 4 }}>
-          <button type="button" className="link" style={{ fontSize: 13 }} aria-expanded={photoOpen === 'replace'} onClick={() => setPhotoOpen(photoOpen === 'replace' ? false : 'replace')}>{photoOpen === 'replace' ? 'Close' : p.imagePath ? 'Replace photograph' : 'Add photograph'}</button>
-          {p.imagePath ? <button type="button" className="link" style={{ fontSize: 13 }} aria-expanded={photoOpen === 'crop'} onClick={() => setPhotoOpen(photoOpen === 'crop' ? false : 'crop')}>{photoOpen === 'crop' ? 'Close' : 'Crop photograph'}</button> : null}
-        </span>
-        {error ? <small className="error" role="alert">{error}</small> : null}</td>
-      <td><input type="number" min={1} step="1" aria-label={`Public price of ${p.title}`} value={price} onChange={(event) => setPrice(Number(event.target.value))} style={{ width: 110 }} /></td>
-      <td><input type="number" min={1} step="1" aria-label={`Member price of ${p.title}`} placeholder="Same" value={member} onChange={(event) => setMember(event.target.value)} style={{ width: 110 }} /></td>
-      <td><input type="number" min={0} aria-label={`Stock of ${p.title}`} placeholder="To order" value={stock} onChange={(event) => setStock(event.target.value)} style={{ width: 100 }} /></td>
+    <tr className="click" onClick={(event) => { if (!(event.target as HTMLElement).closest('button, a, input, label')) setEditing(true); }}>
+      <td>{p.imagePath ? <img className="thumb" src={thumb(p.imagePath, 112)} alt="" /> : <span className="thumb" aria-hidden="true" />}</td>
+      <td><b style={{ fontWeight: 500 }}>{p.title}</b><small>{p.category}{p.maker ? ` · ${p.maker}` : ''}{p.membersOnly ? ' · Members only' : ''}</small>{error ? <small className="error" role="alert">{error}</small> : null}</td>
+      <td>{money(p.priceMinor)}</td>
+      <td>{money(p.memberPriceMinor)}</td>
+      <td>{p.stock === null ? 'To order' : p.stock}</td>
       <td><span className={`chip ${p.status === 'published' ? 'ok' : p.status === 'draft' ? 'gold' : ''}`}>{STATUS[p.status]}</span></td>
       <td className="row">
-        <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit'}</button>
-        <button className="btn" disabled={pending || !changed || price <= 0} onClick={() => run(() => api.updateProduct(p.id, { priceMinor: Math.round(price * 100), memberPriceMinor: nextMember, stock: nextStock }), onChanged)}>Save</button>
-        {p.status !== 'published' ? <button className="btn ghost" disabled={pending} onClick={() => run(() => api.updateProduct(p.id, { status: 'published' }), onChanged)}>Put on sale</button> : <button className="btn ghost" disabled={pending} onClick={() => run(() => api.updateProduct(p.id, { status: 'archived' }), onChanged)}>Take off sale</button>}
+        <button className="btn ghost sm" onClick={() => setEditing(true)} aria-label={`Edit ${p.title}`}>Edit</button>
+        {p.status !== 'published' ? <button className="btn sm" disabled={pending} onClick={() => run(() => api.updateProduct(p.id, { status: 'published' }), onChanged)}>Put on sale</button> : null}
+        {editing ? <ProductDrawer product={p} onClose={() => setEditing(false)} onChanged={onChanged} /> : null}
       </td>
     </tr>
-    {photoOpen ? (
-      <tr>
-        <td colSpan={7}>
-          <PhotoUpload key={photoOpen} frame="portrait" source={photoOpen === 'crop' ? p.imagePath ?? undefined : undefined} actionLabel={photoOpen === 'crop' ? 'Save the crop' : p.imagePath ? 'Replace photograph' : 'Add photograph'}
-            hint={photoOpen === 'crop' ? 'Cropping starts from the photograph now in use. To bring back a part already cut away, upload the original again' : undefined}
-            onUploaded={async (photo) => { await api.updateProduct(p.id, { imageId: photo.id }); setPhotoOpen(false); onChanged(); }} />
-        </td>
-      </tr>
-    ) : null}
-    {editing ? (
-      <tr>
-        <td colSpan={7}>
-          <form aria-label={`Edit ${p.title}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
-            event.preventDefault();
-            const f = new FormData(event.currentTarget), text = (key: string) => String(f.get(key) ?? '').trim();
-            void run(() => api.updateProduct(p.id, { title: text('title'), maker: text('maker'), category: text('category'), description: text('description'), options: text('options').split(',').map((o) => o.trim()).filter(Boolean) }), () => { setEditing(false); onChanged(); });
-          }}>
-            <div className="form">
-              <label>Title<input name="title" required minLength={2} maxLength={120} defaultValue={p.title} /></label>
-              <label>Made by<input name="maker" maxLength={120} defaultValue={p.maker} /></label>
-              <label>Category<input name="category" required minLength={2} maxLength={60} defaultValue={p.category} /></label>
-              <label>Options, separated by commas<input name="options" defaultValue={p.options.join(', ')} /></label>
-            </div>
-            <label>Description<textarea name="description" maxLength={2000} rows={3} defaultValue={p.description} /></label>
-            <div className="row">
-              <button className="btn" disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button>
-              {p.imagePath ? <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateProduct(p.id, { imageId: null }), onChanged)}>Remove photograph</button> : null}
-              <button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>
-            </div>
-          </form>
-        </td>
-      </tr>
-    ) : null}
-    </>
+  );
+}
+
+/** Editing a piece, in the side panel: its photograph, words, prices and stock, saved together. */
+function ProductDrawer({ product: p, onClose, onChanged }: { product: StaffProduct; onClose: () => void; onChanged: () => void }) {
+  const { api } = useAdmin();
+  const { run, pending, error } = useRun();
+  const [photoOpen, setPhotoOpen] = useState<false | 'replace' | 'crop'>(false);
+  const formId = `product-${p.id}`;
+  return (
+    <Drawer kicker={p.maker || p.category} title={p.title} onClose={onClose} footer={<>
+      {p.status === 'published'
+        ? <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateProduct(p.id, { status: 'archived' }), () => { onChanged(); onClose(); })}>Take off sale</button>
+        : <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateProduct(p.id, { status: 'published' }), () => { onChanged(); onClose(); })}>Put on sale</button>}
+      <span className="sp" />
+      <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+      <button className="btn" form={formId} disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button>
+    </>}>
+      <DrawerPhoto path={p.imagePath} label="Product photograph" hint="Shown in an arched frame on the shop: portrait framing works best.">
+        <button type="button" className="link" onClick={() => setPhotoOpen(photoOpen === 'replace' ? false : 'replace')}>{photoOpen === 'replace' ? 'Close' : p.imagePath ? 'Replace' : 'Add a photograph'}</button>
+        {p.imagePath ? <button type="button" className="link" onClick={() => setPhotoOpen(photoOpen === 'crop' ? false : 'crop')}>{photoOpen === 'crop' ? 'Close' : 'Crop'}</button> : null}
+        {p.imagePath ? <button type="button" className="link" disabled={pending} onClick={() => run(() => api.updateProduct(p.id, { imageId: null }), onChanged)}>Remove</button> : null}
+      </DrawerPhoto>
+      {photoOpen ? (
+        <PhotoUpload key={photoOpen} frame="portrait" source={photoOpen === 'crop' ? p.imagePath ?? undefined : undefined} actionLabel={photoOpen === 'crop' ? 'Save the crop' : p.imagePath ? 'Replace photograph' : 'Add photograph'}
+          hint={photoOpen === 'crop' ? 'Cropping starts from the photograph now in use. To bring back a part already cut away, upload the original again' : undefined}
+          onUploaded={async (photo) => { await api.updateProduct(p.id, { imageId: photo.id }); setPhotoOpen(false); onChanged(); }} />
+      ) : null}
+      <form id={formId} aria-label={`Edit ${p.title}`} onSubmit={(event) => {
+        event.preventDefault();
+        const f = new FormData(event.currentTarget), text = (key: string) => String(f.get(key) ?? '').trim();
+        const price = Number(f.get('price')), member = text('memberPrice'), stock = text('stock');
+        if (!(price > 0)) return;
+        void run(() => api.updateProduct(p.id, {
+          title: text('title'), maker: text('maker'), category: text('category'), description: text('description'),
+          options: text('options').split(',').map((o) => o.trim()).filter(Boolean), membersOnly: f.get('membersOnly') === 'on',
+          priceMinor: Math.round(price * 100), memberPriceMinor: member === '' ? null : Math.round(Number(member) * 100), stock: stock === '' ? null : Number(stock),
+        }), () => { onChanged(); onClose(); });
+      }}>
+        <label>Name<input name="title" required minLength={2} maxLength={120} defaultValue={p.title} /></label>
+        <div className="f2">
+          <label>Maker<input name="maker" maxLength={120} defaultValue={p.maker} /></label>
+          <label>Category<input name="category" required minLength={2} maxLength={60} defaultValue={p.category} /></label>
+        </div>
+        <label>Description<textarea name="description" maxLength={2000} rows={3} defaultValue={p.description} /></label>
+        <div className="f2">
+          <label>Price (R)<input name="price" type="number" min={1} step="1" required defaultValue={p.priceMinor / 100} /></label>
+          <label>Members&rsquo; price (R)<input name="memberPrice" type="number" min={1} step="1" placeholder="Same" defaultValue={p.memberPriceMinor === null ? '' : p.memberPriceMinor / 100} /></label>
+        </div>
+        <div className="f2">
+          <label>In stock<input name="stock" type="number" min={0} placeholder="Made to order" defaultValue={p.stock ?? ''} /></label>
+          <label>Options, separated by commas<input name="options" defaultValue={p.options.join(', ')} /></label>
+        </div>
+        <label className="check"><input name="membersOnly" type="checkbox" defaultChecked={p.membersOnly} /> For members only: hidden from visitors</label>
+        <p className="note"><Icon name="globe" />Changes sync to the apps and the Maison Quintara website.</p>
+        {error ? <p className="error" role="alert">{error}</p> : null}
+      </form>
+    </Drawer>
   );
 }

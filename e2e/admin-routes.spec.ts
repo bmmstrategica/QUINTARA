@@ -61,7 +61,7 @@ for (const [role, email] of ROLES) {
     await page.goto(ADMIN);
     await page.locator('input[type=email]').fill(email);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: 'Today at Quintara' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
     const { visited, problems } = await crawl(page);
     test.info().annotations.push({ type: 'visited', description: `${visited.length} pages: ${[...new Set(visited.map(kind))].join(' ')}` });
     expect(problems).toEqual([]);

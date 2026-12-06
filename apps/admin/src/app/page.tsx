@@ -1,22 +1,21 @@
 'use client';
 
 /**
- * The Overview: everything going on at Quintara in the city being worked in, counted by the API when the page is
- * opened (GET /admin/v1/dashboard). What needs someone first, then the last seven days as they happened, then a card
- * for each part of the house: business, membership, experiences, concierge, lifestyle, Maison, QÉRA, the community,
- * money and content. Each part appears only for the roles that may see it, and links to where the work is done.
+ * The Overview, as the approved mockup: a greeting with the way to the desk and to check-in, the four figures that
+ * matter most, revenue by month beside what needs attention, then what is coming up beside QÉRA today. Below, a card
+ * for each other part of the house: Business, membership and the community, lifestyle, Maison, payments and content.
+ * Everything is counted by the API when the page opens (GET /admin/v1/dashboard), each part only for the roles that
+ * may see it, and each figure leads to the page where it is handled.
  */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { StaffDashboard } from '@quintara/api-client';
-import { fmtAmount as money, fmtDate, Loaded, useAdmin, useLoad } from '@/lib/admin';
+import { fmtAmount as money, Loaded, useAdmin, useLoad } from '@/lib/admin';
+import { Icon, QMark } from '@/components/shell';
+import type { IconName } from '@/components/shell';
 
-/** "Up 12% on the 30 days before", or a plain word when there is nothing to compare with. */
-const change = (now: number, before: number) => {
-  if (!before) return now ? 'New this period' : 'No change';
-  const pct = Math.round(((now - before) / before) * 100);
-  return pct === 0 ? 'Level with the 30 days before' : `${pct > 0 ? 'Up' : 'Down'} ${Math.abs(pct)}% on the 30 days before`;
-};
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const pct = (now: number, before: number) => (before ? Math.round(((now - before) / before) * 100) : null);
 const ago = (iso: string) => {
   const minutes = Math.round((Date.now() - Date.parse(iso)) / 60000);
   if (minutes < 60) return minutes <= 1 ? 'Just now' : `${minutes} min ago`;
@@ -25,237 +24,254 @@ const ago = (iso: string) => {
   const days = Math.round(hours / 24);
   return days === 1 ? 'Yesterday' : `${days} days ago`;
 };
+/** "R 668k", for the chart's axis and its label. */
+const compact = (minor: number, cur: string) => { const v = minor / 100; const sym = cur === 'ZAR' || !cur ? 'R ' : `${cur} `; return v >= 1_000_000 ? `${sym}${(v / 1_000_000).toFixed(1).replace(/\.0$/, '')}m` : v >= 1000 ? `${sym}${Math.round(v / 1000)}k` : `${sym}${Math.round(v)}`; };
+const today = () => { const d = new Date(); return `${d.toLocaleDateString('en-ZA', { weekday: 'long' })} ${d.getDate()} ${d.toLocaleDateString('en-ZA', { month: 'long' })}`; };
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+const ATT_ICON: Record<StaffDashboard['attention'][number]['kind'], IconName> = { application: 'inbox', request: 'bell', booking: 'cal', business: 'brief', report: 'shield', payment: 'refresh' };
+const FEED_ICON: Record<StaffDashboard['activity'][number]['kind'], IconName> = { business: 'brief', application: 'inbox', booking: 'cal', order: 'box', request: 'bell', report: 'shield', guest: 'users', partner: 'building' };
 
-const ICON: Record<string, string> = {
-  application: 'M12 12.1a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM5 20c.4-3.9 3.2-6.4 7-6.4s6.6 2.5 7 6.4',
-  request: 'M4 17h16M6 17a6 6 0 0 1 12 0M12 8V6.5M10 6.5h4',
-  booking: 'M4 5.5h16v14.5H4zM4 10h16M8.5 3.5v4M15.5 3.5v4',
-  business: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
-  report: 'M12 4 3 20h18zM12 10v4.5M12 17.2v.3',
-  payment: 'M3.5 6.5h17v11h-17zM3.5 10h17M7 14.5h4',
-  order: 'M5.5 8h13l-1 12.5h-11zM9 8V6.5a3 3 0 0 1 6 0V8',
-  guest: 'M12 12.1a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM5 20c.4-3.9 3.2-6.4 7-6.4M17 15v6M14 18h6',
-  partner: 'M3 12.5 7 8.5l3 1.5 2.5-2 4.5 1 4 3.5M7 8.5l-4 4 5 5 1.5-1.5M21 12.5l-6 5.5',
-  qera: 'M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-1.9z',
-  money: 'M4 18V9M10 18V5M16 18v-7M21 20H3',
-  members: 'M9 11.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM3.5 19c.9-3 3-4.5 5.5-4.5s4.6 1.5 5.5 4.5M16.5 10.5a2.6 2.6 0 1 0 0-5.2M16 13.5c2.3 0 4 1.3 4.8 3.8',
-  content: 'M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17',
-  lifestyle: 'M4 17h16M6 17a6 6 0 0 1 12 0M12 8V6.5M10 6.5h4',
-};
-const Ic = ({ name }: { name: string }) => <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[name] ?? ICON.qera} /></svg>;
-
-/** One figure: big number, what it counts, and (optionally) a line of context. Leads to the page where it is handled. */
-function Fig({ href, value, label, detail, alert }: { href: string; value: string | number; label: string; detail?: string; alert?: boolean }) {
-  return <Link className={`fig${alert ? ' alert' : ''}`} href={href}><b>{value}</b><span>{label}</span>{detail ? <small>{detail}</small> : null}</Link>;
+function Change({ now, before, unit = 'on the 30 days before' }: { now: number; before: number; unit?: string }) {
+  const p = pct(now, before);
+  if (p === null) return <span className="d">{now ? 'New this period' : 'Nothing yet this period'}</span>;
+  return <span className="d"><b className={p < 0 ? 'dn' : ''}>{p > 0 ? '+' : ''}{p}%</b> {unit}</span>;
 }
 
-/** A part of the house: its mark, its name, a link to its page, and its figures. */
-function Card({ icon, title, href, linkLabel, children, wide }: { icon: string; title: string; href: string; linkLabel: string; children: ReactNode; wide?: boolean }) {
-  return (
-    <section className={`ov-card${wide ? ' wide' : ''}`} aria-label={title}>
-      <header><span className="mark"><Ic name={icon} /></span><h2>{title}</h2><Link className="more" href={href}>{linkLabel} <span aria-hidden="true">→</span></Link></header>
-      {children}
-    </section>
-  );
+function Kpi({ href, icon, label, value, children }: { href: string; icon: IconName; label: string; value: ReactNode; children?: ReactNode }) {
+  return <Link className="kpi" href={href}><span className="lb"><Icon name={icon} />{label}</span><span className="v">{value}</span>{children}</Link>;
+}
+
+/** A small figure inside a card. */
+function Fig({ href, value, label, detail, alert }: { href: string; value: ReactNode; label: string; detail?: string; alert?: boolean }) {
+  return <Link className={`fig${alert ? ' alert' : ''}`} href={href}><b>{value}</b><span>{label}</span>{detail ? <small>{detail}</small> : null}</Link>;
 }
 
 export default function OverviewPage() {
   const state = useLoad((api) => api.getDashboard());
-  const { market } = useAdmin();
-  return (
-    <>
-      <div className="ov-head">
-        <div>
-          <p className="kick">{greeting()}</p>
-          <h1>Today at Quintara</h1>
-          <p className="lede">Everything happening in {market?.name ?? 'the city you are working in'}, as it stands now. What you do here appears in the member apps straight away.</p>
-        </div>
-        <p className="ov-date">{new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      </div>
-      <Loaded state={state}>{(d) => <Overview d={d} />}</Loaded>
-    </>
-  );
+  return <Loaded state={state}>{(d) => <Overview d={d} />}</Loaded>;
 }
 
 function Overview({ d }: { d: StaffDashboard }) {
+  const { market, markets } = useAdmin();
   const cur = d.market.currency;
+  const first = d.me.fullName.split(/\s+/)[0];
+  const cities = markets.filter((m) => m.isOpen).map((m) => m.name);
   const nothing = !d.business && !d.membership && !d.experiences && !d.concierge && !d.maison && !d.businessHub && !d.community && !d.qera && !d.lifestyle && !d.finance && !d.content;
-  // The headline row: what is waiting, then the house's size and money. Each only for the roles it concerns.
-  const top: [href: string, value: string | number, label: string, alert?: boolean][] = [
-    ...(d.membership ? [['/applications', d.membership.applicationsToReview, 'Applications to review', d.membership.applicationsToReview > 0] as const] : []),
-    ...(d.businessHub ? [['/business', d.businessHub.toReview, 'Opportunities to review', d.businessHub.toReview > 0] as const] : []),
-    ...(d.concierge ? [['/concierge', d.concierge.openRequests, 'Requests with the desk', d.concierge.newRequests > 0] as const] : []),
-    ...(d.experiences ? [['/experiences', d.experiences.awaitingDecision, 'Bookings to decide', d.experiences.awaitingDecision > 0] as const] : []),
-    ...(d.maison ? [['/orders', d.maison.toProcess + d.maison.preparing, 'Orders to dispatch', d.maison.toProcess > 0] as const] : []),
-    ...(d.membership ? [['/members', d.membership.activeMembers, 'Active members'] as const] : []),
-    ...(d.business ? [['/insights', money(d.business.revenueMinor, cur), 'Received, last 30 days'] as const] : []),
-  ].map((x) => [...x] as [string, string | number, string, boolean?]);
+  const months = d.business?.revenueByMonth ?? [];
+  const top = Math.max(1, ...months.map((m) => m.totalMinor));
+  const scale = (() => { const raw = top * 1.15, step = 10 ** Math.floor(Math.log10(raw)); return Math.ceil(raw / step) * step; })();
 
   return (
     <>
-      {top.length ? <div className="ov-top">{top.map(([href, value, label, alert]) => <Fig key={label} href={href} value={value} label={label} alert={alert} />)}</div> : null}
+      <section className="hello" aria-labelledby="hello-title">
+        <div>
+          <p className="kick">{today()}</p>
+          <h1 id="hello-title">{greeting()}{first ? `, ${first}` : ''}.</h1>
+          <p>Here is the house{market ? ` in ${market.name}` : cities.length ? ` across ${cities.join(', ')}` : ''}.{d.qera ? ` QÉRA has talked with ${d.qera.activePeople7} ${d.qera.activePeople7 === 1 ? 'person' : 'people'} this week and handed ${d.qera.escalationsOpen} to the desk.` : ''}</p>
+        </div>
+        <div className="row">
+          {d.concierge ? <Link className="btn gold" href="/concierge"><Icon name="bell" />Open the desk</Link> : null}
+          {d.experiences ? <Link className="btn ghost" href="/check-in"><Icon name="scan" />Check-in</Link> : null}
+        </div>
+      </section>
+
+      {nothing ? <p className="note">Your role has no figures on this page. Use the menu to reach your work.</p> : null}
+
+      <div className="grid g4 kpis">
+        {d.membership ? (
+          <Kpi href="/members" icon="users" label="Members" value={d.membership.activeMembers.toLocaleString('en-ZA')}>
+            {d.business ? <span className="d"><b>+{d.business.newMembers}</b> in 30 days</span> : <span className="d">{d.membership.renewalsDue30} terms ending in 30 days</span>}
+          </Kpi>
+        ) : null}
+        {d.membership ? (
+          <Kpi href="/applications" icon="inbox" label="Applications" value={d.membership.applicationsToReview}>
+            <span className="d">{d.membership.awaitingPayment} approved, awaiting payment</span>
+          </Kpi>
+        ) : null}
+        {d.business ? (
+          <Kpi href="/experiences" icon="cal" label="Bookings, 30 days" value={d.business.bookings}><Change now={d.business.bookings} before={d.business.bookingsPrev} /></Kpi>
+        ) : d.experiences ? (
+          <Kpi href="/experiences" icon="cal" label="Seats taken" value={`${d.experiences.seatsBooked} / ${d.experiences.seatsTotal}`}><span className="d">{d.experiences.upcoming} upcoming experiences</span></Kpi>
+        ) : null}
+        {d.business ? (
+          <Kpi href="/insights" icon="card" label="Revenue, 30 days" value={money(d.business.revenueMinor, cur)}><Change now={d.business.revenueMinor} before={d.business.revenuePrevMinor} /></Kpi>
+        ) : d.maison ? (
+          <Kpi href="/orders" icon="bag" label="Maison orders to dispatch" value={d.maison.toProcess + d.maison.preparing}><span className="d">{d.maison.withCourier} with the courier</span></Kpi>
+        ) : null}
+        {!d.membership && d.concierge ? <Kpi href="/concierge" icon="bell" label="Concierge requests" value={d.concierge.openRequests}><span className="d">{d.concierge.newRequests} new</span></Kpi> : null}
+        {!d.membership && d.businessHub ? <Kpi href="/business" icon="brief" label="Opportunities to review" value={d.businessHub.toReview}><span className="d">{d.businessHub.live} live</span></Kpi> : null}
+      </div>
 
       {!nothing ? (
-        <div className="ov-split">
-          <section className="ov-card attention" aria-labelledby="attention-title">
-            <header><span className="mark"><Ic name="report" /></span><h2 id="attention-title">Needs attention</h2>{d.attention.length ? <span className="chip gold">{d.attention.length}</span> : null}</header>
+        <div className="grid g21">
+          {d.business ? (
+            <section className="card" aria-labelledby="rev-title">
+              <div className="card-h"><h3 id="rev-title">Revenue by month</h3><span className="tag plain">Experiences, Maison and membership</span></div>
+              {months.length ? (
+                <div className="bars" role="img" aria-label={`Revenue by month: ${months.map((m) => `${m.label} ${money(m.totalMinor, cur)}`).join(', ')}`}>
+                  <div className="bars-axis" aria-hidden="true"><span>{compact(scale, cur)}</span><span>{compact(scale / 2, cur)}</span><span>0</span></div>
+                  <div className="bars-plot">
+                    {months.map((m, i) => (
+                      <div className={`bar${i === months.length - 1 ? ' now' : ''}`} key={m.label} title={`${m.label}: ${money(m.totalMinor, cur)}`}>
+                        {i === months.length - 1 ? <b>{compact(m.totalMinor, cur)}</b> : null}
+                        <i style={{ height: `${Math.max(1.5, (m.totalMinor / scale) * 100)}%` }} />
+                        <small>{m.label.replace(/\s\d{4}$/, '')}</small>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : <p className="empty">No payments in these months yet.</p>}
+            </section>
+          ) : d.experiences ? (
+            <ComingUp d={d} />
+          ) : <span />}
+          <section className="card" aria-labelledby="att-title">
+            <div className="card-h"><h3 id="att-title">Needs your attention</h3></div>
             {d.attention.length ? (
-              <ul className="ov-list">{d.attention.map((x, i) => (
-                <li key={`${x.href}-${i}`}><Link href={x.href}><span className="lead"><Ic name={x.kind} /></span><span className="txt"><b>{x.title}</b><span>{x.detail}</span></span><span className="go" aria-hidden="true">→</span></Link></li>
-              ))}</ul>
-            ) : <p className="ov-empty">Nothing is waiting on you. Well done.</p>}
-          </section>
-          <section className="ov-card" aria-labelledby="activity-title">
-            <header><span className="mark"><Ic name="qera" /></span><h2 id="activity-title">The last seven days</h2></header>
-            {d.activity.length ? (
-              <ol className="ov-feed">{d.activity.map((a, i) => (
-                <li key={`${a.at}-${i}`}><span className={`dot k-${a.kind}`} aria-hidden="true"><Ic name={a.kind} /></span><Link href={a.href}>{a.text}</Link><time dateTime={a.at}>{ago(a.at)}</time></li>
-              ))}</ol>
-            ) : <p className="ov-empty">A quiet week: nothing new in the parts of the house you look after.</p>}
+              <div className="att">{d.attention.map((x, i) => (
+                <Link key={`${x.href}-${i}`} href={x.href}>
+                  <span className={`ai${x.kind === 'payment' || x.kind === 'report' ? ' bad' : ''}`}><Icon name={ATT_ICON[x.kind]} /></span>
+                  <span><b>{x.title}</b><small>{x.detail}</small></span><Icon name="arrow" />
+                </Link>
+              ))}</div>
+            ) : <p className="empty">Nothing is waiting on you.</p>}
           </section>
         </div>
       ) : null}
 
-      <div className="ov-grid">
-        {d.businessHub ? (
-          <Card icon="business" title="Business" href="/business" linkLabel="Open Business" wide>
-            <div className="figs">
-              <Fig href="/business" value={d.businessHub.toReview} label="Opportunities to review" alert={d.businessHub.toReview > 0} detail="Submitted by members, not yet live" />
-              <Fig href="/business" value={d.businessHub.live} label="Live opportunities" detail={`${d.businessHub.publishedThisWeek} posted this week`} />
-              <Fig href="/business" value={d.businessHub.introductionsWaiting} label="Introductions to arrange" alert={d.businessHub.introductionsWaiting > 0} detail={`${d.businessHub.introductionsMade30} made in 30 days`} />
-              <Fig href="/business" value={d.businessHub.enquiriesOpen} label="Relationship manager enquiries" detail={`${d.businessHub.updatesPublished30} updates published in 30 days`} />
-            </div>
-            {d.businessHub.latest.length ? (
-              <ul className="ov-rows">{d.businessHub.latest.map((l) => (
-                <li key={l.id}><Link href="/business"><b>{l.title}</b><span className="chip">{l.kind}</span><span className={`chip ${l.status === 'published' ? 'ok' : l.status === 'pending' ? 'gold' : ''}`}>{({ pending: 'To review', published: 'Live', declined: 'Declined', closed: 'Closed' } as Record<string, string>)[l.status] ?? l.status}</span><small>{ago(l.createdAt)}</small></Link></li>
-              ))}</ul>
-            ) : <p className="ov-empty">No member opportunities yet.</p>}
-          </Card>
-        ) : null}
+      {d.business && d.experiences ? (
+        <div className="grid g21">
+          <ComingUp d={d} />
+          <QeraToday d={d} />
+        </div>
+      ) : d.qera || d.activity.length ? (
+        <div className="grid g21"><QeraToday d={d} /><span /></div>
+      ) : null}
 
-        {d.business ? (
-          <Card icon="money" title={`The last 30 days in ${d.market.name}`} href="/insights" linkLabel="Insights" wide>
-            <div className="figs">
-              <Fig href="/insights" value={money(d.business.revenueMinor, cur)} label="Revenue received" detail={change(d.business.revenueMinor, d.business.revenuePrevMinor)} />
-              <Fig href="/insights" value={d.business.newMembers} label="Members joined" detail={change(d.business.newMembers, d.business.newMembersPrev)} />
-              <Fig href="/insights" value={d.business.bookings} label="Experience bookings" detail={change(d.business.bookings, d.business.bookingsPrev)} />
-              <Fig href="/insights" value={d.business.orders} label="Maison orders" detail={change(d.business.orders, d.business.ordersPrev)} />
-            </div>
-            {d.business.revenueBySource.length ? (
-              <div className="ov-bars" role="list" aria-label="Revenue by source">
-                {d.business.revenueBySource.map((s) => {
-                  const total = d.business!.revenueBySource.reduce((a, b) => a + b.totalMinor, 0) || 1;
-                  return <div key={s.label} role="listitem"><span>{s.label}</span><i style={{ width: `${Math.max(2, Math.round((s.totalMinor / total) * 100))}%` }} /><b>{money(s.totalMinor, cur)}</b></div>;
-                })}
-              </div>
-            ) : <p className="ov-empty">No payments were received in these 30 days.</p>}
-          </Card>
-        ) : null}
+      {d.businessHub ? (
+        <section className="card" aria-labelledby="biz-title">
+          <div className="card-h"><span className="mark"><Icon name="brief" /></span><h3 id="biz-title">Business</h3><Link className="btn ghost sm" href="/business">Open Business</Link></div>
+          <div className="figs">
+            <Fig href="/business" value={d.businessHub.toReview} label="Opportunities to review" alert={d.businessHub.toReview > 0} detail="Submitted by members, not yet live" />
+            <Fig href="/business" value={d.businessHub.live} label="Live opportunities" detail={`${d.businessHub.publishedThisWeek} posted this week`} />
+            <Fig href="/business" value={d.businessHub.introductionsWaiting} label="Introductions to arrange" alert={d.businessHub.introductionsWaiting > 0} detail={`${d.businessHub.introductionsMade30} made in 30 days`} />
+            <Fig href="/business" value={d.businessHub.enquiriesOpen} label="Relationship manager enquiries" detail={`${d.businessHub.updatesPublished30} updates in 30 days`} />
+          </div>
+          {d.businessHub.latest.length ? (
+            <div className="rows">{d.businessHub.latest.map((l) => (
+              <Link key={l.id} href="/business"><span className="ai"><Icon name="brief" /></span><span><b>{l.title}</b><small>{l.kind} · {ago(l.createdAt)}</small></span>
+                <span className={`tag ${l.status === 'published' ? 'ok' : l.status === 'pending' ? 'warn' : ''}`}>{({ pending: 'To review', published: 'Live', declined: 'Declined', closed: 'Closed' } as Record<string, string>)[l.status] ?? l.status}</span></Link>
+            ))}</div>
+          ) : <p className="empty">No member opportunities yet.</p>}
+        </section>
+      ) : null}
 
+      <div className="grid g2">
         {d.membership ? (
-          <Card icon="members" title="Membership" href="/members" linkLabel="Members">
-            <div className="figs">
-              <Fig href="/applications" value={d.membership.applicationsToReview} label="Applications to review" alert={d.membership.applicationsToReview > 0} />
-              <Fig href="/members" value={d.membership.activeMembers} label="Active members" detail={d.membership.suspendedMembers ? `${d.membership.suspendedMembers} suspended` : undefined} />
-              <Fig href="/applications" value={d.membership.awaitingPayment} label="Approved, awaiting payment" />
-              <Fig href="/members" value={d.membership.renewalsDue30} label="Terms ending in 30 days" />
-            </div>
-          </Card>
+          <Section icon="users" title="Membership" href="/members" more="Members">
+            <Fig href="/applications" value={d.membership.applicationsToReview} label="Applications to review" alert={d.membership.applicationsToReview > 0} />
+            <Fig href="/members" value={d.membership.activeMembers} label="Active members" detail={d.membership.suspendedMembers ? `${d.membership.suspendedMembers} suspended` : undefined} />
+            <Fig href="/applications" value={d.membership.awaitingPayment} label="Approved, awaiting payment" />
+            <Fig href="/members" value={d.membership.renewalsDue30} label="Terms ending in 30 days" />
+          </Section>
         ) : null}
-
         {d.community ? (
-          <Card icon="guest" title="The community" href="/members" linkLabel="Members">
-            <div className="figs">
-              <Fig href="/members" value={d.community.reportsOpen} label="Member reports open" alert={d.community.reportsOpen > 0} />
-              <Fig href="/members" value={d.community.guests} label="Guest accounts" detail={`${d.community.newGuests30} new in 30 days`} />
-              <Fig href="/members" value={d.community.connectionsMade30} label="Connections made, 30 days" />
-              <Fig href="/members" value={d.community.cityInterest} label="Interested in cities to come" />
-            </div>
-          </Card>
+          <Section icon="users" title="The community" href="/members" more="Members">
+            <Fig href="/members" value={d.community.reportsOpen} label="Member reports open" alert={d.community.reportsOpen > 0} />
+            <Fig href="/members" value={d.community.guests} label="Guest accounts" detail={`${d.community.newGuests30} new in 30 days`} />
+            <Fig href="/members" value={d.community.connectionsMade30} label="Connections made, 30 days" />
+            <Fig href="/members" value={d.community.cityInterest} label="Waiting for new cities" />
+          </Section>
         ) : null}
-
-        {d.experiences ? (
-          <Card icon="booking" title="Experiences" href="/experiences" linkLabel="Experiences" wide>
-            <div className="figs">
-              <Fig href="/experiences" value={d.experiences.upcoming} label="Upcoming" />
-              <Fig href="/experiences" value={`${d.experiences.seatsBooked} / ${d.experiences.seatsTotal}`} label="Seats taken" />
-              <Fig href="/experiences" value={d.experiences.full} label="Full" />
-              <Fig href="/experiences" value={d.experiences.awaitingDecision} label="Bookings to decide" alert={d.experiences.awaitingDecision > 0} detail="Applied or on the waiting list" />
-            </div>
-            {d.experiences.next.length ? (
-              <ul className="ov-rows">{d.experiences.next.map((e) => (
-                <li key={e.id}><Link href={`/experiences/${e.id}`}><b>{e.title}</b><small>{fmtDate(e.startsAt)}</small><span className="meter" aria-label={`${e.seatsTaken} of ${e.capacity} seats`}><i style={{ width: `${Math.min(100, Math.round((e.seatsTaken / Math.max(1, e.capacity)) * 100))}%` }} /></span><small>{e.seatsTaken} of {e.capacity}</small></Link></li>
-              ))}</ul>
-            ) : <p className="ov-empty">No experiences are published for the coming weeks.</p>}
-          </Card>
-        ) : null}
-
         {d.concierge ? (
-          <Card icon="request" title="Concierge" href="/concierge" linkLabel="Concierge">
-            <div className="figs">
-              <Fig href="/concierge" value={d.concierge.newRequests} label="New requests" alert={d.concierge.newRequests > 0} detail={`${d.concierge.openRequests} open in all`} />
-              <Fig href="/services" value={d.concierge.openServiceRequests} label="Service requests to arrange" />
-              <Fig href="/services" value={d.concierge.partnerBookingsWaiting} label="Partner bookings awaiting an answer" />
-            </div>
-          </Card>
+          <Section icon="bell" title="Concierge" href="/concierge" more="Concierge">
+            <Fig href="/concierge" value={d.concierge.newRequests} label="New requests" alert={d.concierge.newRequests > 0} detail={`${d.concierge.openRequests} open in all`} />
+            <Fig href="/services" value={d.concierge.openServiceRequests} label="Service requests to arrange" />
+            <Fig href="/services" value={d.concierge.partnerBookingsWaiting} label="Partner bookings awaiting an answer" />
+          </Section>
         ) : null}
-
         {d.lifestyle ? (
-          <Card icon="lifestyle" title="Lifestyle" href="/partners" linkLabel="Partners">
-            <div className="figs">
-              <Fig href="/partners" value={d.lifestyle.partnersLive} label="Partners live" />
-              <Fig href="/services" value={d.lifestyle.servicesLive} label="Services live" />
-              <Fig href="/partners" value={d.lifestyle.redemptions30} label="Privileges used, 30 days" />
-              <Fig href="/services" value={d.lifestyle.partnerBookings30} label="Partner bookings, 30 days" />
-            </div>
-          </Card>
+          <Section icon="building" title="Lifestyle" href="/partners" more="Partners">
+            <Fig href="/partners" value={d.lifestyle.partnersLive} label="Partners live" />
+            <Fig href="/services" value={d.lifestyle.servicesLive} label="Services live" />
+            <Fig href="/partners" value={d.lifestyle.redemptions30} label="Privileges used, 30 days" />
+            <Fig href="/services" value={d.lifestyle.partnerBookings30} label="Partner bookings, 30 days" />
+          </Section>
         ) : null}
-
-        {d.qera ? (
-          <Card icon="qera" title="QÉRA" href="/qera" linkLabel="Control Centre">
-            <div className="figs">
-              <Fig href="/qera" value={d.qera.activePeople7} label="People talking to QÉRA, 7 days" detail={`${d.qera.messages7} messages${d.qera.whatsappShare7 ? `, ${d.qera.whatsappShare7}% on WhatsApp` : ''}`} />
-              <Fig href="/qera" value={d.qera.escalationsOpen} label="Handed to the desk, open" alert={d.qera.escalationsOpen > 0} />
-              <Fig href="/qera" value={d.qera.actionsConfirmed30} label="Actions confirmed, 30 days" />
-              <Fig href="/qera" value={d.qera.notHelpful30} label="Answers rated unhelpful" alert={d.qera.notHelpful30 > 0} />
-            </div>
-          </Card>
-        ) : null}
-
         {d.maison ? (
-          <Card icon="order" title="Maison Quintara" href="/orders" linkLabel="Orders">
-            <div className="figs">
-              <Fig href="/orders" value={d.maison.toProcess} label="Paid, to process" alert={d.maison.toProcess > 0} />
-              <Fig href="/orders" value={d.maison.preparing} label="Being prepared" />
-              <Fig href="/orders" value={d.maison.withCourier} label="With the courier" />
-            </div>
-          </Card>
+          <Section icon="box" title="Maison Quintara" href="/orders" more="Orders">
+            <Fig href="/orders" value={d.maison.toProcess} label="Paid, to process" alert={d.maison.toProcess > 0} />
+            <Fig href="/orders" value={d.maison.preparing} label="Being prepared" />
+            <Fig href="/orders" value={d.maison.withCourier} label="With the courier" />
+          </Section>
         ) : null}
-
         {d.finance ? (
-          <Card icon="payment" title="Payments" href="/payments" linkLabel="Payments">
-            <div className="figs">
-              <Fig href="/payments" value={d.finance.failed30} label="Failed, 30 days" alert={d.finance.failed30 > 0} />
-              <Fig href="/payments" value={d.finance.pending} label="Pending" />
-              <Fig href="/payments" value={d.finance.refunded30} label="Refunded, 30 days" />
-            </div>
-          </Card>
+          <Section icon="card" title="Payments" href="/payments" more="Payments">
+            <Fig href="/payments" value={d.finance.failed30} label="Failed, 30 days" alert={d.finance.failed30 > 0} />
+            <Fig href="/payments" value={d.finance.pending} label="Pending" />
+            <Fig href="/payments" value={d.finance.refunded30} label="Refunded, 30 days" />
+          </Section>
         ) : null}
-
         {d.content ? (
-          <Card icon="content" title="Content" href="/announcements" linkLabel="Announcements">
-            <div className="figs">
-              <Fig href="/announcements" value={d.content.announcementsLive} label="Announcements showing" />
-              <Fig href="/tv" value={d.content.episodesLive} label="TV episodes live" detail={d.content.comingSoon ? `${d.content.comingSoon} coming soon` : undefined} />
-              <Fig href="/tv" value={d.content.tvViewers30} label="Members watching, 30 days" />
-            </div>
-          </Card>
+          <Section icon="image" title="Media and content" href="/announcements" more="Announcements">
+            <Fig href="/announcements" value={d.content.announcementsLive} label="Announcements showing" />
+            <Fig href="/tv" value={d.content.episodesLive} label="TV episodes live" detail={d.content.comingSoon ? `${d.content.comingSoon} coming soon` : undefined} />
+            <Fig href="/tv" value={d.content.tvViewers30} label="Members watching, 30 days" />
+          </Section>
         ) : null}
       </div>
-
-      {nothing ? <p className="note">Your role has no figures on this page. Use the menu to reach your work.</p> : null}
-      <p className="muted ov-foot">Counted {new Date(d.generatedAt).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}. Figures are counts and totals: no member is named.</p>
+      <p className="foot-note">Counted {new Date(d.generatedAt).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}. Figures are counts and totals; the activity names no member.</p>
     </>
+  );
+}
+
+function Section({ icon, title, href, more, children }: { icon: IconName; title: string; href: string; more: string; children: ReactNode }) {
+  return (
+    <section className="card" aria-label={title}>
+      <div className="card-h"><span className="mark"><Icon name={icon} /></span><h3>{title}</h3><Link className="btn ghost sm" href={href}>{more}</Link></div>
+      <div className="figs">{children}</div>
+    </section>
+  );
+}
+
+/** What is coming up: the next experiences, with their photograph and how full each is. */
+function ComingUp({ d }: { d: StaffDashboard }) {
+  const e = d.experiences!;
+  return (
+    <section className="card" aria-labelledby="next-title">
+      <div className="card-h"><h3 id="next-title">Coming up</h3><Link className="btn ghost sm" href="/experiences">All experiences</Link></div>
+      {e.next.length ? (
+        <div className="next">{e.next.map((x) => (
+          <Link key={x.id} href={`/experiences/${x.id}`}>
+            {x.cover ? <img className="thumb" src={`${API_URL}${x.cover}?w=160`} alt="" /> : <span className="thumb" aria-hidden="true"><Icon name="cal" /></span>}
+            <span className="nx"><b>{x.title}</b><small>{new Date(x.startsAt).toLocaleString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })}{x.area ? ` · ${x.area}` : ''}</small>
+              <span className="cap"><i style={{ width: `${Math.min(100, Math.round((x.seatsTaken / Math.max(1, x.capacity)) * 100))}%` }} /></span></span>
+            <span className="num"><b>{x.seatsTaken}/{x.capacity}</b><small>booked</small></span>
+          </Link>
+        ))}</div>
+      ) : <p className="empty">No experiences are published for the coming weeks.</p>}
+    </section>
+  );
+}
+
+/** QÉRA today, and the house's recent activity (nobody named). */
+function QeraToday({ d }: { d: StaffDashboard }) {
+  return (
+    <section className="card" aria-labelledby="qera-title">
+      <div className="card-h"><QMark size={36} /><h3 id="qera-title">{d.qera ? 'QÉRA this week' : 'Recent activity'}</h3>{d.qera ? <Link className="btn ghost sm" href="/qera">Control centre</Link> : null}</div>
+      {d.qera ? (
+        <div className="grid g2 qfigs">
+          {([[d.qera.activePeople7, 'People talking to QÉRA'], [d.qera.messages7, 'Messages'], [d.qera.escalationsOpen, 'Handed to the desk'], [d.qera.notHelpful30, 'Rated unhelpful, 30 days']] as const).map(([v, l]) => (
+            <div key={l}><b>{v}</b><small>{l}</small></div>
+          ))}
+        </div>
+      ) : null}
+      <h4 className="feed-h">{d.qera ? 'Recent activity' : 'The last seven days'}</h4>
+      {d.activity.length ? (
+        <ul className="feed">{d.activity.slice(0, 8).map((a, i) => (
+          <li key={`${a.at}-${i}`}><Icon name={FEED_ICON[a.kind]} /><Link href={a.href}>{a.text}</Link><time dateTime={a.at}>{ago(a.at)}</time></li>
+        ))}</ul>
+      ) : <p className="muted small">A quiet week: nothing new in the parts of the house you look after.</p>}
+    </section>
   );
 }

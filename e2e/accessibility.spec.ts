@@ -48,7 +48,7 @@ for (const theme of ['dark', 'light'] as const) {
       await check(page, 'admin sign-in');
       await page.locator('input[type=email]').fill('admin@example.com');
       await page.getByRole('button', { name: 'Sign in' }).click();
-      await expect(page.getByRole('heading', { name: 'Today at Quintara' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
       for (const path of ['/', '/applications', '/members', '/experiences', '/concierge', '/services', '/orders', '/boutique', '/check-in', '/staff', '/insights', '/audit', '/tiers', '/payments']) {
         await page.goto(ADMIN + path); await check(page, `admin ${path}`);
       }

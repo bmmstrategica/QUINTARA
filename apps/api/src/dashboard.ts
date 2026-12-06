@@ -13,19 +13,24 @@ import { requireAnyStaff } from './context.ts';
 import type { RequestContext } from './context.ts';
 import type { Queryable } from './db.ts';
 import { insightsFor } from './insights.ts';
+import { photosFor } from './photography.ts';
 
 export interface Dashboard {
   market: { name: string; currency: string };
+  /** The member of staff looking, for the greeting. */
+  me: { fullName: string; title: string };
   /** Last 30 days against the 30 before (Insights' figures). */
   business: null | {
     revenueMinor: number; revenuePrevMinor: number; activeMembers: number; newMembers: number; newMembersPrev: number;
     bookings: number; bookingsPrev: number; orders: number; ordersPrev: number;
     revenueBySource: { label: string; totalMinor: number }[];
+    /** Revenue received in each of the last six months, oldest first (Insights' figures). */
+    revenueByMonth: { label: string; totalMinor: number }[];
   };
   membership: null | { activeMembers: number; suspendedMembers: number; applicationsToReview: number; awaitingPayment: number; renewalsDue30: number };
   experiences: null | {
     upcoming: number; full: number; seatsBooked: number; seatsTotal: number; awaitingDecision: number;
-    next: { id: string; title: string; startsAt: string; seatsTaken: number; capacity: number }[];
+    next: { id: string; title: string; startsAt: string; seatsTaken: number; capacity: number; area: string; cover: string | null }[];
   };
   concierge: null | { openRequests: number; newRequests: number; openServiceRequests: number; partnerBookingsWaiting: number };
   maison: null | { toProcess: number; preparing: number; withCourier: number };
@@ -62,10 +67,13 @@ export async function getDashboard(db: Queryable, ctx: RequestContext): Promise<
   let business: Dashboard['business'] = null;
   if (staffCan(roles, 'admin.insights.view')) {
     const { headline: h, revenueBySource } = await insightsFor(db, m, '30d');
+    const year = await insightsFor(db, m, '12m');
+    const revenueByMonth = year.revenueSeries.slice(-6).map((b) => ({ label: b.label, totalMinor: Object.values(b.bySource).reduce((a, n) => a + n, 0) }));
     business = {
       revenueMinor: h.revenueMinor, revenuePrevMinor: h.revenuePrevMinor, activeMembers: h.activeMembers, newMembers: h.newMembers, newMembersPrev: h.newMembersPrev,
       bookings: h.bookings, bookingsPrev: h.bookingsPrev, orders: h.orders, ordersPrev: h.ordersPrev,
       revenueBySource: revenueBySource.filter((s) => s.totalMinor > 0).map((s) => ({ label: s.label, totalMinor: s.totalMinor })),
+      revenueByMonth,
     };
   }
 
@@ -83,9 +91,9 @@ export async function getDashboard(db: Queryable, ctx: RequestContext): Promise<
 
   let experiences: Dashboard['experiences'] = null;
   if (staffCanAny(roles, ['admin.experiences.manage', 'admin.bookings.manage'])) {
-    const rows = await db.query<{ id: string; title: string; starts_at: string; capacity: number; taken: string }>(`
+    const rows = await db.query<{ id: string; title: string; starts_at: string; capacity: number; taken: string; area: string }>(`
       -- Seats taken as the Experiences pages count them (experiences.ts): held seats, confirmed, and unexpired payment holds.
-      SELECT e.id, e.title, e.starts_at, e.capacity,
+      SELECT e.id, e.title, e.starts_at, e.capacity, e.area,
              e.seats_held + COALESCE((SELECT sum(b.seats) FROM experience_bookings b WHERE b.experience_id = e.id AND (b.status = 'confirmed' OR (b.status = 'awaiting_payment' AND b.payment_due_at > now()))), 0) AS taken
         FROM experiences e
        WHERE e.market_id = $1 AND e.status = 'published' AND e.starts_at > now()
@@ -94,13 +102,14 @@ export async function getDashboard(db: Queryable, ctx: RequestContext): Promise<
       SELECT count(*) AS n FROM experience_bookings b JOIN experiences e ON e.id = b.experience_id
        WHERE e.market_id = $1 AND e.starts_at > now() AND b.status IN ('applied', 'waitlisted')`, P);
     const taken = rows.map((r) => Number(r.taken));
+    const covers = await photosFor(db, 'experience', rows.slice(0, 5).map((r) => r.id));
     experiences = {
       upcoming: rows.length,
       full: rows.filter((r, i) => taken[i]! >= r.capacity).length,
       seatsBooked: taken.reduce((a, b) => a + b, 0),
       seatsTotal: rows.reduce((a, r) => a + r.capacity, 0),
       awaitingDecision: awaiting,
-      next: rows.slice(0, 5).map((r, i) => ({ id: r.id, title: r.title, startsAt: new Date(r.starts_at).toISOString(), seatsTaken: taken[i]!, capacity: r.capacity })),
+      next: rows.slice(0, 5).map((r, i) => ({ id: r.id, title: r.title, startsAt: new Date(r.starts_at).toISOString(), seatsTaken: taken[i]!, capacity: r.capacity, area: r.area ?? '', cover: covers.get(r.id)?.[0]?.src ?? null })),
     };
   }
 
@@ -272,5 +281,7 @@ export async function getDashboard(db: Queryable, ctx: RequestContext): Promise<
   }
   if (community?.reportsOpen) attention.push({ kind: 'report', title: `${community.reportsOpen} member report${community.reportsOpen === 1 ? '' : 's'} to look at`, detail: 'Raised by members about another member', href: '/members' });
   if (finance?.failed30) attention.push({ kind: 'payment', title: `${finance.failed30} failed payment${finance.failed30 === 1 ? '' : 's'} in 30 days`, detail: 'Check them in Payments', href: '/payments' });
-  return { market: { name: market?.name ?? '', currency: market?.currency_code.trim() ?? '' }, business, membership, experiences, concierge, maison, businessHub, community, qera, lifestyle, finance, content, activity, attention, generatedAt: new Date().toISOString() };
+  const meRow = ctx.userId ? (await db.query<{ full_name: string; title: string }>('SELECT full_name, title FROM staff_accounts WHERE user_id = $1', [ctx.userId]))[0] : undefined;
+  const me = { fullName: meRow?.full_name ?? '', title: meRow?.title ?? '' };
+  return { market: { name: market?.name ?? '', currency: market?.currency_code.trim() ?? '' }, me, business, membership, experiences, concierge, maison, businessHub, community, qera, lifestyle, finance, content, activity, attention, generatedAt: new Date().toISOString() };
 }
