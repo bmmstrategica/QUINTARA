@@ -709,3 +709,26 @@ then holds only about a hundred photographs. Before uploading in bulk, set up th
   - **Checked live:**
     - The API is ready, and the Overview refuses anyone signed out (401).
     - The console's sign-in page loads with the new stylesheet. No script errors.
+- **Admin console redesigned to the approved mockup, with editing in a side panel (6 December 2026, approved by Quintara):**
+  - Commit `20afdc0`.
+    - API: Render deploy `dep-dcak4ugjo6nc73blresg`. To roll back, redeploy `dep-dcaigitg1s2s73b89m20`.
+    - Admin: `dpl_dNFBBRc56CMu9sLxL1nBtRYvC2tJ`. To roll back, promote `dpl_F1FDnkk6zjv2XGn7Qqp6EXRKjhDw` in Vercel.
+    - No migration. The web app is unchanged.
+  - What changed:
+    - The mockup's shell: a floating green sidebar (city, ⌘K search, groups with counts, QÉRA, you) and a top bar
+      (search, look, attention, Create).
+    - The mockup's Overview: greeting, figures, revenue by month, attention, coming up, QÉRA, then Business and the
+      other parts.
+    - Edits open in a side panel: experiences (photo cards), products, partners and privileges, services and
+      packages, TV programmes and episodes, Business listings and updates.
+    - The API adds the staff name, six months of revenue and photographs to the Overview, and photographs to the
+      staff lists of experiences, partners and services.
+  - Before the deploy:
+    - Type checks.
+    - Unit tests: API 253, client 8.
+    - End-to-end: 37 of 37, after updating four steps to the new layout.
+    - Accessibility passes in both looks.
+  - **Checked live:**
+    - The API is ready, and the Overview refuses anyone signed out (401).
+    - The console's sign-in page loads with the new stylesheet (sidebar, panel, greeting and card styles present).
+      No script errors.
