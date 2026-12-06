@@ -690,3 +690,22 @@ then holds only about a hundred photographs. Before uploading in bulk, set up th
 - Error reporting: the API logs errors as JSON to standard output (Fastify's logger); send the host's logs to an
   error service (for example Sentry or the host's own). Request logs redact cookies, tokens and query values.
 - With more than one API process, move the in-process rate limits to Redis (docs/SECURITY.md).
+- **Admin console Overview of the whole house, and a redesign after the web app (6 December 2026, approved by Quintara):**
+  - Commit `daed7e0`.
+    - API: Render deploy `dep-dcaigitg1s2s73b89m20`. To roll back, redeploy `dep-dcaghbojo6nc73babucg`.
+    - Admin: `dpl_F1FDnkk6zjv2XGn7Qqp6EXRKjhDw`. To roll back, promote `dpl_4G97JcbUYWmxpUoRZbNteWPH5EmT` in Vercel.
+    - No migration. The web app is unchanged.
+  - What changed:
+    - The Overview now shows needs attention (with member opportunities to review, introductions, reports and
+      failed payments) and a seven-day activity timeline.
+    - It has cards for Business, the last 30 days, membership, the community, experiences, concierge, lifestyle,
+      QÉRA, Maison, payments and content, each by role, counts only.
+    - The console is restyled: a grouped menu, the web app's typography, a phone top bar. No page's behaviour changed.
+  - Before the deploy:
+    - Type checks.
+    - Unit tests: API 253, client 8.
+    - End-to-end: 37 of 37, including accessibility and every console page per role.
+    - Reference screenshots: 8 of 8.
+  - **Checked live:**
+    - The API is ready, and the Overview refuses anyone signed out (401).
+    - The console's sign-in page loads with the new stylesheet. No script errors.
