@@ -571,12 +571,14 @@ test('collections curated and a city announced in the console appear on the home
   const admin = await browser.newPage();
   await adminSignIn(admin, 'admin@example.com');
   await admin.goto(`${ADMIN}/cities`);
+  await admin.getByRole('button', { name: 'Announce a city' }).click();
   const announce = admin.getByRole('form', { name: 'Announce a city' });
   await announce.getByLabel('City', { exact: true }).fill(city);
   await announce.getByLabel('Opening', { exact: true }).fill('Summer 2027');
-  await announce.getByRole('button', { name: 'Announce city' }).click();
-  const row = admin.getByRole('row').filter({ has: admin.locator(`input[value="${city}"]`) });
-  await expect(row.getByRole('cell').nth(4)).toHaveText('0');
+  await admin.getByRole('dialog').getByRole('button', { name: 'Announce city' }).click();
+  const planned = admin.locator('.nc').filter({ hasText: city });
+  await expect(planned).toContainText('Planned for Summer 2027');
+  await expect(planned).toContainText('0 people have asked');
 
   // A visitor sees both; the collection opens its type of experience.
   const visitor = await browser.newPage();
@@ -596,7 +598,7 @@ test('collections curated and a city announced in the console appear on the home
   await mine.getByRole('button', { name: 'Register interest' }).click();
   await expect(mine.getByRole('button', { name: 'You will hear first' })).toHaveAttribute('aria-pressed', 'true');
   await admin.reload();
-  await expect(admin.getByRole('row').filter({ has: admin.locator(`input[value="${city}"]`) }).getByRole('cell').nth(4)).toHaveText('1');
+  await expect(admin.locator('.nc').filter({ hasText: city })).toContainText('1 person has asked');
 });
 
 test('Ask QÉRA in the header opens QÉRA as a messenger box over the page, in the same conversation', async ({ page }) => {

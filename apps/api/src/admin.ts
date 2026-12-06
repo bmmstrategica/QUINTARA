@@ -139,7 +139,7 @@ export async function approveApplication(db: Db, ctx: RequestContext, id: string
 export async function listTiers(db: Queryable, ctx: RequestContext) {
   requireStaff(ctx, 'admin.applications.review');
   const rows = await db.query('SELECT id, market_id, name, price_minor, currency_code, billing_period, residency, term_months, is_charter FROM membership_tiers WHERE is_active AND market_id = $1 ORDER BY is_charter, residency DESC NULLS LAST, term_months, name', [ctx.marketId]);
-  return rows.map((r) => ({ id: r.id as string, marketId: r.market_id as string, name: r.name as string, priceMinor: Number(r.price_minor), currency: (r.currency_code as string).trim(), billingPeriod: r.billing_period as string, residency: (r.residency as string | null) ?? null, termMonths: r.term_months === null ? null : Number(r.term_months), isCharter: Boolean(r.is_charter) }));
+  return rows.map((r) => ({ id: r.id as string, marketId: r.market_id as string, name: r.name as string, priceMinor: Number(r.price_minor), currency: (r.currency_code as string).trim(), billingPeriod: r.billing_period as string, residency: (r.residency as string | null) ?? null, termMonths: r.term_months === null ? null : Number(r.term_months), isCharter: Boolean(r.is_charter), description: (r.description as string) ?? '', benefits: (r.benefits as string[]) ?? [] }));
 }
 
 /* ---------- Members ---------- */
@@ -352,6 +352,8 @@ const tierBase = z.object({
   currency: z.string().length(3), billingPeriod: z.enum(['month', 'year', 'once', 'none']).default('year'), isActive: z.boolean().default(true),
   // A tier with a residency and a term is a plan applicants can choose on the application.
   residency: z.enum(RESIDENCIES).nullable().default(null), termMonths: z.number().int().min(1).max(60).nullable().default(null),
+  // What the tier is, in a line, and what it includes, a short line each.
+  description: z.string().trim().max(240).default(''), benefits: z.array(z.string().trim().min(1).max(80)).max(8).default([]),
 });
 const tierSchema = tierBase.refine((t) => (t.residency === null) === (t.termMonths === null), { message: 'Give both the residency and the term, or neither', path: ['termMonths'] });
 
@@ -359,10 +361,10 @@ const tierSchema = tierBase.refine((t) => (t.residency === null) === (t.termMont
 export async function listAllTiers(db: Queryable, ctx: RequestContext) {
   requireStaff(ctx, 'admin.finance.manage');
   const rows = await db.query(
-    `SELECT t.id, t.market_id, t.name, t.price_minor, t.currency_code, t.billing_period, t.is_active, t.residency, t.term_months, t.is_charter,
+    `SELECT t.id, t.market_id, t.name, t.price_minor, t.currency_code, t.billing_period, t.is_active, t.residency, t.term_months, t.is_charter, t.description, t.benefits,
             (SELECT count(*) FROM members m WHERE m.tier_id = t.id) AS members
        FROM membership_tiers t WHERE t.market_id = $1 ORDER BY t.is_active DESC, t.residency DESC NULLS LAST, t.term_months, t.name`, [ctx.marketId]);
-  return rows.map((r) => ({ id: r.id as string, marketId: r.market_id as string, name: r.name as string, priceMinor: Number(r.price_minor), currency: (r.currency_code as string).trim(), billingPeriod: r.billing_period as string, isActive: Boolean(r.is_active), members: Number(r.members), residency: (r.residency as string | null) ?? null, termMonths: r.term_months === null ? null : Number(r.term_months), isCharter: Boolean(r.is_charter) }));
+  return rows.map((r) => ({ id: r.id as string, marketId: r.market_id as string, name: r.name as string, priceMinor: Number(r.price_minor), currency: (r.currency_code as string).trim(), billingPeriod: r.billing_period as string, isActive: Boolean(r.is_active), members: Number(r.members), residency: (r.residency as string | null) ?? null, termMonths: r.term_months === null ? null : Number(r.term_months), isCharter: Boolean(r.is_charter), description: (r.description as string) ?? '', benefits: (r.benefits as string[]) ?? [] }));
 }
 
 export async function createTier(db: Db, ctx: RequestContext, marketId: string, body: unknown): Promise<void> {
@@ -371,8 +373,8 @@ export async function createTier(db: Db, ctx: RequestContext, marketId: string, 
   if (!(await db.query('SELECT 1 FROM currencies WHERE code = $1', [data.currency]))[0]) throw new HttpError(422, 'Choose a supported currency.', { currency: 'Unsupported currency' });
   if ((await db.query('SELECT 1 FROM membership_tiers WHERE market_id = $1 AND lower(name) = lower($2)', [marketId, data.name]))[0]) throw conflict('A tier with that name already exists.');
   const id = (await db.query<{ id: string }>(
-    'INSERT INTO membership_tiers (market_id, name, price_minor, currency_code, billing_period, is_active, residency, term_months) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id',
-    [marketId, data.name, data.priceMinor, data.currency, data.billingPeriod, data.isActive, data.residency, data.termMonths]))[0]!.id;
+    'INSERT INTO membership_tiers (market_id, name, price_minor, currency_code, billing_period, is_active, residency, term_months, description, benefits) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id',
+    [marketId, data.name, data.priceMinor, data.currency, data.billingPeriod, data.isActive, data.residency, data.termMonths, data.description, data.benefits]))[0]!.id;
   await audit(db, staffId, 'tier.created', 'membership_tier', id, { name: data.name, priceMinor: data.priceMinor });
 }
 
@@ -380,7 +382,7 @@ export async function createTier(db: Db, ctx: RequestContext, marketId: string, 
 export async function updateTier(db: Db, ctx: RequestContext, id: string, body: unknown): Promise<void> {
   const staffId = requireStaff(ctx, 'admin.finance.manage');
   const data = parse(tierBase.omit({ currency: true, residency: true, termMonths: true }).partial(), body) as Record<string, unknown>;
-  const columns: Record<string, string> = { name: 'name', priceMinor: 'price_minor', billingPeriod: 'billing_period', isActive: 'is_active' };
+  const columns: Record<string, string> = { name: 'name', priceMinor: 'price_minor', billingPeriod: 'billing_period', isActive: 'is_active', description: 'description', benefits: 'benefits' };
   const sent = Object.keys(columns).filter((key) => key in ((body ?? {}) as object) && data[key] !== undefined);
   const before = isUuid(id) ? await db.query('SELECT price_minor, is_charter FROM membership_tiers WHERE id = $1', [id]) : [];
   if (!before[0]) throw notFound('This tier does not exist.');

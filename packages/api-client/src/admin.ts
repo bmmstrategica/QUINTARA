@@ -56,8 +56,8 @@ export interface StaffMember { id: string; userId: string; memberNumber: string;
 /** Staff always see the date and the seat counts. */
 export interface StaffExperience extends Omit<Experience, 'startsAt' | 'capacity' | 'seatsTaken' | 'priceMinor' | 'memberPriceMinor'> { priceMinor: number; memberPriceMinor: number; startsAt: string; capacity: number; seatsTaken: number; status: 'draft' | 'published' | 'cancelled' | 'completed'; isHidden: boolean; seatsHeld: number; paymentHoldMinutes: number; refundHours: number }
 export type BillingPeriod = 'month' | 'year' | 'once' | 'none';
-export interface StaffTierDetail extends StaffTier { isActive: boolean; members: number }
-export interface TierInput { name: string; priceMinor: number; currency: string; billingPeriod: BillingPeriod; isActive?: boolean; residency?: Residency | null; termMonths?: number | null }
+export interface StaffTierDetail extends StaffTier { isActive: boolean; members: number; description: string; benefits: string[] }
+export interface TierInput { name: string; priceMinor: number; currency: string; billingPeriod: BillingPeriod; isActive?: boolean; residency?: Residency | null; termMonths?: number | null; description?: string; benefits?: string[] }
 export interface StaffPaymentsPage { payments: StaffPayment[]; count: number; nextOffset: number | null; totals: { currency: string; receivedMinor: number; refundedMinor: number }[] }
 export interface StaffPayment { id: string; purpose: string; payer: string; description: string; amountMinor: number; refundedMinor: number; currency: string; status: 'pending' | 'paid' | 'failed' | 'refunded'; provider: string; failureReason: string | null; createdAt: string }
 export interface Guest { bookingId: string; memberId: string; memberNumber: string; fullName: string; seats: number; status: string; ticketCode: string; checkedInAt: string | null }

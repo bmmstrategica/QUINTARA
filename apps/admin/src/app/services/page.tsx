@@ -7,6 +7,9 @@ import { CONCIERGE_SPECIALIST, leadTimeLabel, longDay, packagePriceLabel, PARTNE
 import type { PriceBasis, PublishStatus, ServicePackageInput, ServiceRequestStatus } from '@quintara/domain';
 import { fmtDate, Loaded, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
 import { Drawer, DrawerPhoto } from '@/components/drawer';
+import { Icon } from '@/components/shell';
+import { thumb } from '@/components/photo-upload';
+import { sceneFor, scenePath } from '@quintara/design-tokens';
 
 /** The directory details a service shares with partners: shown to members on Lifestyle. The contact details are for members only. */
 type Directory = Pick<StaffService, 'summary' | 'area' | 'website' | 'offer' | 'contactName' | 'contactEmail' | 'contactPhone' | 'address'>;
@@ -35,26 +38,40 @@ function DirectoryFields({ s }: { s?: Directory }) {
   );
 }
 
-const STATUS: Record<PublishStatus, string> = { draft: 'Draft', published: 'Offered', archived: 'Withdrawn' };
+const STATUS: Record<PublishStatus, string> = { draft: 'Draft', published: 'Live', archived: 'Withdrawn' };
+const tone = (status: PublishStatus) => (status === 'published' ? 'ok' : status === 'draft' ? 'gold' : '');
 const NEXT: Partial<Record<ServiceRequestStatus, [ServiceRequestStatus, string][]>> = {
   requested: [['in_progress', 'Start arranging'], ['cancelled', 'Cancel']],
   in_progress: [['confirmed', 'Mark confirmed'], ['cancelled', 'Cancel']],
   confirmed: [['completed', 'Mark completed'], ['cancelled', 'Cancel']],
 };
 
+/**
+ * Services, as the mockup: the providers guests and members can book, filtered by category and searched, with their
+ * focal point, location, member privilege and status. A row opens the side panel to edit the service and its packages.
+ * The desk's work on them (partner bookings from QÉRA and service requests) follows below for those who handle it.
+ */
 export default function ServicesPage() {
-  const { api } = useAdmin();
   // The desk (requests and partner bookings) and the providers (the services themselves) can belong to different roles.
   const canDesk = useCan('admin.concierge.manage'), canManage = useCan('admin.providers.manage');
   const services = useLoad((client) => (canManage ? client.listServices() : Promise.resolve([])), [canManage]);
   const requests = useLoad((client) => (canDesk ? client.listServiceRequests() : Promise.resolve([])), [canDesk]);
   const partnerBookings = useLoad((client) => (canDesk ? client.listPartnerBookings() : Promise.resolve([])), [canDesk]);
-  const { run, pending, error } = useRun();
+  const [adding, setAdding] = useState(false);
   return (
     <>
-      <div><h1>Lifestyle services</h1><p className="lede">Services that guests and members can ask to book. They appear with the partners in the Lifestyle directory, with the same directory details. Each request comes here for {CONCIERGE_SPECIALIST.shortName} and the concierge desk to arrange with the provider.</p></div>
+      <div className="ph">
+        <div><h1>Services</h1><p className="lede">Providers guests and members can book, classified by the category that suits them best. Each request comes to {CONCIERGE_SPECIALIST.shortName} and the concierge desk to arrange.</p></div>
+        {canManage ? <button className="btn" onClick={() => setAdding(true)}><Icon name="plus" />Add a service</button> : null}
+      </div>
+      {canManage ? (
+        <Loaded state={services}>
+          {(list) => list.length === 0 ? <p className="note">No services yet.</p> : <ServiceTable services={list} onChanged={services.reload} />}
+        </Loaded>
+      ) : null}
+      {adding ? <NewService categories={[...new Set((services.data ?? []).map((s) => s.category))].sort()} onClose={() => setAdding(false)} onDone={() => { setAdding(false); services.reload(); }} /> : null}
       {canDesk ? (<>
-      <h2>Partner bookings sent by QÉRA</h2>
+      <h2 className="sec">Partner bookings sent by QÉRA</h2>
       <p className="muted">QÉRA writes to the partner's contact in the directory, and the partner confirms or declines through a private link. Nothing is needed here unless a partner telephones instead: then record their answer. A refusal comes to the concierge queue for an alternative.</p>
       <Loaded state={partnerBookings}>
         {(list) => list.length === 0 ? <p className="note">QÉRA has not sent any partner bookings yet.</p> : (
@@ -64,7 +81,7 @@ export default function ServicesPage() {
           </table></div>
         )}
       </Loaded>
-      <h2>Service requests</h2>
+      <h2 className="sec">Service requests</h2>
       <Loaded state={requests}>
         {(list) => list.length === 0 ? <p className="note">No requests yet.</p> : (
           <div className="scroll"><table>
@@ -74,87 +91,102 @@ export default function ServicesPage() {
         )}
       </Loaded>
       </>) : null}
-      {canManage ? (<>
-      <div className="row" style={{ justifyContent: 'space-between' }}><h2>Services</h2><a className="btn" href="#new-service">Add service</a></div>
-      <Loaded state={services}>
-        {(list) => list.length === 0 ? <p className="note">No services yet.</p> : (
-          <div className="scroll"><table>
-            <thead><tr><th>Service</th><th>Category</th><th>Packages</th><th>Order</th><th>Requests</th><th>Status</th><th></th></tr></thead>
-            <tbody>{list.map((s) => <ServiceRow key={s.id} service={s} onChanged={services.reload} />)}</tbody>
-          </table><datalist id="service-categories">{[...new Set(list.map((s) => s.category))].sort().map((c) => <option key={c} value={c} />)}</datalist></div>
-        )}
-      </Loaded>
-      <h2 id="new-service">New service</h2>
-      <form className="panel" aria-label="New service" onSubmit={(event) => {
-        event.preventDefault();
-        const form = event.currentTarget, f = new FormData(form), text = (key: string) => String(f.get(key) ?? '').trim();
-        void run(() => api.createService({ name: text('name'), description: text('description'), category: text('category') || 'Lifestyle', position: Number(f.get('position') || 0), status: f.get('publish') === 'on' ? 'published' : 'draft', ...readDirectory(f) }), () => { form.reset(); services.reload(); });
-      }}>
-        <div className="form">
-          <label>Name<input name="name" required minLength={2} maxLength={120} /></label>
-          <label>Category<input name="category" required minLength={2} maxLength={60} list="service-categories" placeholder="Wellness, Dining, Mobility" /></label>
-          <label>Order in the list<input name="position" type="number" min={0} max={10000} defaultValue={100} /></label>
-        </div>
-        <label>Description<textarea name="description" maxLength={1000} rows={3} placeholder="What the service is, what it includes, and what to tell us when asking to book." /></label>
-        <DirectoryFields />
-        <label className="check"><input type="checkbox" name="publish" /> Offer it straight away</label>
-        {error ? <p className="error" role="alert">{error}</p> : null}
-        <div><button className="btn" disabled={pending}>{pending ? 'Saving' : 'Add service'}</button></div>
-      </form>
-      </>) : null}
     </>
   );
 }
 
-function ServiceRow({ service: s, onChanged }: { service: StaffService; onChanged: () => void }) {
-  const { api } = useAdmin();
-  const { run, pending, error } = useRun();
-  const [editing, setEditing] = useState(false);
+function ServiceTable({ services, onChanged }: { services: StaffService[]; onChanged: () => void }) {
+  const [category, setCategory] = useState('');
+  const [search, setSearch] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const types = [...new Set(services.map((s) => s.category))].sort();
+  const words = search.trim().toLowerCase();
+  const shown = services.filter((s) => (!category || s.category === category) && (!words || `${s.name} ${s.category} ${s.area} ${s.contactName} ${s.summary} ${s.offer}`.toLowerCase().includes(words)));
+  const opened = services.find((s) => s.id === openId);
   return (
     <>
-      <tr>
-        <td style={{ maxWidth: 460 }}>{s.name}<small>{s.summary || s.description || 'No description'}</small><small>{s.contactName || s.contactEmail || s.contactPhone ? `Focal point: ${[s.contactName, s.contactEmail, s.contactPhone].filter(Boolean).join(', ')}` : 'No focal point yet'}{s.area ? `. ${s.area}` : ''}</small>{error ? <small className="error" role="alert">{error}</small> : null}</td>
-        <td>{s.category}</td>
-        <td>{s.packages.length}<small>{s.packages.slice(0, 2).map((p) => `${p.name}: ${packagePriceLabel(p)}`).join(' · ')}</small></td>
-        <td>{s.position}</td>
-        <td>{s.requests}</td>
-        <td><span className={`chip ${s.status === 'published' ? 'ok' : s.status === 'draft' ? 'gold' : ''}`}>{STATUS[s.status]}</span></td>
-        <td className="row">
-          <button className="btn ghost" aria-expanded={editing} onClick={() => setEditing(true)} aria-label={`Edit ${s.name}`}>Edit</button>
-          <Link className="btn ghost" href={`/photography?area=service&subject=${s.id}`}>Photographs</Link>
-          {s.status !== 'published' ? <button className="btn" disabled={pending} onClick={() => run(() => api.updateService(s.id, { status: 'published' }), onChanged)}>Offer</button> : <button className="btn ghost" disabled={pending} onClick={() => { if (window.confirm(`Withdraw ${s.name}? It will no longer be offered. Requests already made are kept.`)) void run(() => api.updateService(s.id, { status: 'archived' }), onChanged); }}>Remove</button>}
-        </td>
-      </tr>
-      {editing ? (
-        <Drawer kicker={s.category} title={s.name} onClose={() => setEditing(false)} wide footer={<>
-          {s.status !== 'published' ? <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateService(s.id, { status: 'published' }), onChanged)}>Offer</button>
-            : <button type="button" className="btn danger" disabled={pending} onClick={() => { if (window.confirm(`Withdraw ${s.name}? It will no longer be offered. Requests already made are kept.`)) void run(() => api.updateService(s.id, { status: 'archived' }), () => { onChanged(); setEditing(false); }); }}>Remove</button>}
-          <span className="sp" />
-          <button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>
-          <button className="btn" form={`service-${s.id}`} disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button>
-        </>}>
-          <DrawerPhoto path={(s as StaffService & { photos?: { src: string }[] }).photos?.[0]?.src ?? null} label="Photograph" hint="Shown on the service in the Lifestyle directory; the first is the cover.">
-            <Link className="link" href={`/photography?area=service&subject=${s.id}`}>Change or add photographs</Link>
-          </DrawerPhoto>
-          <form id={`service-${s.id}`} aria-label={`Edit ${s.name}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
-            event.preventDefault();
-            const f = new FormData(event.currentTarget), text = (key: string) => String(f.get(key) ?? '').trim();
-            void run(() => api.updateService(s.id, { name: text('name'), description: text('description'), category: text('category') || s.category, position: Number(f.get('position') || 0), ...readDirectory(f) }), () => { setEditing(false); onChanged(); });
-          }}>
-            <div className="form">
-              <label>Name<input name="name" required minLength={2} maxLength={120} defaultValue={s.name} /></label>
-              <label>Category<input name="category" required minLength={2} maxLength={60} list="service-categories" defaultValue={s.category} /></label>
-              <label>Order in the list<input name="position" type="number" min={0} max={10000} defaultValue={s.position} /></label>
-            </div>
-            <label>Description<textarea name="description" maxLength={1000} rows={4} defaultValue={s.description} /></label>
-            <DirectoryFields s={s} />
-            {error ? <p className="error" role="alert">{error}</p> : null}
-          </form>
-          <h3 style={{ marginTop: 8 }}>Packages</h3>
-          <Packages service={s} onChanged={onChanged} />
-        </Drawer>
-      ) : null}
+      <div className="toolbar" style={{ justifyContent: 'flex-start' }}>
+        <div className="chips" role="group" aria-label="Category">{['', ...types].map((t) => <button type="button" key={t || 'all'} className="chip" aria-pressed={category === t} onClick={() => setCategory(t)}>{t || 'All'}</button>)}</div>
+        <label className="search"><Icon name="search" /><input type="search" aria-label="Search the directory" placeholder="Search the directory" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+      </div>
+      <div className="scroll"><table>
+        <thead><tr><th>Service</th><th>Category</th><th>Focal point</th><th>Location</th><th>Member privilege</th><th>Status</th></tr></thead>
+        <tbody>{shown.length ? shown.map((s) => {
+          const cover = (s as StaffService & { photos?: { src: string }[] }).photos?.[0]?.src;
+          return (
+            <tr key={s.id} className="click" tabIndex={0} aria-label={`Edit ${s.name}`} onClick={() => setOpenId(s.id)} onKeyDown={(event) => { if (event.key === 'Enter') setOpenId(s.id); }}>
+              <td><span className="who">{cover ? <img className="thumb" src={thumb(cover, 112)} alt="" /> : <img className="thumb" src={scenePath(sceneFor(`${s.category} ${s.name}`, s.id), 800)} alt="" />}<span><b>{s.name}</b><small>{s.summary || s.description || 'No description yet'}</small></span></span></td>
+              <td>{s.category}</td>
+              <td>{s.contactName || '—'}<small>{s.contactEmail}</small></td>
+              <td>{s.area || s.address || '—'}</td>
+              <td>{s.offer || <span className="muted">None yet</span>}</td>
+              <td><span className={`chip ${tone(s.status)}`}>{STATUS[s.status]}</span></td>
+            </tr>
+          );
+        }) : <tr><td colSpan={6} className="muted">No services match.</td></tr>}</tbody>
+      </table><datalist id="service-categories">{types.map((c) => <option key={c} value={c} />)}</datalist></div>
+      {opened ? <ServiceDrawer service={opened} onClose={() => setOpenId(null)} onChanged={onChanged} /> : null}
     </>
+  );
+}
+
+function NewService({ categories, onClose, onDone }: { categories: string[]; onClose: () => void; onDone: () => void }) {
+  const { api } = useAdmin();
+  const { run, pending, error } = useRun();
+  return (
+    <Drawer kicker="Lifestyle" title="Add a service" onClose={onClose} wide footer={<><span className="sp" /><button type="button" className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" form="new-service" disabled={pending}>{pending ? 'Saving' : 'Add service'}</button></>}>
+      <form id="new-service" aria-label="New service" style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
+        event.preventDefault();
+        const f = new FormData(event.currentTarget), text = (key: string) => String(f.get(key) ?? '').trim();
+        void run(() => api.createService({ name: text('name'), description: text('description'), category: text('category') || 'Lifestyle', position: Number(f.get('position') || 0), status: f.get('publish') === 'on' ? 'published' : 'draft', ...readDirectory(f) }), onDone);
+      }}>
+        <div className="form">
+          <label>Name<input name="name" required minLength={2} maxLength={120} /></label>
+          <label>Category<input name="category" required minLength={2} maxLength={60} list="new-service-categories" placeholder="Wellness, Dining, Mobility" /></label>
+          <label>Order in the list<input name="position" type="number" min={0} max={10000} defaultValue={100} /></label>
+        </div>
+        <datalist id="new-service-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+        <label>Description<textarea name="description" maxLength={1000} rows={3} placeholder="What the service is, what it includes, and what to tell us when asking to book." /></label>
+        <DirectoryFields />
+        <label className="check"><input type="checkbox" name="publish" /> Offer it straight away</label>
+        {error ? <p className="error" role="alert">{error}</p> : null}
+      </form>
+      <p className="muted small">Add photographs and packages once it is saved: open it from the list.</p>
+    </Drawer>
+  );
+}
+
+function ServiceDrawer({ service: s, onClose, onChanged }: { service: StaffService; onClose: () => void; onChanged: () => void }) {
+  const { api } = useAdmin();
+  const { run, pending, error } = useRun();
+  return (
+    <Drawer kicker={s.category} title={s.name} onClose={onClose} wide footer={<>
+      {s.status !== 'published' ? <button type="button" className="btn ghost" disabled={pending} onClick={() => run(() => api.updateService(s.id, { status: 'published' }), onChanged)}>Offer</button>
+        : <button type="button" className="btn danger" disabled={pending} onClick={() => { if (window.confirm(`Withdraw ${s.name}? It will no longer be offered. Requests already made are kept.`)) void run(() => api.updateService(s.id, { status: 'archived' }), () => { onChanged(); onClose(); }); }}>Remove</button>}
+      <span className="sp" />
+      <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+      <button className="btn" form={`service-${s.id}`} disabled={pending}>{pending ? 'Saving' : 'Save changes'}</button>
+    </>}>
+      <DrawerPhoto path={(s as StaffService & { photos?: { src: string }[] }).photos?.[0]?.src ?? null} label="Photograph" hint="Shown on the service in the Lifestyle directory; the first is the cover.">
+        <Link className="link" href={`/photography?area=service&subject=${s.id}`}>Change or add photographs</Link>
+      </DrawerPhoto>
+      <p className="muted small">{s.requests} {s.requests === 1 ? 'request' : 'requests'} so far · {STATUS[s.status]}</p>
+      <form id={`service-${s.id}`} aria-label={`Edit ${s.name}`} style={{ display: 'grid', gap: 12 }} onSubmit={(event) => {
+        event.preventDefault();
+        const f = new FormData(event.currentTarget), text = (key: string) => String(f.get(key) ?? '').trim();
+        void run(() => api.updateService(s.id, { name: text('name'), description: text('description'), category: text('category') || s.category, position: Number(f.get('position') || 0), ...readDirectory(f) }), () => { onClose(); onChanged(); });
+      }}>
+        <div className="form">
+          <label>Name<input name="name" required minLength={2} maxLength={120} defaultValue={s.name} /></label>
+          <label>Category<input name="category" required minLength={2} maxLength={60} list="service-categories" defaultValue={s.category} /></label>
+          <label>Order in the list<input name="position" type="number" min={0} max={10000} defaultValue={s.position} /></label>
+        </div>
+        <label>Description<textarea name="description" maxLength={1000} rows={4} defaultValue={s.description} /></label>
+        <DirectoryFields s={s} />
+        {error ? <p className="error" role="alert">{error}</p> : null}
+      </form>
+      <Packages service={s} onChanged={onChanged} />
+    </Drawer>
   );
 }
 

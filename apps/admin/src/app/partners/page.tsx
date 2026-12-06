@@ -8,6 +8,7 @@ import { Loaded, useAdmin, useLoad, useRun } from '@/lib/admin';
 import { Drawer, DrawerPhoto } from '@/components/drawer';
 import { Icon } from '@/components/shell';
 import { thumb } from '@/components/photo-upload';
+import { sceneFor, scenePath } from '@quintara/design-tokens';
 
 const STATUS: Record<PublishStatus, string> = { draft: 'Draft', published: 'Published', archived: 'Archived' };
 const tone = (status: PublishStatus) => (status === 'published' ? 'ok' : status === 'draft' ? 'gold' : '');
@@ -75,7 +76,7 @@ function PartnerTable({ partners, onChanged }: { partners: StaffPartner[]; onCha
           const cover = (p as StaffPartner & { photos?: { src: string }[] }).photos?.[0]?.src;
           return (
             <tr key={p.id} className="click" onClick={(event) => { if (!(event.target as HTMLElement).closest('button, a')) setOpenId(p.id); }}>
-              <td><span className="who">{cover ? <img className="thumb" src={thumb(cover, 112)} alt="" /> : <span className="thumb" aria-hidden="true" />}<span><b>{p.name}</b><small>{p.summary || p.offer || 'No description yet'}</small></span></span></td>
+              <td><span className="who">{cover ? <img className="thumb" src={thumb(cover, 112)} alt="" /> : <img className="thumb" src={scenePath(sceneFor(`${p.category} ${p.name}`, p.id), 800)} alt="" />}<span><b>{p.name}</b><small>{p.summary || p.offer || 'No description yet'}</small></span></span></td>
               <td>{p.category}</td>
               <td>{p.contactName || '—'}<small>{p.contactEmail}</small></td>
               <td>{p.area || p.address || '—'}</td>
