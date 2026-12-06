@@ -84,7 +84,7 @@ export function can(session: Pick<Session, 'roles'> | null, permission: Permissi
  * (the keys predate the full set of roles and are kept so stored accounts keep their meaning). Staff keys must never
  * equal a member role key (ROLES): both live in user_roles, and `executive` is already a member's business role.
  */
-export const STAFF_ROLES = ['admin', 'executive_admin', 'membership', 'experiences', 'concierge', 'finance', 'content', 'support'] as const;
+export const STAFF_ROLES = ['admin', 'executive_admin', 'membership', 'experiences', 'concierge', 'finance', 'content', 'support', 'board', 'ceo', 'cfo', 'accountant', 'auditor', 'shareholder'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export const STAFF_PERMISSIONS = [
@@ -115,6 +115,16 @@ export const STAFF_PERMISSIONS = [
   'admin.qera.view',
   // Changing how QÉRA runs (models, prompts, autonomy, limits), editing its knowledge, and reading conversations.
   'admin.qera.manage',
+  // The Finance Centre: the financial dashboard, statements, management accounts, treasury and tax reports (read only).
+  'admin.finance.view',
+  // Bookkeeping: journals (as drafts), bank imports and matching, bills and invoices, payroll, budgets and documents.
+  'admin.finance.post',
+  // Approving: posting journals, reversals, closing and locking periods, approving reports, the cap table and settings.
+  'admin.finance.approve',
+  // Audit sign-off: marking approved reports as audited, and the audit documentation (read only otherwise).
+  'admin.finance.audit',
+  // Investor reporting: investor reports, the cap table and capital deployment, as approved for investors.
+  'admin.finance.investor',
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
@@ -123,7 +133,7 @@ export const STAFF_ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly StaffPe
   // Super Administrator: everything, including staff accounts, cities and the full audit log.
   admin: [...STAFF_PERMISSIONS],
   // Executive Administrator: runs the club day to day and sees the whole picture; does not manage staff or cities.
-  executive_admin: ['admin.insights.view', 'admin.audit.view', 'admin.applications.review', 'admin.members.manage', 'admin.finance.manage', 'admin.business.manage', 'admin.experiences.manage', 'admin.bookings.manage'],
+  executive_admin: ['admin.insights.view', 'admin.audit.view', 'admin.applications.review', 'admin.members.manage', 'admin.finance.manage', 'admin.business.manage', 'admin.experiences.manage', 'admin.bookings.manage', 'admin.finance.view', 'admin.finance.investor'],
   // Membership Manager: applications, the application form, members and their roles.
   membership: ['admin.applications.review', 'admin.members.manage'],
   // Experiences Manager: experiences, pricing and availability, guest lists, reservations and check-in.
@@ -132,16 +142,29 @@ export const STAFF_ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly StaffPe
   // ...and sees the QÉRA Control Centre (its dashboard, escalations and knowledge base), as the desk picks up what QÉRA escalates.
   concierge: ['admin.concierge.manage', 'admin.providers.manage', 'admin.bookings.manage', 'admin.experiences.manage', 'admin.qera.view'],
   // Finance Manager: tiers and fees, the payments ledger, renewals, and the figures.
-  finance: ['admin.finance.manage', 'admin.insights.view'],
+  finance: ['admin.finance.manage', 'admin.insights.view', 'admin.finance.view', 'admin.finance.post'],
   // Content Manager: what members read and see: TV, the home page, descriptions, partners and services, Maison Quintara.
   content: ['admin.content.manage', 'admin.providers.manage', 'admin.boutique.manage'],
   // Support Administrator: helps members with requests and at the door.
   support: ['admin.concierge.manage', 'admin.bookings.manage'],
+  // Board member: the Finance Centre and investor reporting, read only, with the business figures.
+  board: ['admin.finance.view', 'admin.finance.investor', 'admin.insights.view'],
+  // Chief Executive: the figures and the Finance Centre, and approves (a second pair of eyes on the CFO's books).
+  ceo: ['admin.finance.view', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view'],
+  // Chief Financial Officer: the whole Finance Centre, payments, tiers and renewals.
+  cfo: ['admin.finance.manage', 'admin.finance.view', 'admin.finance.post', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view'],
+  // Accountant: keeps the books (journals as drafts, banking, bills, payroll, budgets); cannot approve their own work.
+  accountant: ['admin.finance.view', 'admin.finance.post'],
+  // External auditor: reads everything in the Finance Centre and the audit log, and signs reports off as audited.
+  auditor: ['admin.finance.view', 'admin.finance.audit', 'admin.audit.view'],
+  // Investor (key `shareholder`, as `investor` is a member's role): investor reports, the cap table and capital deployment, once approved. Nothing else.
+  shareholder: ['admin.finance.investor'],
 };
 
 export const STAFF_ROLE_LABELS: Readonly<Record<StaffRole, string>> = {
   admin: 'Super Administrator', executive_admin: 'Executive Administrator', membership: 'Membership Manager', experiences: 'Experiences Manager',
   concierge: 'Concierge Manager', finance: 'Finance Manager', content: 'Content Manager', support: 'Support Administrator',
+  board: 'Board Member', ceo: 'Chief Executive Officer', cfo: 'Chief Financial Officer', accountant: 'Accountant', auditor: 'Auditor', shareholder: 'Investor (shareholder)',
 };
 
 export const STAFF_ROLE_NOTES: Readonly<Record<StaffRole, string>> = {
@@ -153,6 +176,12 @@ export const STAFF_ROLE_NOTES: Readonly<Record<StaffRole, string>> = {
   finance: 'Membership tiers and fees, the payments ledger, renewals, the dashboard and Insights.',
   content: 'Quintara TV, the home page, descriptions, partners and services, and Maison Quintara with its orders.',
   support: 'Concierge and service requests, guest lists and check-in.',
+  board: 'The Finance Centre and investor reporting, read only, with the dashboard and Insights.',
+  ceo: 'The Finance Centre with approvals (journals, periods, reports), investor reporting, Insights and the audit log.',
+  cfo: 'The whole Finance Centre: books, approvals, periods, reports, cap table and settings; tiers, payments and renewals.',
+  accountant: 'Bookkeeping in the Finance Centre: journals for approval, banking, bills and invoices, payroll and budgets.',
+  auditor: 'Reads the whole Finance Centre and the audit log, and signs approved reports off as audited.',
+  shareholder: 'Approved investor reports, the cap table and capital deployment. Nothing else.',
 };
 
 export function staffCan(roles: readonly StaffRole[], permission: StaffPermission): boolean {

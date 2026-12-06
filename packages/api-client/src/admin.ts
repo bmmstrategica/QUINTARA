@@ -232,6 +232,9 @@ export interface AdminApi {
   listPayments(query?: { status?: StaffPayment['status']; offset?: number; limit?: number }): Promise<StaffPaymentsPage>;
   /** Addresses that download the whole ledger, and the members of the city being worked in, as CSV. */
   paymentsExportUrl(): string;
+  /** The Finance Centre (/admin/v1/finance/...): a call, and the address of a download. */
+  finance<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T>;
+  financeUrl(path: string): string;
   membersExportUrl(): string;
   listMembers(): Promise<StaffMember[]>;
   setMemberStatus(id: string, status: 'active' | 'suspended'): Promise<void>;
@@ -413,6 +416,8 @@ export function createAdminApi(options: HttpApiOptions): AdminApi {
     updateTier: (tierId, changes) => request('PATCH', `/admin/v1/tiers/${id(tierId)}`, changes),
     listPayments: (q = {}) => request('GET', `/admin/v1/payments${queryString({ status: q.status, offset: q.offset === undefined ? undefined : String(q.offset), limit: q.limit === undefined ? undefined : String(q.limit) })}`),
     paymentsExportUrl: () => `${options.baseUrl.replace(/\/$/, '')}/admin/v1/payments/export`,
+    finance: (method, path, body) => request(method, `/admin/v1/finance${path}`, body),
+    financeUrl: (path) => `${options.baseUrl.replace(/\/$/, '')}/admin/v1/finance${path}`,
     membersExportUrl: () => `${options.baseUrl.replace(/\/$/, '')}/admin/v1/members/export`,
     listMembers: () => request('GET', '/admin/v1/members'),
     setMemberStatus: (memberId, status) => request('POST', `/admin/v1/members/${id(memberId)}/status`, { status }),

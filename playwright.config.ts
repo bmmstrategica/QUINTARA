@@ -25,7 +25,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     // The API without --watch: an edit during a run must not restart it on an empty database.
-    { command: 'pnpm --filter @quintara/api start', url: `${api}/ready`, reuseExistingServer: !process.env.CI, timeout: 120_000, env: { PUSH: 'off', SIGN_IN_LIMIT: '200', STAFF_SEATS: '10' } },
+    { command: 'pnpm --filter @quintara/api start', url: `${api}/ready`, reuseExistingServer: !process.env.CI, timeout: 120_000, env: { PUSH: 'off', SIGN_IN_LIMIT: '200', STAFF_SEATS: '20' } },
     { command: serve('@quintara/web'), url: 'http://localhost:3000', reuseExistingServer: !process.env.CI, timeout: webTimeout, env: { NEXT_PUBLIC_API_URL: api } },
     { command: serve('@quintara/admin'), url: 'http://localhost:3001', reuseExistingServer: !process.env.CI, timeout: webTimeout, env: { NEXT_PUBLIC_API_URL: api } },
     { command: serve('@quintara/maison'), url: 'http://localhost:3002', reuseExistingServer: !process.env.CI, timeout: webTimeout, env: { NEXT_PUBLIC_API_URL: api, NEXT_PUBLIC_APP_URL: 'http://localhost:3000' } },

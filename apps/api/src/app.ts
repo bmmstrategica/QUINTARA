@@ -62,6 +62,7 @@ import type { QeraModel } from '@quintara/domain';
 import * as privacy from './privacy.ts';
 import type { PaymentProvider } from './payments.ts';
 import * as tv from './tv.ts';
+import { registerFinanceRoutes } from './finance/routes.ts';
 import * as calendar from './calendar.ts';
 import type { CalendarConfig } from './calendar.ts';
 import { getDailyBrief } from './daily.ts';
@@ -123,6 +124,8 @@ export interface AppConfig {
   staffSeats?: number;
   /** The admin console's address, for the email to a new member of staff. */
   adminUrl?: string;
+  /** Encrypts the Finance Centre's supporting documents (FINANCE_DOCUMENT_KEY, or derived from the two-factor key). */
+  financeKey?: string;
   /** Behind a load balancer or proxy: trust its X-Forwarded-For, so limits apply to the real address. */
   trustProxy?: boolean | string;
   logger?: boolean;
@@ -839,6 +842,8 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   // The Overview: figures and waiting work for the city, each section only for roles that may see it.
   app.get('/admin/v1/dashboard', (request) => getDashboard(db, request.ctx));
   app.get('/admin/v1/insights', (request) => insights.getInsights(db, request.ctx, request.query));
+  // The Finance & Financial Intelligence Centre.
+  registerFinanceRoutes(app, db, config.financeKey ?? 'development-only-finance-document-key-do-not-use');
   app.get('/admin/v1/insights/export', async (request, reply) => {
     const csv = await insights.insightsCsv(db, request.ctx, request.query);
     return reply.type('text/csv; charset=utf-8').header('content-disposition', `attachment; filename="quintara-insights-${new Date().toISOString().slice(0, 10)}.csv"`).send(csv);

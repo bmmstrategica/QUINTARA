@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import type { InsightPeriod, InsightQuery, StaffInsights } from '@quintara/api-client';
 import { toApiError } from '@quintara/api-client';
-import { fmtMoney, useAdmin, useLoad, useRun } from '@/lib/admin';
+import { fmtMoney, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
 
 const PERIODS: [InsightPeriod, string][] = [['7d', '7 days'], ['30d', '30 days'], ['90d', '90 days'], ['12m', '12 months'], ['ytd', 'This year']];
 const SOURCES: [key: string, label: string][] = [['membership', 'New memberships'], ['membership_renewal', 'Renewals'], ['experience', 'Experiences'], ['boutique', 'Maison Quintara'], ['other', 'Other']];
@@ -240,6 +240,7 @@ function Flow({ d }: { d: StaffInsights }) {
 
 function Renewals({ d }: { d: StaffInsights }) {
   const r = d.membership.renewals;
+  const canRenewals = useCan('admin.finance.manage');
   return (
     <>
       <div className="tiles">
@@ -248,7 +249,7 @@ function Renewals({ d }: { d: StaffInsights }) {
         <Tile k="Renewed" v={String(r.renewed)} d={`${r.lapsed} lapsed in the period`} />
       </div>
       <Bars rows={[['Automatic renewal on', r.autoRenewOn], ['Automatic renewal off', r.autoRenewOff]]} />
-      <p><a href="/renewals">Renewals coming up and failing</a></p>
+      {canRenewals ? <p><a href="/renewals">Renewals coming up and failing</a></p> : null}
     </>
   );
 }

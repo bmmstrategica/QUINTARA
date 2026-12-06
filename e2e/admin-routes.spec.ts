@@ -1,5 +1,5 @@
 /**
- * The admin console as each of the eight staff roles: every page a role can reach through the console's own links
+ * The admin console as each of the staff roles: every page a role can reach through the console's own links
  * opens without an error, and none of them is refused by the API. A refusal on a page the menu offers would mean a
  * link the role should not see, or a permission the page needs and the role lacks.
  */
@@ -11,6 +11,8 @@ const ROLES: [role: string, email: string][] = [
   ['admin', 'admin@example.com'], ['concierge', 'desk@example.com'], ['content', 'content@example.com'],
   ['executive_admin', 'exec.crawl@example.com'], ['membership', 'membership.crawl@example.com'], ['experiences', 'experiences.crawl@example.com'],
   ['finance', 'finance.crawl@example.com'], ['support', 'support.crawl@example.com'],
+  ['board', 'board.crawl@example.com'], ['ceo', 'ceo.crawl@example.com'], ['cfo', 'cfo.crawl@example.com'], ['accountant', 'accountant.crawl@example.com'],
+  ['auditor', 'auditor.crawl@example.com'], ['shareholder', 'shareholder.crawl@example.com'],
 ];
 const LIMIT = 60, PER_KIND = 2;
 const kind = (path: string) => path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id');

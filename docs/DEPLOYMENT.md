@@ -453,6 +453,7 @@ in the repository. `.env.example` lists them all with notes.
 | `AUTH_MODE=code` | yes | Sign-in by one-time code sent by email. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | yes | Email (codes and notifications). Verify the sending domain (SPF, DKIM) first. |
 | `MFA_ENCRYPTION_KEY` | yes | 32+ random characters. Encrypts authenticator secrets. Back it up; never change it. |
+| `FINANCE_DOCUMENT_KEY` | no | 32+ random characters. Encrypts the Finance Centre's supporting documents. Without it, a key derived from `MFA_ENCRYPTION_KEY` is used. Back it up; never change it once documents are stored. |
 | `CALENDAR_SECRET` | for calendars | 32+ random characters, different from the key above. |
 | `WEB_ORIGINS` | yes | The web app, admin console and shop addresses, comma-separated. Only these may call with cookies. |
 | `WEB_URL`, `ADMIN_URL` | yes | Where email links point. |

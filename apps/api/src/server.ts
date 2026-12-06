@@ -167,6 +167,8 @@ const app = await buildApp(db, {
   // Encrypts the calendar addresses members give QÉRA. Without it, only the sample calendar can be connected.
   whatsapp,
   calendar: { secret: process.env.CALENDAR_SECRET && process.env.CALENDAR_SECRET.length >= 32 ? process.env.CALENDAR_SECRET : production ? null : 'development-only-calendar-secret-do-not-use' },
+  // Supporting documents in the Finance Centre are encrypted with FINANCE_DOCUMENT_KEY, or a key derived from the two-factor key.
+  financeKey: env0('FINANCE_DOCUMENT_KEY').length >= 32 ? env0('FINANCE_DOCUMENT_KEY') : `finance|${mfaKey}`,
   twoFactor: { policy: twoFactorPolicy, staffPolicy: staffTwoFactorPolicy, key: mfaKey, issuer: 'Quintara', review: reviewAccount && reviewSecondCode ? { email: reviewAccount.email, code: reviewSecondCode } : null },
   // Behind a load balancer: TRUST_PROXY=true (or the proxy's address), so rate limits see the real address.
   trustProxy: env0('TRUST_PROXY') === 'true' ? true : env0('TRUST_PROXY') || false,
