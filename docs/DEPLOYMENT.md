@@ -377,9 +377,11 @@ itself once the records resolve, usually within an hour.
     To roll back, redeploy `dep-dca6dfbm8hqs73ae6r3g`. The new columns may stay, because the earlier code ignores them.
   - Two-factor is now optional for members, guests and applicants (`TWO_FACTOR`, unset), and stays required for staff
     in production.
-  - **Web and admin: not deployed yet.** The Vercel connection lost access to the `quintara-web-app` team (403,
-    re-authenticate). Deploy commit `2cc51ff` to `quintara-web` and `quintara-admin` once it is reconnected. Until
-    then the live web app works with the new API, without the new screens.
+  - Web and admin: deployed the same day, after the Vercel connection lost access to the `quintara-web-app` team
+    (403, re-authenticate). They went out with a team-scoped Vercel token, saved as a network secret on the
+    environment.
+    - Web: `dpl_BaouHfQ7qfGTzSoZZ8ZoercF2CPn`. To roll back, promote `dpl_3hUn8vGqLFcWuVnsSGRtSrh9z8S4`.
+    - Admin: `dpl_4G97JcbUYWmxpUoRZbNteWPH5EmT`. To roll back, promote `dpl_4WDj26MEgAD8VVH4pPgk2XDM251F`.
   - Before the deploy:
     - Type checks.
     - Unit tests: API 252, client 8.
@@ -390,6 +392,13 @@ itself once the records resolve, usually within an hour.
     - Password sign-in answers a wrong password with 401.
     - TV programmes carry the coming-soon fields.
     - Both migrations are applied.
+  - **Checked live (web):**
+    - Sign-in opens on Password, and a wrong password gets the plain refusal.
+    - Explore shows its six tiles.
+    - Experiences and Lifestyle filters are drop-down menus.
+    - The Club has no filters.
+    - A TV episode opens its details.
+    - The console's TV page loads. No script errors.
 - **Maison Quintara shop at shop.quintaraapp.com (deployed 4 December 2026):**
   - Vercel project `quintara-maison`: root `apps/maison`, Node 22, preview deployments behind Vercel sign-in.
   - It has `NEXT_PUBLIC_API_URL=https://api.quintaraapp.com` and `NEXT_PUBLIC_APP_URL=https://quintaraapp.com`.
