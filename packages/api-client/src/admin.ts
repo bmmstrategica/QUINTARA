@@ -81,7 +81,19 @@ export interface StaffDashboard {
   };
   concierge: null | { openRequests: number; newRequests: number; openServiceRequests: number; partnerBookingsWaiting: number };
   maison: null | { toProcess: number; preparing: number; withCourier: number };
-  attention: { kind: 'application' | 'request' | 'booking'; title: string; detail: string; href: string }[];
+  businessHub: null | {
+    toReview: number; live: number; publishedThisWeek: number; submitted30: number;
+    introductionsWaiting: number; introductionsMade30: number; enquiriesOpen: number; updatesPublished30: number;
+    latest: { id: string; title: string; kind: string; status: string; createdAt: string }[];
+  };
+  community: null | { guests: number; newGuests30: number; connectionsMade30: number; reportsOpen: number; cityInterest: number };
+  qera: null | { activePeople7: number; messages7: number; whatsappShare7: number; escalationsOpen: number; actionsConfirmed30: number; notHelpful30: number };
+  lifestyle: null | { partnersLive: number; redemptions30: number; partnerBookings30: number; servicesLive: number };
+  finance: null | { failed30: number; pending: number; refunded30: number };
+  content: null | { announcementsLive: number; episodesLive: number; comingSoon: number; tvViewers30: number };
+  /** The last seven days across the house, newest first. No member is named. */
+  activity: { kind: 'business' | 'application' | 'booking' | 'order' | 'request' | 'report' | 'guest' | 'partner'; text: string; at: string; href: string }[];
+  attention: { kind: 'application' | 'request' | 'booking' | 'business' | 'report' | 'payment'; title: string; detail: string; href: string }[];
   generatedAt: string;
 }
 

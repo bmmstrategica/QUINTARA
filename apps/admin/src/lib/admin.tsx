@@ -67,34 +67,65 @@ export function Loaded<T>({ state, children }: { state: { data?: T; error?: ApiE
 }
 
 /** Each page and who may open it: any one of its permissions, or every member of staff (none listed). */
-const NAV: [href: string, label: string, permissions: StaffPermission[]][] = [
-  ['/', 'Overview', []],
-  ['/qera', 'QÉRA Control Centre', ['admin.qera.view']],
-  ['/cities', 'Cities', ['admin.markets.manage']],
-  ['/applications', 'Applications', ['admin.applications.review']],
-  ['/questions', 'Application questions', ['admin.applications.review']],
-  ['/members', 'Members', ['admin.members.manage']],
-  ['/tiers', 'Tiers', ['admin.finance.manage']],
-  ['/payments', 'Payments', ['admin.finance.manage']],
-  ['/renewals', 'Renewals', ['admin.finance.manage']],
-  ['/experiences', 'Experiences', ['admin.experiences.manage', 'admin.bookings.manage']],
-  ['/concierge', 'Concierge', ['admin.concierge.manage']],
-  ['/business', 'Business', ['admin.business.manage']],
-  ['/partners', 'Partners', ['admin.providers.manage']],
-  ['/services', 'Services', ['admin.concierge.manage', 'admin.providers.manage']],
-  ['/orders', 'Maison orders', ['admin.boutique.manage']],
-  ['/boutique', 'Maison Quintara', ['admin.boutique.manage']],
-  ['/tv', 'Quintara TV', ['admin.content.manage']],
-  ['/home', 'Home page', ['admin.content.manage']],
-  ['/announcements', 'Announcements', ['admin.content.manage']],
-  ['/collections', 'Collections', ['admin.content.manage']],
-  ['/photography', 'Photography', ['admin.content.manage', 'admin.experiences.manage', 'admin.providers.manage']],
-  ['/descriptions', 'Descriptions', ['admin.content.manage']],
-  ['/check-in', 'Check-in', ['admin.bookings.manage']],
-  ['/insights', 'Insights', ['admin.insights.view']],
-  ['/staff', 'Staff accounts', ['admin.staff.manage']],
-  ['/audit', 'Audit log', []],
+type NavItem = [href: string, label: string, permissions: StaffPermission[]];
+/** The console's pages, grouped as the web app groups the house. The same pages and permissions as always. */
+const NAV_GROUPS: [title: string, icon: keyof typeof NAV_ICON, items: NavItem[]][] = [
+  ['Today', 'today', [
+    ['/', 'Overview', []],
+    ['/insights', 'Insights', ['admin.insights.view']],
+    ['/qera', 'QÉRA Control Centre', ['admin.qera.view']],
+  ]],
+  ['Membership', 'members', [
+    ['/applications', 'Applications', ['admin.applications.review']],
+    ['/questions', 'Application questions', ['admin.applications.review']],
+    ['/members', 'Members', ['admin.members.manage']],
+    ['/tiers', 'Tiers', ['admin.finance.manage']],
+    ['/renewals', 'Renewals', ['admin.finance.manage']],
+    ['/payments', 'Payments', ['admin.finance.manage']],
+  ]],
+  ['Experiences', 'experiences', [
+    ['/experiences', 'Experiences', ['admin.experiences.manage', 'admin.bookings.manage']],
+    ['/check-in', 'Check-in', ['admin.bookings.manage']],
+  ]],
+  ['Concierge and Lifestyle', 'lifestyle', [
+    ['/concierge', 'Concierge', ['admin.concierge.manage']],
+    ['/services', 'Services', ['admin.concierge.manage', 'admin.providers.manage']],
+    ['/partners', 'Partners', ['admin.providers.manage']],
+  ]],
+  ['Business', 'business', [
+    ['/business', 'Business', ['admin.business.manage']],
+  ]],
+  ['Maison Quintara', 'maison', [
+    ['/boutique', 'Maison Quintara', ['admin.boutique.manage']],
+    ['/orders', 'Maison orders', ['admin.boutique.manage']],
+  ]],
+  ['Content', 'content', [
+    ['/home', 'Home page', ['admin.content.manage']],
+    ['/announcements', 'Announcements', ['admin.content.manage']],
+    ['/collections', 'Collections', ['admin.content.manage']],
+    ['/tv', 'Quintara TV', ['admin.content.manage']],
+    ['/photography', 'Photography', ['admin.content.manage', 'admin.experiences.manage', 'admin.providers.manage']],
+    ['/descriptions', 'Descriptions', ['admin.content.manage']],
+  ]],
+  ['Settings', 'settings', [
+    ['/cities', 'Cities', ['admin.markets.manage']],
+    ['/staff', 'Staff accounts', ['admin.staff.manage']],
+    ['/audit', 'Audit log', []],
+  ]],
 ];
+const NAV_ICON = {
+  today: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z',
+  members: 'M9 11.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM3.5 19c.9-3 3-4.5 5.5-4.5s4.6 1.5 5.5 4.5M16.5 10.5a2.6 2.6 0 1 0 0-5.2M16 13.5c2.3 0 4 1.3 4.8 3.8',
+  experiences: 'M4 5.5h16v14.5H4zM4 10h16M8.5 3.5v4M15.5 3.5v4',
+  lifestyle: 'M4 17h16M6 17a6 6 0 0 1 12 0M12 8V6.5M10 6.5h4',
+  business: 'M4 8h16v11H4zM9 8V5.5h6V8M4 13h16',
+  maison: 'M5.5 8h13l-1 12.5h-11zM9 8V6.5a3 3 0 0 1 6 0V8',
+  content: 'M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1',
+} as const;
+function NavIcon({ name }: { name: keyof typeof NAV_ICON }) {
+  return <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON[name]} /></svg>;
+}
 
 /** Nothing renders until a staff session exists; otherwise the sign-in form is shown. */
 export function AdminGate({ children }: { children: ReactNode }) {
@@ -136,6 +167,8 @@ export function AdminGate({ children }: { children: ReactNode }) {
     try { window.localStorage.setItem(MARKET_KEY, next); } catch { /* not available */ }
   }, [api]);
   const market = markets.find((m) => m.slug === slug) ?? markets.find((m) => m.isOpen) ?? null;
+  // Phones: the menu opens over the page from the top bar, and closes on choosing a page.
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (session === undefined) return <div className="gate"><p className="muted" role="status">Loading</p></div>;
   const restart = () => { void api.signOut().catch(() => undefined).finally(() => { setSecondStep(null); setSession(null); setCodeSent(false); setCode(''); }); };
@@ -171,10 +204,13 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const signOut = () => { void api.signOut().finally(() => { setSession(null); router.push('/'); }); };
   return (
     <AdminContext.Provider value={{ api, session, signOut, markets, market, setMarket, reloadMarkets }}>
-      <div className="shell">
+      <div className={`shell${menuOpen ? ' menu-open' : ''}`}>
         <aside className="side">
-          <Link className="logo" href="/" aria-label="Overview"><Emblem /><Wordmark /></Link>
-          <small>Admin console</small>
+          <div className="side-top">
+            <Link className="logo" href="/" aria-label="Quintara Admin console: Overview"><Emblem /><span><Wordmark /><small>Admin console</small></span></Link>
+            <button type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="admin-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Close' : 'Menu'}</button>
+          </div>
+          <div className="side-body" id="admin-nav">
           {markets.length ? (
             <label className="city">
               <span>Working in</span>
@@ -184,12 +220,25 @@ export function AdminGate({ children }: { children: ReactNode }) {
             </label>
           ) : null}
           <nav aria-label="Admin">
-            {NAV.filter(([, , permissions]) => !permissions.length || staffCanAny(session.roles, permissions)).map(([href, label]) => (
-              <Link key={href} href={href} aria-current={(href === '/' ? pathname === '/' : pathname.startsWith(href)) ? 'page' : undefined}>{label}</Link>
-            ))}
+            {NAV_GROUPS.map(([title, icon, items]) => {
+              const shown = items.filter(([, , permissions]) => !permissions.length || staffCanAny(session.roles, permissions));
+              if (!shown.length) return null;
+              return (
+                <div className="nav-group" key={title}>
+                  <p className="nav-title"><NavIcon name={icon} />{title}</p>
+                  {shown.map(([href, label]) => (
+                    <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={(href === '/' ? pathname === '/' : pathname.startsWith(href)) ? 'page' : undefined}>{label}</Link>
+                  ))}
+                </div>
+              );
+            })}
           </nav>
-          <ThemeToggle />
-          <div className="who"><span>Signed in as {session.roles[0] ? STAFF_ROLE_LABELS[session.roles[0]] : 'staff'}</span><Link href="/security">Your security</Link><button className="link" onClick={signOut}>Sign out</button></div>
+          <div className="who">
+            <ThemeToggle />
+            <span>Signed in as {session.roles[0] ? STAFF_ROLE_LABELS[session.roles[0]] : 'staff'}</span>
+            <span className="row"><Link href="/security" onClick={() => setMenuOpen(false)}>Your security</Link><button className="link" onClick={signOut}>Sign out</button></span>
+          </div>
+          </div>
         </aside>
         <main>
           {market && !market.isOpen ? <p className="notice" role="status">{market.name} is closed. What you add here is seen only by staff until the city is opened under Cities.</p> : null}

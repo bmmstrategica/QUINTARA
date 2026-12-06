@@ -62,3 +62,31 @@ test('each role sees only its sections; members and visitors are refused', async
     assert.ok([401, 403].includes((await s.app.inject({ method: 'GET', url: '/admin/v1/dashboard', headers: { cookie } })).statusCode));
   } finally { await s.close(); }
 });
+
+test('the overview follows the whole house: a member’s opportunity, the community, QÉRA, lifestyle, money and content', async () => {
+  const s = await startServer();
+  try {
+    const admin = await s.staff('admin@example.com');
+    const before = (await admin('GET', '/admin/v1/dashboard')).body;
+    for (const key of ['businessHub', 'community', 'qera', 'lifestyle', 'finance', 'content']) assert.ok(before[key], key);
+    assert.ok(Array.isArray(before.activity));
+
+    // A member publishes an opportunity: it is waiting for review, named in the activity and in what needs attention.
+    const member = s.client();
+    await member.signIn({ email: 'thandi@example.com' });
+    await member.createBusinessListing({ kind: 'partnership', title: 'A partner for a boutique hotel in Franschhoek', summary: 'Looking for an operating partner with hospitality experience for a twelve-room hotel.', audience: ['founder', 'executive'] });
+    const after = (await admin('GET', '/admin/v1/dashboard')).body;
+    assert.equal(after.businessHub.toReview, before.businessHub.toReview + 1);
+    assert.equal(after.businessHub.submitted30, before.businessHub.submitted30 + 1);
+    assert.equal(after.businessHub.latest[0].title, 'A partner for a boutique hotel in Franschhoek');
+    assert.ok(after.activity.some((a: any) => a.kind === 'business' && a.text.includes('A partner for a boutique hotel in Franschhoek')));
+    assert.ok(after.attention.some((a: any) => a.kind === 'business' && a.title === 'A partner for a boutique hotel in Franschhoek'));
+    assert.ok(!JSON.stringify(after.activity).includes('Thandi'));                 // nobody is named
+
+    // Each role sees only its own parts: the content manager sees content, not business or money.
+    const content = (await (await s.staff('content@example.com'))('GET', '/admin/v1/dashboard')).body;
+    assert.ok(content.content);
+    assert.deepEqual([content.businessHub, content.finance, content.community], [null, null, null]);
+    assert.ok(!content.activity.some((a: any) => a.kind === 'business'));
+  } finally { await s.close(); }
+});
