@@ -7,6 +7,9 @@ import { useAction, useResource, useSession } from '@quintara/app-core';
 import { ActionError, ResourceView } from '@/components/states';
 import { TwoFactorSettings } from '@/components/two-factor';
 import { MemberCard, YouHeader } from '@/components/you-header';
+import { Photo } from '@/components/media';
+import { initialsOf, toneOf } from '@/components/people';
+import type { MemberProfile } from '@quintara/domain';
 
 const hours = (seconds: number) => { const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`; };
 
@@ -70,7 +73,7 @@ export default function AccountPage() {
   );
 }
 
-/** For members, as the mockup: the member card, and how much is in each part of the account. */
+/** For members, as the mockup: the member card, how much is in each part of the account, then their profile as other members see it. */
 function MemberOverview() {
   const counts = useResource(async (api) => {
     const [bookings, orders, products, introductions] = await Promise.all([
@@ -87,6 +90,7 @@ function MemberOverview() {
     };
   });
   const c = counts.data;
+  const profile = useResource((api) => api.getMyProfile());
   return (
     <>
       <YouHeader active="overview" />
@@ -99,6 +103,34 @@ function MemberOverview() {
           <Link href="/business"><b>{c?.introductions ?? '–'}</b><small>Introductions</small></Link>
         </div>
       </div>
+      <ResourceView resource={profile}>{(p) => <ProfileSummary profile={p} />}</ResourceView>
     </>
+  );
+}
+
+/** The member's profile, as other members see it in the Club, with the way to change it. */
+function ProfileSummary({ profile: p }: { profile: MemberProfile }) {
+  const fields: [string, string][] = [['Industry', p.industry], ['City', p.city], ['Looking for', p.lookingFor], ['Can offer', p.canOffer]];
+  const empty = !p.biography && !p.interests.length && fields.every(([, v]) => !v);
+  return (
+    <section className="you-profile" aria-labelledby="you-profile-title">
+      <div className="you-profile-head">
+        <span className={`face tone-${toneOf(p.id)}`} aria-hidden="true">{p.avatarPath ? <Photo path={p.avatarPath} sizes="88px" /> : initialsOf(p.fullName)}</span>
+        <div>
+          <p className="kick">Your profile</p>
+          <h2 id="you-profile-title">{p.fullName}</h2>
+          {p.position || p.company ? <p className="muted">{[p.position, p.company].filter(Boolean).join(', ')}</p> : null}
+        </div>
+        <Link className="btn quiet small" href="/profile">Edit profile</Link>
+      </div>
+      {empty ? <p className="muted">Your profile is empty. Add a few lines so members know who you are and what you are looking for. <Link href="/profile">Complete your profile</Link>.</p> : (
+        <>
+          {p.biography ? <p className="you-bio">{p.biography}</p> : null}
+          <dl className="you-fields">{fields.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          {p.interests.length ? <div className="chips-row" aria-label="Interests">{p.interests.map((i) => <span className="tag" key={i}>{i}</span>)}</div> : null}
+        </>
+      )}
+      <p className="muted small">This is how members see you in the Club. Contact details are never shown.</p>
+    </section>
   );
 }

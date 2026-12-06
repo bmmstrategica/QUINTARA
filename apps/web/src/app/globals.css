@@ -1321,9 +1321,44 @@ hr { align-self: stretch; width: 100%; height: 0; margin: 1.2rem 0; border: 0; b
 .explore-tile b { font-weight: 500; font-size: 14px; letter-spacing: .02em; }
 .explore-tile small { color: var(--q-muted); font-size: 12px; line-height: 1.4; }
 .explore-ic { color: var(--q-champagne); display: grid; place-items: center; height: 28px; }
-.explore-tile.wide { grid-column: span 2; }
 @media (max-width: 520px) {
   .explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .explore-tile.wide { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; text-align: left; gap: 14px; padding: 18px; }
-  .explore-tile.wide b { min-width: 3.5em; }
 }
+/* Light look: the full-bleed photographs (The Club, Lifestyle and the like) keep their colour to the bottom edge,
+   shaded dark for the words, instead of fading into the white page and looking washed out. */
+:root[data-theme="light"] .cine::after { background: linear-gradient(90deg, rgba(0,0,0,.78), transparent 66%), linear-gradient(180deg, rgba(0,0,0,.42), transparent 30%, transparent 55%, rgba(0,0,0,.55)); }
+/* Filters as drop-down menus: a small label over each, side by side, wrapping on phones. */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; margin: 8px 0 22px; }
+.filter-select { display: grid; gap: 6px; min-width: min(100%, 220px); }
+.filter-select-label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--q-muted); }
+.filter-select select { appearance: none; -webkit-appearance: none; font: inherit; font-size: 15px; color: var(--q-ink); background: var(--q-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23c9ab72' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; border: 1px solid var(--q-line-strong); border-radius: 999px; padding: 11px 40px 11px 18px; min-height: 44px; cursor: pointer; }
+.filter-select.on select { border-color: var(--q-champagne); }
+.filter-select select:focus-visible { outline: 2px solid var(--q-champagne); outline-offset: 2px; }
+@media (max-width: 520px) { .filter-select { flex: 1 1 100%; } }
+/* You, overview: the member's profile under the card, as members see it in the Club. */
+.you-profile { border-top: 1px solid var(--q-line); padding-top: 2rem; margin-bottom: 3rem; display: grid; gap: 14px; max-width: 60rem; }
+.you-profile-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.you-profile-head > div { flex: 1 1 14rem; min-width: 0; }
+.you-profile-head h2 { margin: 2px 0 0; }
+.you-profile-head .face { width: 88px; height: 88px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; flex: none; font-family: var(--display); font-size: 1.8rem; }
+.you-profile-head .face img { width: 100%; height: 100%; object-fit: cover; }
+.you-bio { margin: 0; max-width: 60ch; line-height: 1.6; }
+.you-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 12px 24px; margin: 0; }
+.you-fields dt { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--q-muted); }
+.you-fields dd { margin: 4px 0 0; }
+/* A two-way switch (sign in with a password or a code by email). */
+.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border: 1px solid var(--q-line-strong); border-radius: 999px; justify-self: start; }
+.seg button { font: inherit; font-size: 14px; padding: 9px 18px; border: 0; border-radius: 999px; background: none; color: var(--q-muted); cursor: pointer; min-height: 40px; }
+.seg button[aria-pressed="true"] { background: var(--q-ink); color: var(--q-bg); }
+/* Quintara TV: the details of an episode or a programme, in the same side panel as a Maison piece. */
+.tv-sheet { width: min(100%, 52rem); }
+.tv-sheet-still { border-radius: 8px; overflow: hidden; background: #111; flex: none; }
+.tv-sheet-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tv-sheet .maker .link { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; padding: 0; }
+.tv-sheet-h { font-size: 1.2rem; margin: .6rem 0 .4rem; }
+.tv-sheet-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tv-sheet-list button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--q-line); border-radius: 8px; background: var(--q-surface); color: inherit; font: inherit; cursor: pointer; }
+.tv-sheet-list button:hover, .tv-sheet-list button:focus-visible { border-color: var(--q-champagne); }
+.tv-sheet-list small { color: var(--q-muted); }
+.tv-series-open { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.tv-series-open:hover, .tv-series-open:focus-visible { text-decoration: underline; text-underline-offset: 4px; }

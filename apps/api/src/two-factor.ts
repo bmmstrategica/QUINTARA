@@ -5,8 +5,9 @@
  * How it is kept safe:
  *  - A sign-in is not complete until the second step is done. Until then the session can do nothing but that step:
  *    every other route sees nobody signed in, so nothing can be reached by skipping it.
- *  - With the policy `required` (production), every account with an email address (members, guest accounts,
- *    applicants and staff) must set up an authenticator at its first sign-in, and cannot turn it off.
+ *  - With the policy `required` (staff in production), every account with an email address must set up an
+ *    authenticator at its first sign-in, and cannot turn it off. Members, guests and applicants choose (`optional`):
+ *    they may set it up when they register or later, and turn it off again with a current code.
  *  - The authenticator secret is encrypted (AES-256-GCM, MFA_ENCRYPTION_KEY) and never shown again once set up.
  *  - A code works once (the last step used is kept) and only within thirty seconds either side of now.
  *  - Five wrong codes end the sign-in; ten wrong codes in a row lock the second step for fifteen minutes.

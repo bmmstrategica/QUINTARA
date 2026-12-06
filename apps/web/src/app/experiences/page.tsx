@@ -7,7 +7,7 @@ import type { BookingStatus, Experience } from '@quintara/domain';
 import { ExperienceCard } from '@/components/experience';
 import { EmptyState, ResourceView } from '@/components/states';
 import { isEdited, useSection } from '@/components/section-copy';
-import { FilterChips, useQueryFilter } from '@/components/filter-chips';
+import { FilterSelect, useQueryFilter } from '@/components/filter-chips';
 
 export default function ExperiencesPage() {
   return <Suspense><Experiences /></Suspense>;
@@ -69,13 +69,11 @@ function Experiences() {
         const hasBoth = all.some(isOpen) && all.some((e) => !isOpen(e));
         return (
           <>
-            <FilterChips label="Type of experience" value={category} onChange={setCategory} options={[['', 'All', all.length], ...types.map((t) => [t, t, all.filter((e) => e.category === t).length] as const)]} />
-            {hasBoth || months.length > 1 ? (
-              <div className="chips-row">
-                {hasBoth ? <FilterChips label="Who can come" value={access} onChange={setAccess} options={[['', 'Everything'], ['open', 'Open to guests'], ['members', 'Members and invitation']]} /> : null}
-                {months.length > 1 ? <FilterChips label="Month" value={month} onChange={setMonth} options={[['', 'Any month'], ...months.map((m) => [m, monthName(m)] as const)]} /> : null}
-              </div>
-            ) : null}
+            <div className="filter-bar" role="group" aria-label="Filter experiences">
+              <FilterSelect label="Type of experience" value={category} onChange={setCategory} options={[['', 'All types', all.length], ...types.map((t) => [t, t, all.filter((e) => e.category === t).length] as const)]} />
+              {hasBoth ? <FilterSelect label="Who can come" value={access} onChange={setAccess} options={[['', 'Everything'], ['open', 'Open to guests'], ['members', 'Members and invitation']]} /> : null}
+              {months.length > 1 ? <FilterSelect label="Month" value={month} onChange={setMonth} options={[['', 'Any month'], ...months.map((m) => [m, monthName(m)] as const)]} /> : null}
+            </div>
           </>
         );
       })() : null}

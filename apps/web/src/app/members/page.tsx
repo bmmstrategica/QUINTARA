@@ -4,44 +4,30 @@ import { Photo } from '@/components/media';
 import { ClubHeader, ClubLock, useClubAccess } from '@/components/club-header';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
-import { useAction, useMarket, useResource } from '@quintara/app-core';
-import { ROLES } from '@quintara/domain';
-import type { MemberProfile, Role } from '@quintara/domain';
+import { useAction, useResource } from '@quintara/app-core';
 import { ActionError, Loading, ResourceView } from '@/components/states';
 import { isEdited, useSection } from '@/components/section-copy';
 import { initialsOf, kindOf, toneOf } from '@/components/people';
 import { LIcon } from '@/components/qera-lodestar';
-import { FilterChips, useQueryFilter } from '@/components/filter-chips';
-
-const ROLE_LABEL: Record<Role, string> = { member: 'Members', founder: 'Founders', investor: 'Investors', creative: 'Creatives', executive: 'Executives' };
-
-const ROLE_FILTERS = ROLES.filter((name): name is Exclude<Role, 'member'> => name !== 'member');
+import { useQueryFilter } from '@/components/filter-chips';
 
 export default function MembersPage() {
   return <Suspense><Members /></Suspense>;
 }
 
-/** The Club: the directory (filtered by role on the server, ?role=investor), or the people QÉRA suggests (?view=meet). */
+/** The Club: the directory of every member, with a search, or the people QÉRA suggests (?view=meet). */
 function Members() {
   const club = useSection('club');
-  const { market } = useMarket();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [role, setRole] = useQueryFilter('role', ROLE_FILTERS);
   const [view] = useQueryFilter('view', ['meet']);
-  const [where, setWhere] = useQueryFilter('where', ['everywhere']);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(search), 300);
     return () => clearTimeout(timer);
   }, [search]);
 
-  const members = useResource((api) => api.listMembers({ search: debounced, role: role || undefined }), [debounced, role]);
-  // Everyone matching the search, for the counts beside each kind of member.
-  const everyone = useResource((api) => api.listMembers({ search: debounced }), [debounced]);
-  const city = market?.name;
-  const here = (m: MemberProfile) => where === 'everywhere' || !city || m.city.toLowerCase() === city.toLowerCase();
-  const pool = (everyone.data ?? []).filter(here);
+  const members = useResource((api) => api.listMembers({ search: debounced }), [debounced]);
   const access = useClubAccess();
   if (!access.ready) return <Loading />;
   if (!access.member) return <ClubLock active={view === 'meet' ? 'meet' : 'members'} />;
@@ -51,18 +37,12 @@ function Members() {
       <ClubHeader active={view === 'meet' ? 'meet' : 'members'}>{isEdited(club, 'club') ? <p className="lede">{club.description}</p> : null}</ClubHeader>
       {view === 'meet' ? <Suggestions onChanged={members.reload} /> : (
         <>
-          <div className="club-filters">
-            <FilterChips label="Type of member" value={role} onChange={setRole} options={[['', 'Everyone', pool.length], ...ROLE_FILTERS.map((name) => [name, ROLE_LABEL[name], pool.filter((m) => m.roles.includes(name)).length] as const)]} />
-            {city ? <FilterChips label="Where" value={where} onChange={setWhere} options={[['', `In ${city}`], ['everywhere', 'All cities']]} /> : null}
-          </div>
           <div className="club-search"><input type="search" aria-label="Search members" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, company, industry" /></div>
           <p className="secure club-secure"><LIcon name="shield" /><span>Contact details stay private until a member chooses to share them. Introductions are made only when both members agree.</span></p>
-          <ResourceView resource={members} isEmpty={(list) => list.length === 0} empty={<p className="empty">No members match. Try fewer filters.</p>}>
-            {(list) => {
-              const shown = list.filter(here);
-              return shown.length === 0 ? <p className="empty">No members match in {city}. <button type="button" className="link" onClick={() => setWhere('everywhere')}>Try all cities</button>.</p> : (
+          <ResourceView resource={members} isEmpty={(list) => list.length === 0} empty={<p className="empty">No members match your search.</p>}>
+            {(list) => (
                 <div className="pgrid club-grid">
-                  {shown.map((member) => (
+                  {list.map((member) => (
                     <Link className="pcard" key={member.id} href={`/members/${member.id}`}>
                       <span className={`portrait tone-${toneOf(member.id)}`} aria-hidden="true">
                         {member.avatarPath ? <Photo path={member.avatarPath} sizes="(max-width: 760px) 50vw, 300px" /> : initialsOf(member.fullName)}
@@ -74,8 +54,7 @@ function Members() {
                     </Link>
                   ))}
                 </div>
-              );
-            }}
+            )}
           </ResourceView>
         </>
       )}

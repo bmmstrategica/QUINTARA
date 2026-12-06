@@ -38,6 +38,8 @@ interface AppContextValue extends SessionState {
    * by `requestCode` is checked and the person is signed in as whatever the address belongs to.
    */
   signIn(email: string, code?: string): Promise<{ session: Session | null; guest: GuestAccount | null }>;
+  /** Signs in with an email address and password; two-factor follows where the person has turned it on. */
+  signInWithPassword(email: string, password: string): Promise<{ session: Session | null; guest: GuestAccount | null }>;
   /** `code` in production: the apps ask for a one-time code after the address. `dev`: the address alone. */
   authMethod: 'dev' | 'code';
   /** Emails a one-time code: to sign in, or to create a guest account (`join`). */
@@ -135,6 +137,12 @@ export function QuintaraProvider({ api, children, initialMarket = null, onMarket
           }
         }
       },
+      async signInWithPassword(email, password) {
+        const result = await api.signInWithPassword({ email, password });
+        if (!result.twoFactor && !result.session && !result.guest) { setState(await read()); return result; }
+        setState({ status: 'ready', session: result.twoFactor ? null : result.session, guest: result.twoFactor ? null : result.guest, secondStep: result.twoFactor ?? null, lapsed: null });
+        return result;
+      },
       async signOut() {
         await api.signOut();
         setState({ status: 'ready', session: null, guest: null, secondStep: null, lapsed: null });
@@ -187,8 +195,8 @@ export function useMarket() {
 }
 
 export function useSession() {
-  const { status, session, guest, signIn, signOut, refresh, createGuestAccount, deleteGuestAccount, authMethod, requestCode, secondStep, lapsed } = useApp();
-  return { status, session, guest, signIn, signOut, refresh, createGuestAccount, deleteGuestAccount, authMethod, requestCode, secondStep, lapsed };
+  const { status, session, guest, signIn, signInWithPassword, signOut, refresh, createGuestAccount, deleteGuestAccount, authMethod, requestCode, secondStep, lapsed } = useApp();
+  return { status, session, guest, signIn, signInWithPassword, signOut, refresh, createGuestAccount, deleteGuestAccount, authMethod, requestCode, secondStep, lapsed };
 }
 
 /** The second step of signing in (two-factor), and setting up an authenticator. */

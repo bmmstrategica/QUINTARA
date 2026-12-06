@@ -659,6 +659,23 @@ test('tv: staff publish series and episodes; drafts stay hidden; progress is pri
     const staffView = (await desk('GET', '/admin/v1/tv/series')).body.find((x: any) => x.id === draft.id);
     assert.equal(staffView.episodes[0].viewers, 1);                                              // a count, not a name
     assert.ok(!JSON.stringify(staffView).includes('Thandi'));
+
+    // Coming soon: an episode, then the whole programme. Viewers get the details and the date, never the video.
+    assert.equal((await desk('PATCH', `/admin/v1/tv/episodes/${episode.body.id}`, { comingSoon: true, premieresOn: '2027-01-12' })).status, 204);
+    let shown = (await thandi.listTvSeries()).find((x) => x.title === 'Founders at Work')!.episodes[0]!;
+    assert.deepEqual([shown.comingSoon, shown.premieresOn, shown.videoUrl, shown.title], [true, '2027-01-12', null, 'The first hire']);
+    assert.equal((await desk('PATCH', `/admin/v1/tv/episodes/${episode.body.id}`, { premieresOn: 'next week' })).status, 422);
+    assert.equal((await desk('GET', '/admin/v1/tv/series')).body.find((x: any) => x.id === draft.id).episodes[0].videoUrl, 'https://video.example/first-hire.m3u8');   // staff keep it
+    assert.equal((await desk('PATCH', `/admin/v1/tv/episodes/${episode.body.id}`, { comingSoon: false, premieresOn: null })).status, 204);
+    assert.equal((await thandi.listTvSeries()).find((x) => x.title === 'Founders at Work')!.episodes[0]!.videoUrl, 'https://video.example/first-hire.m3u8');
+    assert.equal((await desk('PATCH', `/admin/v1/tv/series/${draft.id}`, { comingSoon: true, premieresOn: '2027-02-01' })).status, 204);
+    const series = (await guest.listTvSeries()).find((x) => x.title === 'Founders at Work')!;
+    shown = series.episodes[0]!;
+    assert.deepEqual([series.comingSoon, series.premieresOn, shown.comingSoon, shown.premieresOn, shown.videoUrl], [true, '2027-02-01', true, '2027-02-01', null]);
+    // A new programme can start as coming soon.
+    const next = await desk('POST', '/admin/v1/tv/series', { title: 'The Next Table', summary: 'Soon.', comingSoon: true, status: 'published' });
+    assert.equal(next.status, 200);
+    assert.equal((await guest.listTvSeries()).find((x) => x.id === next.body.id)!.comingSoon, true);
   } finally { await s.close(); }
 });
 

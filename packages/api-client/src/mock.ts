@@ -280,9 +280,9 @@ const DELIVERY: DeliveryOption[] = [
 ];
 
 const EPISODES: Omit<TvEpisode, 'locked' | 'positionSeconds' | 'completed'>[] = [
-  { id: 'ep-1', seriesId: 'ser-long-table', number: 1, title: 'First light at the market', summary: 'Aisha chooses the snoek before the city is awake.', durationSeconds: 1680, audience: 'public', imagePath: null, videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4' },
-  { id: 'ep-2', seriesId: 'ser-long-table', number: 2, title: 'The long table is laid', summary: 'Forty places, one terrace, and a wind that will not settle.', durationSeconds: 2100, audience: 'members', imagePath: null, videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4' },
-  { id: 'ep-3', seriesId: 'ser-long-table', number: 3, title: 'Until the light goes', summary: 'The lunch itself, from the first glass to the last.', durationSeconds: 2520, audience: 'members', imagePath: null, videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4' },
+  { id: 'ep-1', seriesId: 'ser-long-table', number: 1, title: 'First light at the market', summary: 'Aisha chooses the snoek before the city is awake.', durationSeconds: 1680, audience: 'public', imagePath: null, videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4' , comingSoon: false, premieresOn: null },
+  { id: 'ep-2', seriesId: 'ser-long-table', number: 2, title: 'The long table is laid', summary: 'Forty places, one terrace, and a wind that will not settle.', durationSeconds: 2100, audience: 'members', imagePath: null, videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4' , comingSoon: false, premieresOn: null },
+  { id: 'ep-3', seriesId: 'ser-long-table', number: 3, title: 'Until the light goes', summary: 'The lunch itself, from the first glass to the last.', durationSeconds: 2520, audience: 'members', imagePath: null, videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4' , comingSoon: false, premieresOn: null },
 ];
 
 interface MockState {
@@ -292,6 +292,7 @@ interface MockState {
   sold: Record<string, number>;
   /** When two-factor was turned on in the offline mock. */
   twoFactorOn: string | null;
+  password: string | null;
   orders: (Order & { lines: { productId: string; quantity: number }[]; paid?: boolean })[];
   myListings: BusinessListing[];
   introductions: Introduction[];
@@ -343,6 +344,7 @@ function initialState(): MockState {
     sold: {},
     orders: [],
     twoFactorOn: null,
+    password: null,
     myListings: [],
     introductions: [],
     enquiries: [],
@@ -597,6 +599,20 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
     verifyTwoFactor: () => call(() => ({ session: state.session, guest: state.guestSignedIn ? state.guestAccount : null })),
     newRecoveryCodes: () => call(() => ({ recoveryCodes: ['n4k8p-x2r7m', 'w9h3t-c6v2q', 'j7m5s-b3f8k', 'p2x6r-h9n4t', 'q5k3w-v8c2m', 'j9r4n-x7s3p', 'k6w8h-t2c5v', 'p3b7x-q9m2r', 'h5s9j-k4n8v', 'w2m6t-r8p3c'] })),
     disableTwoFactor: () => call(() => { state.twoFactorOn = null; }),
+    // Passwords in the offline mock: kept in memory for the demo member; the real API stores only a hash.
+    signInWithPassword: ({ email, password }) => call(() => {
+      if (!state.password || password !== state.password) throw new ApiError('unauthenticated', 'That email address and password do not match.');
+      const profile = state.myProfile;
+      state.session = { userId: 'usr-thandi', memberId: profile.id, fullName: profile.fullName, email, roles: profile.roles, tierName: 'Founding member', memberNumber: 'Q-1001', memberSince: '2026-06-12', marketId: MARKET };
+      return { session: state.session, guest: null };
+    }),
+    getPassword: () => call(() => ({ set: Boolean(state.password), setAt: state.password ? new Date().toISOString() : null })),
+    setPassword: ({ password, currentPassword }) => call(() => {
+      if (password.length < 10) throw new ApiError('validation', 'Use at least 10 characters.', { password: 'Use at least 10 characters.' });
+      if (state.password && currentPassword !== state.password) throw new ApiError('validation', 'Your current password is not right.', { currentPassword: 'Not right' });
+      state.password = password;
+    }),
+    removePassword: () => call(() => { state.password = null; }),
     // The offline mock signs in by address alone, as in development.
     getAuthConfig: () => call(() => ({ method: 'dev' as const })),
     requestSignInCode: () => call(() => undefined),
@@ -1007,7 +1023,7 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
         require('tv.browse');
         const member = state.session !== null && can(state.session, 'tv.watch');
         return [{
-          id: 'ser-long-table', title: 'The Long Table', summary: 'One Quintara gathering per episode, from the first delivery to the last glass.', imagePath: null,
+          id: 'ser-long-table', title: 'The Long Table', summary: 'One Quintara gathering per episode, from the first delivery to the last glass.', imagePath: null, comingSoon: false, premieresOn: null,
           episodes: EPISODES.map((e) => { const allowed = member || e.audience === 'public', mine = member ? state.watched[e.id] : undefined; return { ...e, locked: !allowed, videoUrl: allowed ? e.videoUrl : null, positionSeconds: mine?.positionSeconds ?? 0, completed: mine?.completed ?? false }; }),
         }];
       }),

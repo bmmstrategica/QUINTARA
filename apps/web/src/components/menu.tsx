@@ -24,8 +24,6 @@ type Item = { label: string; path: string; query?: Record<string, string>; hash?
 type FilterSet = { title: string; items: Item[] };
 export type Group = { title: string; summary: string; items: Item[]; filters: FilterSet[]; owns: string[] };
 
-const ROLE_FILTERS: [string, string][] = [['founder', 'Founders'], ['investor', 'Investors'], ['creative', 'Creatives'], ['executive', 'Executives']];
-
 function groups(experienceTypes: string[], productTypes: string[]): Group[] {
   return [
     {
@@ -45,7 +43,7 @@ function groups(experienceTypes: string[], productTypes: string[]): Group[] {
         { label: 'Notifications', path: '/notifications', access: 'member' },
         { label: 'Your profile', path: '/profile', access: 'member' },
       ],
-      filters: [{ title: 'Members by type', items: ROLE_FILTERS.map(([role, label]) => ({ label, path: '/members', query: { role }, access: 'member' as Access })) }],
+      filters: [],
       owns: ['/members', '/messages', '/business', '/notifications', '/profile', '/account', '/apply', '/membership'],
     },
     {

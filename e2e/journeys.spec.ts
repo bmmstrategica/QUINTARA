@@ -256,7 +256,29 @@ async function applyAsVisitor(browser: Browser, name: string, stamp: string): Pr
   await visitor.getByLabel('Email', { exact: true }).fill(`lerato.${stamp}@example.com`);
   await visitor.getByRole('checkbox').check();
   await visitor.getByRole('button', { name: /Create|Continue/ }).click();
+  // Securing the new account: a password, and two-factor later.
+  const secure = visitor.getByRole('region', { name: 'Secure your account' });
+  await secure.getByRole('button', { name: 'Add a password' }).click();
+  await secure.getByLabel('Password', { exact: true }).fill(`Table by the vines ${stamp}`);
+  await secure.getByLabel('The same password again').fill(`Table by the vines ${stamp}`);
+  await secure.getByRole('button', { name: 'Save password' }).click();
+  await expect(secure.getByText('Your password is added')).toBeVisible();
+  await secure.getByRole('button', { name: 'Set up later' }).click();
+  await secure.getByRole('button', { name: 'Continue to QÉRA' }).click();
   await visitor.waitForURL(/\/qera/);
+
+  // Elsewhere, the email address and password sign in, with no code.
+  const elsewhere = await (await browser.newContext()).newPage();
+  await elsewhere.goto(`${WEB}/sign-in`);
+  await elsewhere.getByRole('button', { name: 'Password', exact: true }).click();
+  await elsewhere.getByLabel('Email').fill(`lerato.${stamp}@example.com`);
+  await elsewhere.getByLabel('Password', { exact: true }).fill('not the password');
+  await elsewhere.getByRole('button', { name: 'Sign in' }).click();
+  await expect(elsewhere.locator('#sign-in-error')).toContainText('do not match');
+  await elsewhere.getByLabel('Password', { exact: true }).fill(`Table by the vines ${stamp}`);
+  await elsewhere.getByRole('button', { name: 'Sign in' }).click();
+  await elsewhere.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
+  await elsewhere.context().close();
 
   // The application, step by step. Name and email come from the guest account.
   await visitor.goto(`${WEB}/apply`);
@@ -636,4 +658,19 @@ test('content staff broadcast announcements from the console: everyone sees one,
   await expect(clubRow.getByText('Draft')).toBeVisible();
   await member.reload();
   await expect(member.getByRole('region', { name: 'Announcements' })).not.toContainText(club);
+});
+
+test('Quintara TV: an episode opens with its details, and so does its programme', async ({ page }) => {
+  await page.goto(`${WEB}/tv`);
+  const card = page.locator('.tv-card').first();
+  const title = (await card.locator('h4').textContent())!.replace(/^\d+\.\s*/, '');
+  await card.click();
+  const details = page.getByRole('dialog');
+  await expect(details.getByRole('heading', { name: title })).toBeVisible();
+  await expect(details.getByRole('button', { name: /Play|Coming/ }).or(details.getByRole('link', { name: /Apply for membership/ })).or(details.getByText(/Coming/).first())).toBeVisible();
+  // From the episode to its programme, and on to another episode.
+  await details.locator('.maker .link').click();
+  await expect(details.getByRole('heading', { name: 'Episodes' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

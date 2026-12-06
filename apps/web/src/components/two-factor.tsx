@@ -143,9 +143,11 @@ export function TwoFactorSettings() {
   return (
     <section className="panel stack" aria-label="Security">
       <h3>Security</h3>
+      <PasswordSettings />
+      <hr />
       {!s ? <p className="muted">Loading</p> : (
         <>
-          <p><strong style={{ fontWeight: 500 }}>Two-factor authentication: {s.state === 'on' ? 'on' : 'off'}.</strong> {s.state === 'on' ? `Since ${new Date(s.enabledAt!).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}. ${s.recoveryCodesLeft} recovery code${s.recoveryCodesLeft === 1 ? '' : 's'} left.` : 'Add a code from an authenticator app to every sign-in.'}</p>
+          <p><strong style={{ fontWeight: 500 }}>Two-factor authentication: {s.state === 'on' ? 'on' : 'off'}.</strong> {s.state === 'on' ? `Since ${new Date(s.enabledAt!).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}. ${s.recoveryCodesLeft} recovery code${s.recoveryCodesLeft === 1 ? '' : 's'} left.` : 'Optional: add a code from an authenticator app to every sign-in, after your password or emailed code. You can turn it off again at any time.'}</p>
           {codes ? <RecoveryCodes codes={codes} onDone={reset} /> : null}
           {!codes && mode === 'idle' ? (
             <div className="row">
@@ -164,7 +166,7 @@ export function TwoFactorSettings() {
               event.preventDefault();
               if (mode === 'move') setMoveCode(code);
               if (mode === 'codes') { const r = await regenerate.run(code); if (r) setCodes(r.recoveryCodes); }
-              if (mode === 'off' && window.confirm('Turn off two-factor authentication? Signing in will need only the code we email you.') && (await disable.run(code))) reset();
+              if (mode === 'off' && window.confirm('Turn off two-factor authentication? Signing in will need only your password, or the code we email you.') && (await disable.run(code))) reset();
             }}>
               <label>The code now showing in your authenticator app<input className="code-input" value={code} onChange={(event) => setCode(digits(event.target.value))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" /></label>
               <ActionError error={regenerate.error ?? disable.error} />
@@ -183,6 +185,107 @@ export function TwoFactorSettings() {
         </>
       )}
       {status.error ? <p className="error" role="alert">{status.error.message}</p> : null}
+    </section>
+  );
+}
+
+/**
+ * A password for signing in with the email address, instead of waiting for a code by email: add it, change it (with
+ * the current one, or a code by email when it is forgotten), or remove it.
+ */
+export function PasswordSettings() {
+  const status = useResource((api) => api.getPassword());
+  const { session, guest, requestCode } = useSession();
+  const [mode, setMode] = useState<'idle' | 'set' | 'remove'>('idle');
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [current, setCurrent] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const save = useAction(async (api) => { await api.setPassword({ password, ...(current ? { currentPassword: current } : {}), ...(code ? { code } : {}) }); return true; });
+  const remove = useAction(async (api) => { await api.removePassword({ ...(current ? { currentPassword: current } : {}), ...(code ? { code } : {}) }); return true; });
+  const email = session?.email ?? guest?.email ?? '';
+  const reset = (message: string | null = null) => { setMode('idle'); setPassword(''); setAgain(''); setCurrent(''); setCode(''); setCodeSent(false); setDone(message); status.reload(); };
+  const has = Boolean(status.data?.set);
+  const mismatch = again.length > 0 && again !== password;
+  const proof = has ? (
+    <>
+      {codeSent ? (
+        <label>The six-digit code we emailed to {email}<input className="code-input" value={code} onChange={(event) => setCode(digits(event.target.value))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" /></label>
+      ) : (
+        <label>Current password<input type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} /></label>
+      )}
+      {!codeSent && email ? <button type="button" className="link" onClick={async () => { await requestCode(email); setCodeSent(true); setCurrent(''); }}>Forgotten it? Email me a code instead</button> : null}
+    </>
+  ) : null;
+  return (
+    <div className="stack">
+      {!status.data ? <p className="muted">Loading</p> : (
+        <p><strong style={{ fontWeight: 500 }}>Password: {has ? 'set' : 'not set'}.</strong> {has
+          ? `Sign in with ${email || 'your email address'} and your password${status.data.setAt ? `. Set on ${new Date(status.data.setAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.`
+          : 'Add one to sign in with your email address and password, without waiting for a code by email.'}</p>
+      )}
+      {done ? <p className="notice" role="status">{done}</p> : null}
+      {mode === 'idle' && status.data ? (
+        <div className="row">
+          <button className="btn quiet small" onClick={() => { setDone(null); setMode('set'); }}>{has ? 'Change password' : 'Add a password'}</button>
+          {has ? <button className="btn quiet small" onClick={() => { setDone(null); setMode('remove'); }}>Remove password</button> : null}
+        </div>
+      ) : null}
+      {mode === 'set' ? (
+        <form className="stack" onSubmit={async (event) => { event.preventDefault(); if (!mismatch && (await save.run())) reset(has ? 'Your password is changed.' : 'Your password is added. You can now sign in with it.'); }}>
+          {proof}
+          <label>{has ? 'New password' : 'Password'}<input type="password" autoComplete="new-password" minLength={10} value={password} onChange={(event) => setPassword(event.target.value)} aria-describedby="password-hint" /></label>
+          <small className="muted" id="password-hint">At least 10 characters. A short sentence is easy to remember and hard to guess.</small>
+          <label>The same password again<input type="password" autoComplete="new-password" value={again} onChange={(event) => setAgain(event.target.value)} aria-invalid={mismatch || undefined} /></label>
+          {mismatch ? <span className="field-error" role="alert">The two passwords are not the same.</span> : null}
+          <ActionError error={save.error} />
+          <div className="row">
+            <button className="btn small" disabled={save.pending || password.length < 10 || again !== password || (has && !current && code.length !== 6)}>{save.pending ? 'Saving' : 'Save password'}</button>
+            <button type="button" className="link" onClick={() => reset()}>Cancel</button>
+          </div>
+        </form>
+      ) : null}
+      {mode === 'remove' ? (
+        <form className="stack" onSubmit={async (event) => { event.preventDefault(); if (await remove.run()) reset('Your password is removed. Sign in with a code by email.'); }}>
+          {proof}
+          <ActionError error={remove.error} />
+          <div className="row">
+            <button className="btn small" disabled={remove.pending || (!current && code.length !== 6)}>{remove.pending ? 'Removing' : 'Remove password'}</button>
+            <button type="button" className="link" onClick={() => reset()}>Cancel</button>
+          </div>
+        </form>
+      ) : null}
+      {status.error ? <p className="error" role="alert">{status.error.message}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * Right after registering (a guest account, or an application): an optional password, and two-factor now or later.
+ * Both stay in Settings, under You, to change at any time.
+ */
+export function SecureAccount({ onDone, doneLabel = 'Continue' }: { onDone?: () => void; doneLabel?: string }) {
+  const status = useResource((api) => api.getTwoFactor());
+  const [step, setStep] = useState<'ask' | 'now' | 'later' | 'done'>('ask');
+  const on = status.data?.state === 'on' || step === 'done';
+  return (
+    <section className="panel stack" aria-labelledby="secure-title">
+      <h3 id="secure-title">Secure your account</h3>
+      <p className="muted" style={{ margin: 0 }}>Both are optional. You can change them at any time under You, in Settings.</p>
+      <PasswordSettings />
+      <hr />
+      <p style={{ margin: 0 }}><strong style={{ fontWeight: 500 }}>Two-factor authentication{on ? ': on' : ''}.</strong> {on ? 'A code from your authenticator app is now asked for at every sign-in.' : 'A code from an authenticator app on your phone, asked for at every sign-in, after your password or emailed code.'}</p>
+      {!on && step === 'ask' ? (
+        <div className="row">
+          <button type="button" className="btn quiet small" onClick={() => setStep('now')}>Set up now</button>
+          <button type="button" className="btn quiet small" onClick={() => setStep('later')}>Set up later</button>
+        </div>
+      ) : null}
+      {!on && step === 'now' ? <EnrolFlow onDone={() => { setStep('done'); status.reload(); }} /> : null}
+      {!on && step === 'later' ? <p className="muted" role="status" style={{ margin: 0 }}>Fine: you can set it up later under You, in Settings.</p> : null}
+      {onDone ? <div><button type="button" className="btn" onClick={onDone}>{doneLabel}</button></div> : null}
     </section>
   );
 }

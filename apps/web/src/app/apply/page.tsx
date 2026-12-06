@@ -7,6 +7,7 @@ import { follow, paymentReturnUrl } from '@/components/pay';
 import { APPLICATION_PATH, APPLICATION_STATUS_LABEL, APPLICATION_STEPS, APPLICATION_WAITING_LIST_MESSAGE, BUILTIN_QUESTION_KEYS, builtinQuestion, checkAnswers, EMPTY_APPLICATION, applicationStepSchemas, formatHandle, formatMoney, RESIDENCIES, RESIDENCY_HELP, RESIDENCY_LABEL, SOCIAL_PLATFORM_LABEL, SOCIAL_PLATFORMS, termLabel } from '@quintara/domain';
 import type { Application, ApplicationData, ApplicationQuestions, ApplicationStepKey, BuiltinQuestionKey, CustomQuestion, MembershipPlan, Residency, SocialPlatform } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
+import { SecureAccount } from '@/components/two-factor';
 import { isEdited, useSection } from '@/components/section-copy';
 
 const STEP_TITLES: Record<ApplicationStepKey, string> = {
@@ -310,6 +311,7 @@ function ApplicationStatusView({ application, onChanged }: { application: Applic
           {application.status === 'active' ? <Link className="btn" href="/">Enter the club</Link> : null}
           <Link className="btn quiet" href="/experiences">See experiences open to guests</Link>
         </div>
+        {application.status !== 'active' ? <div style={{ marginTop: '2rem' }}><SecureAccount /></div> : null}
       </div>
       <div>
         {position >= 0 ? (

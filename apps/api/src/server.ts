@@ -73,10 +73,13 @@ if (process.env.RESEND_API_KEY && process.env.EMAIL_FROM) {
 }
 const webUrl = process.env.WEB_URL ?? 'http://localhost:3000';
 
-// Two-factor authentication. Required for every account in production; TWO_FACTOR=required|optional|off in
-// development (default optional: asked only of those who have set it up). MFA_ENCRYPTION_KEY (32+ characters)
+// Two-factor authentication. Members, guests and applicants choose: optional by default (asked only of those who
+// have set it up, and they may turn it off); TWO_FACTOR=required|optional|off changes that. Staff in the admin
+// console must use it in production (TWO_FACTOR_STAFF in development). MFA_ENCRYPTION_KEY (32+ characters)
 // encrypts authenticator secrets; production refuses to start without it.
-const twoFactorPolicy = production ? 'required' : (['required', 'optional', 'off'].includes(env0('TWO_FACTOR')) ? env0('TWO_FACTOR') : 'optional') as 'required' | 'optional' | 'off';
+const policyFrom = (value: string, fallback: 'required' | 'optional' | 'off') => (['required', 'optional', 'off'].includes(value) ? value : fallback) as 'required' | 'optional' | 'off';
+const twoFactorPolicy = policyFrom(env0('TWO_FACTOR'), 'optional');
+const staffTwoFactorPolicy = production ? 'required' : policyFrom(env0('TWO_FACTOR_STAFF'), twoFactorPolicy);
 const mfaKey = (process.env.MFA_ENCRYPTION_KEY ?? '').length >= 32 ? process.env.MFA_ENCRYPTION_KEY! : production ? null : 'development-only-two-factor-key-do-not-use';
 if (!mfaKey) throw new Error('Set MFA_ENCRYPTION_KEY (32 or more random characters): it encrypts the authenticator secrets for two-factor sign-in.');
 if (production && process.env.CALENDAR_SECRET && process.env.CALENDAR_SECRET === process.env.MFA_ENCRYPTION_KEY) throw new Error('Use a different MFA_ENCRYPTION_KEY from CALENDAR_SECRET.');
@@ -164,7 +167,7 @@ const app = await buildApp(db, {
   // Encrypts the calendar addresses members give QÉRA. Without it, only the sample calendar can be connected.
   whatsapp,
   calendar: { secret: process.env.CALENDAR_SECRET && process.env.CALENDAR_SECRET.length >= 32 ? process.env.CALENDAR_SECRET : production ? null : 'development-only-calendar-secret-do-not-use' },
-  twoFactor: { policy: twoFactorPolicy, key: mfaKey, issuer: 'Quintara', review: reviewAccount && reviewSecondCode ? { email: reviewAccount.email, code: reviewSecondCode } : null },
+  twoFactor: { policy: twoFactorPolicy, staffPolicy: staffTwoFactorPolicy, key: mfaKey, issuer: 'Quintara', review: reviewAccount && reviewSecondCode ? { email: reviewAccount.email, code: reviewSecondCode } : null },
   // Behind a load balancer: TRUST_PROXY=true (or the proxy's address), so rate limits see the real address.
   trustProxy: env0('TRUST_PROXY') === 'true' ? true : env0('TRUST_PROXY') || false,
   // The admin console: up to STAFF_SEATS active accounts (five unless set), and its address for new staff's emails.

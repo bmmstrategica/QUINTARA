@@ -39,3 +39,23 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
     </div>
   );
 }
+
+/**
+ * The same filter as a drop-down menu, for lists too long to show as a row of chips (types of experience, categories
+ * of partners and services). A count, when given, follows the label in brackets.
+ */
+export function FilterSelect<T extends string>({ label, options, value, onChange }: {
+  label: string;
+  options: readonly (readonly [value: T | '', text: string, count?: number])[];
+  value: T | '';
+  onChange: (value: T | '') => void;
+}) {
+  return (
+    <label className={`filter-select${value ? ' on' : ''}`}>
+      <span className="filter-select-label">{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value as T | '')}>
+        {options.map(([key, text, count]) => <option key={key || 'all'} value={key}>{text}{count !== undefined ? ` (${count})` : ''}</option>)}
+      </select>
+    </label>
+  );
+}

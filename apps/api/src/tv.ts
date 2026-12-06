@@ -16,17 +16,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Watched to within this many seconds of the end counts as finished. */
 const NEARLY_DONE = 20;
 
+const day = (value: unknown) => (value ? new Date(value as string).toISOString().slice(0, 10) : null);
+
 function toEpisode(row: Row, member: boolean, staff = false): TvEpisode & { status: string } {
   const allowed = staff || member || row.audience === 'public';
+  // Coming soon (the episode, or its whole series): viewers get the details but never the video. Staff see the
+  // episode's own setting, to change it.
+  const comingSoon = Boolean(row.coming_soon) || (!staff && Boolean(row.series_coming_soon));
   return {
     id: row.id as string, seriesId: row.series_id as string, number: Number(row.number), title: row.title as string, summary: row.summary as string,
     durationSeconds: Number(row.duration_seconds), audience: row.audience as TvEpisode['audience'], imagePath: row.image_id ? mediaPath(row.image_id as string) : null,
-    locked: !allowed, videoUrl: allowed ? ((row.video_url as string | null) ?? null) : null,
+    locked: !allowed, videoUrl: allowed && (staff || !comingSoon) ? ((row.video_url as string | null) ?? null) : null,
     positionSeconds: Number(row.position_seconds ?? 0), completed: Boolean(row.completed), status: row.status as string,
+    comingSoon, premieresOn: day(row.premieres_on) ?? (!staff && row.series_coming_soon ? day(row.series_premieres_on) : null),
   };
 }
 const SELECT_EPISODE = `
-  SELECT e.*, g.position_seconds, g.completed
+  SELECT e.*, s.coming_soon AS series_coming_soon, s.premieres_on AS series_premieres_on, g.position_seconds, g.completed
     FROM tv_episodes e JOIN tv_series s ON s.id = e.series_id
     LEFT JOIN tv_progress g ON g.episode_id = e.id AND g.member_id = $1`;
 
@@ -38,6 +44,7 @@ export async function listSeries(db: Queryable, ctx: RequestContext, defaultMark
   const episodes = await db.query(`${SELECT_EPISODE} WHERE e.status = 'published' AND s.status = 'published' AND s.market_id = $2 ORDER BY e.number`, [ctx.session?.memberId ?? null, market]);
   return series.map((row) => ({
     id: row.id as string, title: row.title as string, summary: row.summary as string, imagePath: row.image_id ? mediaPath(row.image_id as string) : null,
+    comingSoon: Boolean(row.coming_soon), premieresOn: day(row.premieres_on),
     episodes: episodes.filter((e) => e.series_id === row.id).map((e) => { const { status: _status, ...episode } = toEpisode(e, member); return episode; }),
   }));
 }
@@ -68,6 +75,7 @@ export async function listSeriesForStaff(db: Queryable, ctx: RequestContext) {
   const watched = Object.fromEntries((await db.query<{ episode_id: string; n: string }>('SELECT episode_id, count(*) AS n FROM tv_progress GROUP BY episode_id')).map((r) => [r.episode_id, Number(r.n)]));
   return series.map((row) => ({
     id: row.id as string, title: row.title as string, summary: row.summary as string, imagePath: row.image_id ? mediaPath(row.image_id as string) : null, status: row.status as string,
+    comingSoon: Boolean(row.coming_soon), premieresOn: day(row.premieres_on),
     episodes: episodes.filter((e) => e.series_id === row.id).map((e) => ({ ...toEpisode(e, true, true), viewers: watched[e.id as string] ?? 0 })),
   }));
 }
@@ -78,7 +86,7 @@ export async function createSeries(db: Db, ctx: RequestContext, marketId: string
   if (!parsed.success) throw validation(parsed.error.issues);
   if ((await db.query('SELECT 1 FROM tv_series WHERE market_id = $1 AND lower(title) = lower($2)', [marketId, parsed.data.title]))[0]) throw conflict('A series with that title already exists.');
   await checkImage(db, parsed.data.imageId);
-  const id = (await db.query<{ id: string }>('INSERT INTO tv_series (market_id, title, summary, status, image_id) VALUES ($1, $2, $3, $4, $5) RETURNING id', [marketId, parsed.data.title, parsed.data.summary, parsed.data.status, parsed.data.imageId ?? null]))[0]!.id;
+  const id = (await db.query<{ id: string }>('INSERT INTO tv_series (market_id, title, summary, status, image_id, coming_soon, premieres_on) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id', [marketId, parsed.data.title, parsed.data.summary, parsed.data.status, parsed.data.imageId ?? null, parsed.data.comingSoon, parsed.data.premieresOn ?? null]))[0]!.id;
   await audit(db, staffId, 'tv_series.created', 'tv_series', id, { title: parsed.data.title });
   return { id };
 }
@@ -100,7 +108,7 @@ export async function updateSeries(db: Db, ctx: RequestContext, id: string, body
   const staffId = requireStaff(ctx, 'admin.content.manage');
   const parsed = tvSeriesInputSchema.partial().safeParse(body);
   if (!parsed.success) throw validation(parsed.error.issues);
-  await update(db, staffId, 'tv_series', { title: 'title', summary: 'summary', status: 'status', imageId: 'image_id' }, id, body, parsed.data);
+  await update(db, staffId, 'tv_series', { title: 'title', summary: 'summary', status: 'status', imageId: 'image_id', comingSoon: 'coming_soon', premieresOn: 'premieres_on' }, id, body, parsed.data);
 }
 
 export async function createEpisode(db: Db, ctx: RequestContext, seriesId: string, body: unknown): Promise<{ id: string }> {
@@ -114,8 +122,8 @@ export async function createEpisode(db: Db, ctx: RequestContext, seriesId: strin
   const number = d.number ?? Number((await db.query<{ n: string }>('SELECT COALESCE(max(number), 0) + 1 AS n FROM tv_episodes WHERE series_id = $1', [seriesId]))[0]!.n);
   if ((await db.query('SELECT 1 FROM tv_episodes WHERE series_id = $1 AND number = $2', [seriesId, number]))[0]) throw conflict(`This series already has an episode ${number}.`);
   const id = (await db.query<{ id: string }>(
-    'INSERT INTO tv_episodes (series_id, number, title, summary, duration_seconds, video_url, audience, status, image_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id',
-    [seriesId, number, d.title, d.summary, d.durationSeconds, d.videoUrl ?? null, d.audience, d.status, d.imageId ?? null]))[0]!.id;
+    'INSERT INTO tv_episodes (series_id, number, title, summary, duration_seconds, video_url, audience, status, image_id, coming_soon, premieres_on) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id',
+    [seriesId, number, d.title, d.summary, d.durationSeconds, d.videoUrl ?? null, d.audience, d.status, d.imageId ?? null, d.comingSoon, d.premieresOn ?? null]))[0]!.id;
   await audit(db, staffId, 'tv_episode.created', 'tv_episode', id, { title: d.title });
   return { id };
 }
@@ -124,5 +132,5 @@ export async function updateEpisode(db: Db, ctx: RequestContext, id: string, bod
   const staffId = requireStaff(ctx, 'admin.content.manage');
   const parsed = tvEpisodeInputSchema.omit({ number: true }).partial().safeParse(body);
   if (!parsed.success) throw validation(parsed.error.issues);
-  await update(db, staffId, 'tv_episodes', { title: 'title', summary: 'summary', durationSeconds: 'duration_seconds', videoUrl: 'video_url', audience: 'audience', status: 'status', imageId: 'image_id' }, id, body, parsed.data);
+  await update(db, staffId, 'tv_episodes', { title: 'title', summary: 'summary', durationSeconds: 'duration_seconds', videoUrl: 'video_url', audience: 'audience', status: 'status', imageId: 'image_id', comingSoon: 'coming_soon', premieresOn: 'premieres_on' }, id, body, parsed.data);
 }

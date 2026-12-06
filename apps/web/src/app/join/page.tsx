@@ -7,6 +7,7 @@ import { ApiError, useSession } from '@quintara/app-core';
 import { guestAccountSchema } from '@quintara/domain';
 import { isEdited, useSection } from '@/components/section-copy';
 import { Emblem, Wordmark } from '@/components/logo';
+import { SecureAccount } from '@/components/two-factor';
 
 /** A personal account for guests: no membership, a daily allowance with QÉRA, and an easy path to apply. */
 export default function JoinPage() {
@@ -21,6 +22,20 @@ export default function JoinPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const intro = useSection('guest');
+  // Just made: secure the account (a password, two-factor now or later) before going on.
+  const [created, setCreated] = useState(false);
+
+  if (created && guest) return (
+    <div className="split centred">
+      <div>
+        <Emblem className="auth-mark" />
+        <Wordmark className="auth-word" />
+        <h2>Welcome, {guest.fullName.split(' ')[0]}</h2>
+        <p className="lede" style={{ marginTop: '1rem' }}>Your guest account is ready. Add a password to sign in without waiting for a code, and choose whether to set up two-factor now or later.</p>
+      </div>
+      <SecureAccount onDone={() => router.push('/qera')} doneLabel="Continue to QÉRA" />
+    </div>
+  );
 
   if (session) return <div className="state"><h2>You are a member</h2><p className="lede">Your membership already includes everything a guest account offers.</p><Link className="btn" href="/">Home</Link></div>;
   if (guest) return <div className="state"><h2>You have a guest account</h2><p className="lede">Signed in as {guest.fullName}.</p><div className="row"><Link className="btn" href="/qera">Talk to QÉRA</Link><Link className="btn quiet" href="/account">Your account</Link></div></div>;
@@ -42,7 +57,8 @@ export default function JoinPage() {
         return;
       }
       await createGuestAccount({ fullName, email, ...(authMethod === 'code' ? { code } : {}) });
-      router.push('/qera');
+      setCreated(true);
+      setPending(false);
     } catch (caught) {
       setErrors(caught instanceof ApiError ? { ...caught.fields, form: caught.message } : { form: 'That did not work. Try again.' });
       setPending(false);

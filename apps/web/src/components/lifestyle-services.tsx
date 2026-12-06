@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { FilterChips, useQueryFilter } from '@/components/filter-chips';
+import { FilterSelect, useQueryFilter } from '@/components/filter-chips';
 import { useAction, useResource, useSession } from '@quintara/app-core';
 import { CONCIERGE_SPECIALIST, earliestDate, leadTimeLabel, longDay, packagePriceLabel, SERVICE_REQUEST_STATUS_LABEL } from '@quintara/domain';
 import type { DirectoryEntry, LifestyleService, Partner, ServiceRequest } from '@quintara/domain';
@@ -86,8 +86,10 @@ export function LifestyleDirectory({ isMember }: { isMember: boolean }) {
     <section className="lsdir" aria-labelledby="lsdir-title">
       <h2 id="lsdir-title">{own ? intro.title : 'Partners and services'}</h2>
       <p className="muted lsdir-lede">{own ? intro.description : isMember ? 'Members see each partner’s benefit and codes.' : 'Services you can ask Quintara to arrange. Members also see our partners and their privileges.'}{isMember && isEdited(privileges, 'privileges') ? ` ${privileges.description}` : ''}</p>
-      {isMember ? <FilterChips label="Partners or services" value={kind} onChange={setKind} options={[['', 'Everything'], ['partner', 'Partners'], ['service', 'Services']]} /> : null}
-      {entries.length ? <FilterChips label="Category" value={category} onChange={setCategory} options={[['', 'Every category'], ...[...new Set(ofKind.map((e) => e.category))].sort().map((c) => [c, c, ofKind.filter((e) => e.category === c).length] as const)]} /> : null}
+      <div className="filter-bar" role="group" aria-label="Filter partners and services">
+      {isMember ? <FilterSelect label="Partners or services" value={kind} onChange={setKind} options={[['', 'Everything'], ['partner', 'Partners'], ['service', 'Services']]} /> : null}
+      {entries.length ? <FilterSelect label="Category" value={category} onChange={setCategory} options={[['', 'Every category'], ...[...new Set(ofKind.map((e) => e.category))].sort().map((c) => [c, c, ofKind.filter((e) => e.category === c).length] as const)]} /> : null}
+      </div>
       <ResourceView resource={services}>
         {() => !shown.length ? <p className="muted">{entries.length ? 'Nothing in this category yet.' : 'The directory will fill as partners and services join.'}</p> : (
           <div className="lgrid">

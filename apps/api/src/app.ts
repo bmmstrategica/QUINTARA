@@ -15,6 +15,7 @@ import * as concierge from './concierge.ts';
 import { audit, hashToken, loadContext, loadGuest, loadMembership, loadStaffRoles, revokeAllSessions, revokeSession, SESSION_COOKIE, STAFF_COOKIE, STAFF_SESSION_HOURS } from './context.ts';
 import type { SessionKind } from './context.ts';
 import * as twoFactor from './two-factor.ts';
+import * as passwords from './passwords.ts';
 import * as staffAccounts from './staff.ts';
 import { requestInfo } from './context.ts';
 import type { TwoFactorConfig } from './two-factor.ts';
@@ -117,7 +118,7 @@ export interface AppConfig {
    * Two-factor authentication. `required` in production: every account with an email address sets up an
    * authenticator app. Defaults to `optional` (those who set one up are asked for it) with a development key.
    */
-  twoFactor?: Partial<TwoFactorConfig>;
+  twoFactor?: Partial<TwoFactorConfig> & { staffPolicy?: TwoFactorConfig['policy'] };
   /** Admin console accounts that can be active at once. Five unless set (STAFF_SEATS). */
   staffSeats?: number;
   /** The admin console's address, for the email to a new member of staff. */
@@ -168,7 +169,12 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
     issuer: config.twoFactor?.issuer ?? 'Quintara',
     review: config.twoFactor?.review ?? null,
   };
+  // Staff (the admin console) can be held to a stricter rule than members and guests, who may turn two-factor off.
+  const mfaStaff: TwoFactorConfig = { ...mfa, policy: config.twoFactor?.staffPolicy ?? mfa.policy };
   const secondStepRule = { required: mfa.policy === 'required', reviewEmail: mfa.review?.email ?? null };
+  const staffSecondStepRule = { required: mfaStaff.policy === 'required', reviewEmail: mfa.review?.email ?? null };
+  const mfaFor = (kind: 'app' | 'staff') => (kind === 'staff' ? mfaStaff : mfa);
+  const ruleFor = (kind: 'app' | 'staff') => (kind === 'staff' ? staffSecondStepRule : secondStepRule);
 
   // App sessions: 30 days, sent everywhere. Staff sessions: their own cookie, sent only to /admin, strict, 12 hours.
   const setSessionCookie = (reply: FastifyReply, token: string, kind: SessionKind = 'app') => kind === 'staff'
@@ -208,7 +214,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
     const bearer = request.headers.authorization?.startsWith('Bearer ') ? request.headers.authorization.slice(7) : undefined;
     const staff = isStaffRoute(request.url);
     request.sessionToken = (staff ? request.cookies[STAFF_COOKIE] : request.cookies[SESSION_COOKIE]) ?? bearer;
-    request.ctx = await loadContext(db, request.sessionToken, staff ? 'staff' : 'app', secondStepRule);
+    request.ctx = await loadContext(db, request.sessionToken, staff ? 'staff' : 'app', staff ? staffSecondStepRule : secondStepRule);
     const asked = request.headers[MARKET_HEADER];
     request.ctx.marketId = await markets.resolveMarket(db, request.ctx, typeof asked === 'string' ? asked.slice(0, 80) : undefined);
   });
@@ -315,6 +321,20 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
     return { session: ctx.session, guest: ctx.guest, twoFactor: ctx.pending ? ctx.pending.state : null };
   });
 
+  // With a password: the same as a code by email, then two-factor where the person has turned it on.
+  app.post('/v1/auth/password', async (request, reply) => {
+    await limitSignIn(request);
+    const userId = await passwords.signInWithPassword(db, request.body);
+    const { token, state } = await twoFactor.startSession(db, mfa, userId);
+    setSessionCookie(reply, token);
+    const ctx = await loadContext(db, token, 'app', secondStepRule);
+    await audit(db, userId, state === 'complete' ? 'auth.signed_in' : 'auth.password_accepted', 'user', userId, { method: 'password' });
+    return { session: ctx.session, guest: ctx.guest, twoFactor: ctx.pending ? ctx.pending.state : null };
+  });
+  app.get('/v1/auth/password', (request) => passwords.passwordStatus(db, request.ctx));
+  app.put('/v1/auth/password', async (request, reply) => { await limitSignIn(request); await passwords.setPassword(db, config.email, config.reviewAccount, request.ctx, request.body); return reply.status(204).send(); });
+  app.post('/v1/auth/password/remove', async (request, reply) => { await limitSignIn(request); await passwords.removePassword(db, config.email, config.reviewAccount, request.ctx, request.body); return reply.status(204).send(); });
+
   /* ---------- Session ---------- */
   app.get('/v1/session', async (request, reply) => reply.send(JSON.stringify(request.ctx.session)).type('application/json'));
 
@@ -387,25 +407,25 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   /* ---------- Two-factor authentication: the same routes for the apps and, under /admin, for staff ---------- */
   const limitMfa = (request: FastifyRequest) => limit('two-factor', request.ip, 20);
   for (const [prefix, kind] of [['/v1/auth/2fa', 'app'], ['/admin/v1/auth/2fa', 'staff']] as const) {
-    app.get(prefix, (request) => twoFactor.status(db, mfa, request.ctx));
-    app.post(`${prefix}/setup`, async (request) => { await limitMfa(request); return twoFactor.beginSetup(db, mfa, request.ctx, request.body ?? {}); });
+    app.get(prefix, (request) => twoFactor.status(db, mfaFor(kind), request.ctx));
+    app.post(`${prefix}/setup`, async (request) => { await limitMfa(request); return twoFactor.beginSetup(db, mfaFor(kind), request.ctx, request.body ?? {}); });
     app.post(`${prefix}/confirm`, async (request, reply) => {
       await limitMfa(request);
-      const { recoveryCodes, newToken } = await twoFactor.confirmSetup(db, mfa, config.email, request.ctx, request.body);
+      const { recoveryCodes, newToken } = await twoFactor.confirmSetup(db, mfaFor(kind), config.email, request.ctx, request.body);
       if (newToken) setSessionCookie(reply, newToken, kind);
       if (newToken && kind === 'staff') await staffAccounts.noteSignIn(db, (request.ctx.pending?.userId ?? request.ctx.userId)!);
       return { recoveryCodes };
     });
     app.post(`${prefix}/verify`, async (request, reply) => {
       await limitMfa(request);
-      const token = await twoFactor.verify(db, mfa, config.email, request.ctx, request.body);
+      const token = await twoFactor.verify(db, mfaFor(kind), config.email, request.ctx, request.body);
       setSessionCookie(reply, token, kind);
-      const ctx = await loadContext(db, token, kind, secondStepRule);
+      const ctx = await loadContext(db, token, kind, ruleFor(kind));
       if (kind === 'staff' && ctx.userId) { await audit(db, ctx.userId, 'auth.staff_signed_in', 'user', ctx.userId, { state: 'verify' }); await staffAccounts.noteSignIn(db, ctx.userId); }
       return kind === 'staff' ? { userId: ctx.userId, roles: ctx.staffRoles } : { session: ctx.session, guest: ctx.guest };
     });
-    app.post(`${prefix}/recovery-codes`, async (request) => { await limitMfa(request); return { recoveryCodes: await twoFactor.regenerateRecoveryCodes(db, mfa, request.ctx, request.body) }; });
-    app.post(`${prefix}/disable`, async (request, reply) => { await limitMfa(request); await twoFactor.disable(db, mfa, config.email, request.ctx, request.body); return reply.status(204).send(); });
+    app.post(`${prefix}/recovery-codes`, async (request) => { await limitMfa(request); return { recoveryCodes: await twoFactor.regenerateRecoveryCodes(db, mfaFor(kind), request.ctx, request.body) }; });
+    app.post(`${prefix}/disable`, async (request, reply) => { await limitMfa(request); await twoFactor.disable(db, mfaFor(kind), config.email, request.ctx, request.body); return reply.status(204).send(); });
   }
 
   /* ---------- Experiences and bookings ---------- */
@@ -703,9 +723,9 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
       if (users[0] && (await db.query('SELECT 1 FROM staff_accounts WHERE user_id = $1', [users[0].id]))[0]) await audit(db, users[0].id, 'auth.staff_sign_in_failed', 'user', users[0].id, { reason: 'no active staff role' });
       throw new HttpError(401, 'No staff account was found for that email address.');
     }
-    const { token, state } = await twoFactor.startSession(db, mfa, users[0].id, 'staff');
+    const { token, state } = await twoFactor.startSession(db, mfaStaff, users[0].id, 'staff');
     setSessionCookie(reply, token, 'staff');
-    const ctx = await loadContext(db, token, 'staff', secondStepRule);
+    const ctx = await loadContext(db, token, 'staff', staffSecondStepRule);
     if (ctx.pending) return { userId: null, roles: [], twoFactor: ctx.pending.state };
     await audit(db, users[0].id, 'auth.staff_signed_in', 'user', users[0].id, { state });
     await staffAccounts.noteSignIn(db, users[0].id);

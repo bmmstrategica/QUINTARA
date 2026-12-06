@@ -26,7 +26,7 @@ import type {
   MemberProfile,
   ProfileUpdate,
   Role,
-  Session, Market, SectionCopy, HousePhotos, UpcomingCity, Announcement, HomeCollection, CalendarConnectInput, CalendarState, DailyBrief, GuestAccount, GuestAccountInput, QeraUsage, QeraMemory, QeraMemoryInput, QeraMemoryItem, QeraReminder, ReminderInput, WeeklyBrief, PlanBookingPreview, PlanBookingResult, BlockedMember, PartnerBooking, PartnerBookingView, QeraDocument, QeraDocumentSummary, HomeSlide, LifestyleService, ServiceRequest, ServiceRequestInput, BusinessListing, BusinessUpdate, RmEnquiry, RmEnquiryInput, Introduction, ListingInput, DeliveryOption, MemberReportInput, Order, OrderInput, Partner, Product, PrivacySettings, Redemption, TvSeries, MatchSuggestion, SearchResult, QeraThread, TwoFactorStatus, TwoFactorSetup, SecondStep, PushRegistration, PushSettings, PushSettingsInput, MembershipStatus } from '@quintara/domain';
+  Session, Market, SectionCopy, HousePhotos, UpcomingCity, Announcement, HomeCollection, CalendarConnectInput, CalendarState, DailyBrief, GuestAccount, GuestAccountInput, PasswordStatus, QeraUsage, QeraMemory, QeraMemoryInput, QeraMemoryItem, QeraReminder, ReminderInput, WeeklyBrief, PlanBookingPreview, PlanBookingResult, BlockedMember, PartnerBooking, PartnerBookingView, QeraDocument, QeraDocumentSummary, HomeSlide, LifestyleService, ServiceRequest, ServiceRequestInput, BusinessListing, BusinessUpdate, RmEnquiry, RmEnquiryInput, Introduction, ListingInput, DeliveryOption, MemberReportInput, Order, OrderInput, Partner, Product, PrivacySettings, Redemption, TvSeries, MatchSuggestion, SearchResult, QeraThread, TwoFactorStatus, TwoFactorSetup, SecondStep, PushRegistration, PushSettings, PushSettingsInput, MembershipStatus } from '@quintara/domain';
 
 export type ApiErrorCode =
   | 'unauthenticated'
@@ -71,6 +71,13 @@ export interface QuintaraApi {
   requestSignInCode(input: { email: string; purpose?: 'sign_in' | 'join' }): Promise<void>;
   /** Signs in with the code: a member, a guest account, or an applicant (neither). */
   verifySignInCode(input: { email: string; code: string }): Promise<{ session: Session | null; guest: GuestAccount | null; twoFactor?: SecondStep }>;
+  /** Signs in with an email address and password (once the account has one), then two-factor if it is on. */
+  signInWithPassword(input: { email: string; password: string }): Promise<{ session: Session | null; guest: GuestAccount | null; twoFactor?: SecondStep }>;
+  getPassword(): Promise<PasswordStatus>;
+  /** Adds a password, or changes it: with the current one, or a code by email (`requestSignInCode`) when it is forgotten. */
+  setPassword(input: { password: string; currentPassword?: string; code?: string }): Promise<void>;
+  /** Removes the password: sign-in is by code by email again. */
+  removePassword(input: { currentPassword?: string; code?: string }): Promise<void>;
   signOut(): Promise<void>;
   /** Signs out of every device and app. */
   signOutEverywhere(): Promise<void>;

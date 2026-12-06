@@ -865,6 +865,11 @@ export interface Product {
 }
 
 /** Two-factor authentication, as the apps see it. */
+/** Whether the account has a password for signing in with its email address, and since when. */
+export interface PasswordStatus { set: boolean; setAt: string | null }
+/** At least this many characters for a password. */
+export const PASSWORD_MIN_LENGTH = 10;
+
 export interface TwoFactorStatus {
   /** none: nobody signed in. verify: enter the code to finish signing in. enrol: set up an authenticator to finish signing in. on/off: signed in. */
   state: 'none' | 'verify' | 'enrol' | 'on' | 'off';
@@ -1001,19 +1006,27 @@ export interface TvEpisode {
   /** Where the member stopped. Always zero for guests. */
   positionSeconds: number;
   completed: boolean;
+  /** Marked "coming soon" by staff (itself or its series): shown with its details, without the video. */
+  comingSoon: boolean;
+  /** When it premieres, if staff have said (YYYY-MM-DD). */
+  premieresOn: string | null;
 }
-export interface TvSeries { id: string; title: string; summary: string; imagePath: string | null; episodes: TvEpisode[] }
+export interface TvSeries { id: string; title: string; summary: string; imagePath: string | null; comingSoon: boolean; premieresOn: string | null; episodes: TvEpisode[] }
 
 export const tvSeriesInputSchema = z.object({
   title: z.string().trim().min(2).max(120), summary: z.string().trim().max(600).default(''), status: z.enum(PUBLISH_STATUSES).default('draft'), imageId: z.uuid().nullable().optional(),
+  comingSoon: z.boolean().default(false), premieresOn: z.iso.date().nullable().optional(),
 });
 export type TvSeriesInput = z.input<typeof tvSeriesInputSchema>;
 export const tvEpisodeInputSchema = z.object({
   title: z.string().trim().min(2).max(120), summary: z.string().trim().max(600).default(''), number: z.number().int().min(1).max(999).optional(),
   durationSeconds: z.number().int().min(1).max(86400), videoUrl: z.url({ protocol: /^https$/ }).max(500).nullable().optional(),
   audience: z.enum(['public', 'members']).default('members'), status: z.enum(PUBLISH_STATUSES).default('draft'), imageId: z.uuid().nullable().optional(),
+  comingSoon: z.boolean().default(false), premieresOn: z.iso.date().nullable().optional(),
 });
 export type TvEpisodeInput = z.input<typeof tvEpisodeInputSchema>;
+/** "Coming 12 January 2027", or "Coming soon" without a date. */
+export const comingLabel = (premieresOn: string | null) => premieresOn ? `Coming ${new Date(`${premieresOn}T12:00:00Z`).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : 'Coming soon';
 /** "42 min" or "1 hr 5 min". */
 export const formatDuration = (seconds: number) => { const m = Math.max(1, Math.round(seconds / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`; };
 
