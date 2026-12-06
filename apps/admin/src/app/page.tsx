@@ -10,7 +10,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { StaffDashboard } from '@quintara/api-client';
-import { fmtAmount as money, Loaded, useAdmin, useLoad } from '@/lib/admin';
+import { fmtAmount as money, Loaded, useAdmin, useCan, useLoad } from '@/lib/admin';
 import { Icon, QMark } from '@/components/shell';
 import type { IconName } from '@/components/shell';
 
@@ -53,6 +53,7 @@ export default function OverviewPage() {
 
 function Overview({ d }: { d: StaffDashboard }) {
   const { market, markets } = useAdmin();
+  const canCheckIn = useCan('admin.bookings.manage');
   const cur = d.market.currency;
   const first = d.me.fullName.split(/\s+/)[0];
   const cities = markets.filter((m) => m.isOpen).map((m) => m.name);
@@ -71,7 +72,7 @@ function Overview({ d }: { d: StaffDashboard }) {
         </div>
         <div className="row">
           {d.concierge ? <Link className="btn gold" href="/concierge"><Icon name="bell" />Open the desk</Link> : null}
-          {d.experiences ? <Link className="btn ghost" href="/check-in"><Icon name="scan" />Check-in</Link> : null}
+          {canCheckIn ? <Link className="btn ghost" href="/check-in"><Icon name="scan" />Check-in</Link> : null}
         </div>
       </section>
 
@@ -89,7 +90,7 @@ function Overview({ d }: { d: StaffDashboard }) {
           </Kpi>
         ) : null}
         {d.business ? (
-          <Kpi href="/experiences" icon="cal" label="Bookings, 30 days" value={d.business.bookings}><Change now={d.business.bookings} before={d.business.bookingsPrev} /></Kpi>
+          <Kpi href="/insights" icon="cal" label="Bookings, 30 days" value={d.business.bookings}><Change now={d.business.bookings} before={d.business.bookingsPrev} /></Kpi>
         ) : d.experiences ? (
           <Kpi href="/experiences" icon="cal" label="Seats taken" value={`${d.experiences.seatsBooked} / ${d.experiences.seatsTotal}`}><span className="d">{d.experiences.upcoming} upcoming experiences</span></Kpi>
         ) : null}

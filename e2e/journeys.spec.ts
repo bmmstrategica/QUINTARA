@@ -67,7 +67,7 @@ test.describe.serial('staff publish, members book, staff see it', () => {
     const admin = await browser.newPage();
     await adminSignIn(admin, 'admin@example.com');
     await admin.goto(`${ADMIN}/experiences`);
-    await admin.getByRole('row', { name: new RegExp(title) }).getByRole('link', { name: 'Open' }).click();
+    await admin.locator('.ecard').filter({ hasText: new RegExp(title) }).getByRole('link', { name: 'Guest list' }).click();
     await expect(admin.getByText(MEMBER_NAME).first()).toBeVisible();
   });
 
@@ -128,7 +128,7 @@ test('a concierge request goes from the member to the desk and back: reply, opti
 
 test('each staff role sees its own menu and the server refuses the rest', async ({ page }) => {
   await adminSignIn(page, 'content@example.com');
-  await expect(page.getByText('Signed in as Content Manager')).toBeVisible();
+  await expect(page.locator('.sb-me')).toContainText('Content Manager');
   const nav = page.locator('aside nav');
   await expect(nav.getByRole('link', { name: 'Maison Quintara' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Members' })).toHaveCount(0);
@@ -232,7 +232,7 @@ test('staff cancel a booking from the guest list; the member sees it cancelled, 
   admin.on('dialog', (dialog) => void dialog.accept());
   await adminSignIn(admin, 'admin@example.com');
   await admin.goto(`${ADMIN}/experiences`);
-  await admin.getByRole('row', { name: /The Executive Yacht Club/ }).getByRole('link', { name: 'Open' }).click();
+  await admin.locator('.ecard').filter({ hasText: /The Executive Yacht Club/ }).getByRole('link', { name: 'Guest list' }).click();
   await admin.getByRole('row', { name: /Chloe van der Merwe/ }).getByRole('button', { name: 'Cancel' }).click();
   await admin.getByLabel('Reason, as the guest will read it').fill('The yacht is in for repairs.');
   await admin.getByLabel('Refund').selectOption('none');        // nothing was paid for this one

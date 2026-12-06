@@ -196,7 +196,7 @@ html:root[data-theme="light"] .tag.warn { color: #8A5A0F; }
 html:root[data-theme="light"] .tag.bad, html:root[data-theme="light"] span.chip.bad { color: #B23E26; }
 /* Filter chips and segmented tabs */
 .chips, .chip-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.chip-filters .label { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); font-weight: 600; margin-right: 4px; }
+.chip-filters .label { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-right: 4px; }
 button.chip { padding: 8px 15px; height: auto; border-radius: 999px; border: 1px solid var(--line2); background: none; font-size: 14px; font-weight: 500; color: var(--muted); transition: all .2s; }
 button.chip:hover { color: var(--ink); }
 button.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -589,3 +589,11 @@ tbody tr.click { cursor: pointer; }
 .ecard .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--muted); }
 .ecard .cap { max-width: none; }
 label.check.small { font-size: 13.5px; }
+.ecard .imw { position: relative; }
+.ecard .imw > .tag { position: absolute; top: 12px; left: 12px; background: rgba(10,11,12,.72); backdrop-filter: blur(6px); color: #F4F0E6; pointer-events: none; }
+.ecard .imw > .tag.ok::before { background: #3DBE84; }
+.ecard .imw > .tag.warn::before { background: #E0A84A; }
+/* Light look: the up and down figures and the footnote, dark enough to read on white. */
+html:root[data-theme="light"] .kpi .d b { color: #1E7A50; }
+html:root[data-theme="light"] .kpi .d b.dn { color: #B23E26; }
+.foot-note { color: var(--muted); }

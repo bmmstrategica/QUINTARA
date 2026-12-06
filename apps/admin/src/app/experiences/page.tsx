@@ -63,10 +63,12 @@ export default function ExperiencesPage() {
                   const open = () => (canEdit ? setEditing(e) : router.push(`/experiences/${e.id}`));
                   return (
                     <article className="ecard" key={e.id}>
-                      <button type="button" className="im" onClick={open} aria-label={canEdit ? `Edit ${e.title}` : `Open ${e.title}`}>
-                        {cover ? <img src={thumb(cover, 720)} alt="" /> : <span className="im0" aria-hidden="true"><Icon name="cal" /></span>}
+                      <div className="imw">
+                        <button type="button" className="im" onClick={open} aria-label={canEdit ? `Edit ${e.title}` : `Open ${e.title}`}>
+                          {cover ? <img src={thumb(cover, 720)} alt="" /> : <span className="im0" aria-hidden="true"><Icon name="cal" /></span>}
+                        </button>
                         <span className={`tag ${e.status === 'published' ? 'ok' : e.status === 'draft' ? 'warn' : ''}`}>{e.status[0]?.toUpperCase() + e.status.slice(1)}</span>
-                      </button>
+                      </div>
                       <div className="bd">
                         <small className="muted">{[e.category, e.area].filter(Boolean).join(' · ')}</small>
                         <h3><button type="button" onClick={open}>{e.title}</button></h3>
