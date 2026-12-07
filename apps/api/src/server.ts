@@ -3,6 +3,7 @@
  *   DATABASE_URL set   -> PostgreSQL (run `pnpm --filter @quintara/api migrate` first)
  *   DATABASE_URL unset -> an in-memory database, migrated and filled with sample data on start
  */
+import { webSearchFromEnv } from './web-search.ts';
 import { buildApp } from './app.ts';
 import { createMemoryDb, createPostgresDb } from './db.ts';
 import { migrate } from './migrate.ts';
@@ -162,6 +163,7 @@ const app = await buildApp(db, {
   // QÉRA's hosted models: ANTHROPIC_API_KEY, OPENAI_API_KEY and/or GEMINI_API_KEY. They are used only once an
   // administrator turns hosted models on in the QÉRA Control Centre; until then QÉRA runs on its built-in rules.
   llmProviders: providersFromEnv(process.env),
+  webSearch: webSearchFromEnv(process.env),
   // Replace with the real mail service's adapter (see email.ts). The stand-in sends nothing.
   email,
   webUrl,

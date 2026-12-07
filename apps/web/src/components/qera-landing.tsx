@@ -6,6 +6,7 @@ import { useAction, useApi, useMarket, useResource, useSession } from '@quintara
 import { longDay, PARTNER_BOOKING_STATUS_LABEL, QERA_GUEST_HELP } from '@quintara/domain';
 import type { BriefLink, QeraMemory, QeraReminder, QeraThread, QeraUsage, WeeklyBrief } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
+import { QeraText } from '@/components/qera-text';
 import { useRouter } from 'next/navigation';
 import { askQera, Capabilities, Connections, InConversation, LIcon, LodestarHero, QeraMark, TheSymbol, Trust } from '@/components/qera-lodestar';
 
@@ -280,7 +281,7 @@ export function Chat({ initial, guest = false, onTurn }: { initial: QeraThread; 
         {thread.messages.length === 0 ? <div className="bubble">{guest ? QERA_GUEST_HELP : `${greeting()}. What would you like me to handle?`}</div> : null}
         {thread.messages.map((m) => (
           <div key={m.id} className={`bubble-row ${m.role === 'member' ? 'mine' : 'qera'}`}>{m.role === 'qera' ? <QeraMark size={28} /> : null}<div className={`bubble ${m.role === 'member' ? 'mine' : ''}`}>
-            {m.text}{m.via === 'whatsapp' ? <small className="via">On WhatsApp</small> : null}
+            {m.role === 'qera' ? <QeraText text={m.text} /> : m.text}{m.via === 'whatsapp' ? <small className="via">On WhatsApp</small> : null}
             {m.role === 'qera' ? (
               <span className="rate" role="group" aria-label="Was this helpful?">
                 <button type="button" aria-pressed={m.feedback === true} disabled={rate.pending} onClick={() => void rateReply(m.id, true)}>Helpful</button>

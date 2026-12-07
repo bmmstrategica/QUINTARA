@@ -132,9 +132,15 @@ body:has(.top-hero) .bar:not(.solid) .menu-panel { --q-ink: var(--theme-ink); --
      and pushing every label below the bottom of the screen. */
   .tabbar { grid-template-rows: 70px; }
   .tabbar .orbtab { position: relative; top: 0; }
-  /* QÉRA in the tab bar, as the mockup: a champagne ring with the star, filled gold while QÉRA is open. */
-  .tabbar .orbtab .qtab { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--q-surface); border: 1px solid var(--q-champagne); color: var(--q-champagne); }
-  .tabbar .orbtab[aria-current="page"] .qtab { background: var(--q-champagne); color: var(--q-obsidian); }
+  /* QÉRA in the tab bar: the Lodestar mark itself, in a champagne ring, raised above the bar so it reads at a glance.
+     While QÉRA is open the ring fills gold and glows. */
+  .tabbar .orbtab { padding-top: 0; gap: 2px; }
+  .tabbar .orbtab .qtab { position: relative; width: 54px; height: 54px; margin-top: -16px; border-radius: 50%; display: grid; place-items: center; background: var(--q-bg); border: 1.5px solid var(--q-champagne); box-shadow: 0 6px 18px -6px rgba(11, 31, 24, .45), 0 0 0 4px var(--q-bg); transition: transform .25s var(--ease), box-shadow .25s var(--ease), background .25s var(--ease); }
+  .tabbar .orbtab .qtab .qmark { width: 46px; height: 46px; }
+  .tabbar .orbtab .qtab-label { font-weight: 600; letter-spacing: .06em; color: var(--q-ink); }
+  .tabbar .orbtab:active .qtab { transform: scale(.94); }
+  .tabbar .orbtab[aria-current="page"] .qtab { background: var(--q-champagne); box-shadow: 0 0 0 4px var(--q-bg), 0 8px 24px -4px rgba(201, 171, 114, .7); }
+  .tabbar .orbtab[aria-current="page"] .qtab-label { color: var(--q-ink); }
   body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
   .menu-sheet[data-open="true"] { position: fixed; inset: 0; z-index: 60; display: block; overflow-y: auto; background: var(--q-bg); padding: 0 24px calc(100px + env(safe-area-inset-bottom)); animation: sheetin .3s var(--ease) both; }
   .menu-sheet-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; height: var(--hdr); padding-top: var(--safe-top); background: var(--q-bg); }
@@ -1370,3 +1376,22 @@ hr { align-self: stretch; width: 100%; height: 0; margin: 1.2rem 0; border: 0; b
 .tv-sheet-list small { color: var(--q-muted); }
 .tv-series-open { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 .tv-series-open:hover, .tv-series-open:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+
+/* QÉRA replies: within Quintara vs beyond Quintara (from the web) */
+.bubble .qline { display: block; }
+.bubble .qline.gap { height: .55rem; }
+.bubble .qsec { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem; margin: .1rem 0 .35rem; padding-top: .45rem; border-top: 1px solid var(--q-line); }
+.bubble .qsec:first-child { border-top: 0; padding-top: 0; }
+.bubble .qsec b { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
+.bubble .qsec small { font-size: .74rem; color: var(--q-muted); }
+.bubble .qsec.within b { color: var(--q-accent); }
+.bubble .qsec.within b::before { content: '◆ '; color: var(--q-champagne); }
+.bubble .qsec.beyond b { color: var(--q-ink); }
+.bubble .qsec.beyond b::before { content: '↗ '; color: var(--q-muted); }
+.bubble .qline.in-within { padding-left: .7rem; border-left: 2px solid var(--q-champagne); }
+.bubble .qweb { padding: .45rem .7rem; margin: .3rem 0; border: 1px dashed var(--q-line); border-radius: 10px; }
+.bubble .qweb a { color: inherit; text-decoration: none; }
+.bubble .qweb a:hover b, .bubble .qweb a:focus-visible b { text-decoration: underline; }
+.bubble .qweb-snip { display: block; color: var(--q-muted); font-size: .9em; }
+.bubble .qweb-src { display: block; margin-top: .15rem; font-size: .74rem; color: var(--q-muted); }
+.bubble .qweb-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

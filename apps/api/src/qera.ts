@@ -22,6 +22,7 @@ import { search } from './search.ts';
 import { addMemory, bookPlan, createReminder, deleteMemory, getWeeklyBrief, memoryItems, previewPlanBooking, reminderWhen } from './chief.ts';
 import { marketNow, zonedInstant } from './time.ts';
 import { searchKnowledge } from './qera-control.ts';
+import type { WebSearch } from './web-search.ts';
 import { loadSettings } from './qera-gateway/model.ts';
 import type { GatewayQeraModel } from './qera-gateway/model.ts';
 
@@ -33,11 +34,15 @@ const NEEDS: Record<QeraToolName, Permission> = {
   book_experience: 'experiences.book', cancel_booking: 'experiences.book', create_concierge_request: 'concierge.request', request_connection: 'connections.request',
   about_quintara: 'qera.use', list_services: 'qera.use', recommend: 'qera.use', list_partner_bookings: 'privileges.use', create_itinerary: 'qera.use', book_partner: 'privileges.use', request_service: 'concierge.request',
   list_memory: 'qera.use', remember: 'profile.edit', forget: 'profile.edit', set_reminder: 'qera.use', weekly_brief: 'qera.use', book_plan: 'experiences.book',
-  search_knowledge: 'qera.use',
+  search_knowledge: 'qera.use', search_web: 'qera.use',
 };
 
 /** What a guest may ask QÉRA to look up. No actions, no member data, and nothing a visitor could not see. */
-const GUEST_TOOLS: QeraToolName[] = ['about_quintara', 'list_services', 'list_experiences', 'recommend', 'search', 'search_knowledge'];
+const GUEST_TOOLS: QeraToolName[] = ['about_quintara', 'list_services', 'list_experiences', 'recommend', 'search', 'search_knowledge', 'search_web'];
+
+/** How QÉRA reaches the internet. Set once when the app starts; without one, QÉRA keeps to Quintara. */
+let webSearch: WebSearch | null = null;
+export function useWebSearch(provider: WebSearch | null) { webSearch = provider; }
 
 /** Who QÉRA is talking to: an active member, or a signed-in guest account. Anyone else is turned away. */
 interface Viewer { userId: string; audience: QeraAudience }
@@ -179,6 +184,8 @@ function toolbox(db: Db, ctx: RequestContext, payments: PaymentProvider, marketI
     },
     weekly_brief: { run: async () => ({ data: await getWeeklyBrief(db, ctx) }) },
     search_knowledge: { run: async ({ query }: { query: string }) => ({ data: await searchKnowledge(db, guest ? 'guest' : 'member', marketId, query) }) },
+    // Beyond Quintara: information only. Nothing found here can be booked through QÉRA.
+    search_web: { run: async ({ query }: { query: string }) => ({ data: webSearch ? await webSearch.search(query, { limit: 4 }) : [] }) },
     book_plan: {
       summarise: async ({ documentId, partySize }: { documentId: string; partySize: number }) => {
         const preview = await previewPlanBooking(db, ctx, documentId, partySize);
@@ -233,7 +240,7 @@ function toolbox(db: Db, ctx: RequestContext, payments: PaymentProvider, marketI
     },
   };
   // What the Control Centre allows: knowledge on or off, and the autonomy level (below 3, nothing is proposed but a referral).
-  const allowed = (name: QeraToolName) => (name !== 'search_knowledge' || policy.knowledgeEnabled)
+  const allowed = (name: QeraToolName) => (name !== 'search_knowledge' || policy.knowledgeEnabled) && (name !== 'search_web' || webSearch !== null)
     && (policy.autonomyLevel >= 3 || QERA_TOOLS[name].kind === 'read' || ALWAYS_ALLOWED.includes(name))
     && (policy.autonomyLevel >= 2 || name !== 'create_itinerary');
   if (guest) return Object.fromEntries(Object.entries(all).filter(([name]) => GUEST_TOOLS.includes(name as QeraToolName) && allowed(name as QeraToolName))) as QeraToolbox;

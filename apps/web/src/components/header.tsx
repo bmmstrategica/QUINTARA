@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLive, usePermission, useResource, useSession } from '@quintara/app-core';
 import { openQeraMessenger, QeraMessenger } from './qera-messenger';
+import { QeraMark } from './qera-lodestar';
 import { CityPicker } from './city-picker';
 import { Menu, MenuSheet } from './menu';
 import { ThemeToggle } from './theme-toggle';
@@ -120,7 +121,7 @@ export function Header() {
         <Link href="/" aria-current={at('/') ? 'page' : undefined}><Icon name="home" size={22} />Home</Link>
         <Link href="/explore" aria-current={at('/explore') ? 'page' : undefined}><Icon name="compass" size={22} />Explore</Link>
         <Link className="orbtab" href={account ? '/qera' : '/join'} aria-current={at('/qera') ? 'page' : undefined}
-          onClick={(event) => { if (account && pathname !== '/qera' && openQeraMessenger()) event.preventDefault(); }}><span className="qtab" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-1.9z" /></svg></span>QÉRA</Link>
+          onClick={(event) => { if (account && pathname !== '/qera' && openQeraMessenger()) event.preventDefault(); }}><span className="qtab" aria-hidden="true"><QeraMark size={46} /></span><span className="qtab-label">QÉRA</span></Link>
         <Link href={isMember ? '/members' : '/apply'} aria-current={at('/members') ? 'page' : undefined}><Icon name="users" size={22} />Club</Link>
         <Link href={you} aria-current={(account ? inYou : at(you)) ? 'page' : undefined}><Icon name="user" size={22} />You</Link>
       </nav>

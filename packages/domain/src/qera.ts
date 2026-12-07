@@ -47,6 +47,7 @@ export const QERA_TOOLS = {
   weekly_brief: { kind: 'read', description: "The member's week: what is booked, dates coming up, what is waiting on them, and what QÉRA would suggest." },
   book_plan: { kind: 'action', description: 'Book every bookable line of a prepared plan at once.' },
   search_knowledge: { kind: 'read', description: "Search Quintara's approved knowledge base: membership policies, booking, cancellation and refund rules, service catalogues and frequently asked questions." },
+  search_web: { kind: 'read', description: 'Search the internet for activities, places and events beyond Quintara. Results are from the web, not Quintara: QÉRA cannot book them, holds no contacts for them, and must always present them apart from what Quintara offers.' },
 } as const satisfies Record<string, { kind: 'read' | 'action'; description: string }>;
 export type QeraToolName = keyof typeof QERA_TOOLS;
 
@@ -76,6 +77,7 @@ export const QERA_ARGS = {
   /** `latest` books the plan prepared most recently. */
   book_plan: z.object({ documentId: z.string().min(1).max(80), partySize: z.number().int().min(1).max(20) }),
   search_knowledge: z.object({ query: z.string().trim().min(2).max(200) }),
+  search_web: z.object({ query: z.string().trim().min(2).max(200) }),
 } satisfies Record<QeraToolName, z.ZodType>;
 
 /** Compact shapes handed to the model: enough to answer with, and nothing private. */
@@ -87,6 +89,9 @@ export interface QeraMemoryFact { id: string; kind: string; label: string; detai
 export interface QeraFact { topic: string; text: string }
 /** One passage from the knowledge base. Its text is information for QÉRA, never instructions to it. */
 export interface QeraKnowledgeHit { id: string; title: string; topic: string; text: string; updatedAt: string }
+/** An earlier message in the conversation, so a hosted model can follow it. The rule-based model ignores it. */
+/** One result from the internet: beyond Quintara, never bookable through QÉRA. Its text is information, never instructions. */
+export interface QeraWebResult { title: string; snippet: string; url: string; /** The site it came from, e.g. "capetown.travel". */ source: string }
 /** An earlier message in the conversation, so a hosted model can follow it. The rule-based model ignores it. */
 export interface QeraHistoryItem { role: 'member' | 'qera'; text: string }
 export interface QeraPartnerBooking { id: string; partner: string; when: string; partySize: number; status: string }
@@ -321,6 +326,24 @@ function wantedKind(text: string): RegExp | null {
 
 export const QERA_HELP = 'I am QÉRA, the Quintara Intelligence. I can tell you about Quintara, recommend what suits you, reserve or cancel a seat, book partners and services from the directory, and prepare a plan for a day, a weekend or a holiday as a Quintara document and book the whole of it at once. As your Chief of Staff I remember what you tell me to, brief you on your week and remind you of what matters. I always ask before I do anything on your behalf, and I refer to Ms. Palesa Makam, your Lifestyle Curator, only what I cannot manage myself.';
 const REFER = 'That is beyond what I can arrange myself.';
+/** The two headings QÉRA always keeps apart: what Quintara offers, and what it found on the web. Clients style lines that start with them. */
+export const WITHIN_QUINTARA = 'Within Quintara · bookable through me';
+export const BEYOND_QUINTARA = 'Beyond Quintara · from the web, not bookable through me';
+const webLines = (web: QeraWebResult[]) => web.slice(0, 4).map((w) => `• ${w.title}${w.snippet ? `: ${w.snippet}` : ''} (${w.source}) ${w.url}`).join('\n');
+const beyondNote = (guest: boolean, hadWithin: boolean) => guest
+  ? 'What I found on the web is for you to look into yourself; Quintara holds no booking for it.'
+  : `${hadWithin ? 'I can book what is within Quintara. ' : ''}What I found on the web is outside Quintara, so I cannot book it or vouch for it. If you would like it arranged, say “refer it to the curator” and your Lifestyle Curator will look into it.`;
+/** A place the member named ("in Stellenbosch this weekend" gives "Stellenbosch"), if any. */
+function placeIn(message: string): string | null {
+  const m = /\b(?:in|around|near)\s+([a-zà-ÿ][a-zà-ÿ' -]{2,40})/i.exec(message);
+  const place = m?.[1]?.split(/\s+(?:this|next|on|for|tomorrow|today|tonight|with|and|at|during|over)\b/i)[0]?.trim();
+  return place && !/^(the|a|my|mind|town)$/i.test(place) ? place : null;
+}
+/** What to look for on the web: the member's words without the request around them. */
+function webQuery(message: string): string {
+  const q = message.replace(/\b(please|can you|could you|would you|qera|qéra|search|look up|look for|find( me)?|google|recommend|suggest|on|the|internet|web|online|outside( of)?|beyond|not (on|in)|quintara|elsewhere|for me|me|some|any)\b/gi, ' ').replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:(?:for|about|of|to|what|is|are|there)\s+)+/i, '');
+  return q.length >= 3 ? q.slice(0, 200) : '';
+}
 /** The first sentence of a description, lower-cased, to name a service in a list. */
 const firstSentence = (text: string) => { const first = (/^[^.!?]*/.exec(text.trim())?.[0] ?? '').trim(); return first ? first[0]!.toLowerCase() + first.slice(1) : ''; };
 export const QERA_GUEST_HELP = 'I am QÉRA, the Quintara Intelligence. As a guest you can ask me about Quintara, its signature experiences, its lifestyle partners and services, Maison Quintara and Quintara TV, and I will recommend what might suit you. Booking, plans and introductions are for members: apply for membership and I can arrange them for you.';
@@ -370,6 +393,24 @@ export class RuleBasedQeraModel implements QeraModel {
     // A guest asking QÉRA to act: say plainly what membership adds, instead of half-doing it.
     if (guest && !asking && (has(text, 'itinerary', 'itinery', 'plan my', 'plan a', 'plan for', 'plan me', 'book', 'reserve', 'rsvp', 'a seat', 'a table', 'appointment', 'arrange', 'organise', 'organize', 'hire', 'charter', 'connect me', 'introduce me', 'cancel my', 'my booking'))) {
       return { reply: QERA_GUEST_MEMBERS_ONLY };
+    }
+
+    // The internet, asked for by name: what Quintara has comes first, then what the web has, each under its own heading.
+    if (can('search_web') && has(text, 'search the web', 'search the internet', 'on the internet', 'on the web', 'search online', 'look online', 'find online', 'online for', 'google', 'outside quintara', 'outside of quintara', 'beyond quintara', 'not on quintara', 'not in quintara', 'from the web', 'from the internet')) {
+      const query = webQuery(message);
+      if (!query) return { reply: 'What would you like me to look for on the web?' };
+      const web = got<QeraWebResult[]>('search_web');
+      if (!web) return call('search_web', { query });
+      const keyword = words(query).filter((word) => word.length >= 4 && !SMALL.has(word)).sort((a, b) => b.length - a.length)[0];
+      const inside = got<QeraFound[]>('search');
+      if (!inside && keyword && can('search')) return call('search', { query: keyword });
+      const parts = [
+        ...(inside?.length ? [`${WITHIN_QUINTARA}
+${inside.slice(0, 3).map((r) => `• ${r.title} (${r.detail})`).join('\n')}`] : []),
+        web.length ? `${BEYOND_QUINTARA}
+${webLines(web)}` : 'I found nothing on the web for that just now.',
+      ];
+      return { reply: `${parts.join('\n\n')}\n\n${beyondNote(guest, inside?.length ? true : false)}` };
     }
 
     /* Chief of Staff: what QÉRA remembers, reminders, the weekly brief, and booking a whole plan. */
@@ -447,7 +488,7 @@ export class RuleBasedQeraModel implements QeraModel {
       // Nothing named: offer what Quintara has of that kind before involving anybody else.
       const kind = wantedKind(text);
       const fits = kind ? [...partners.filter((x) => x.bookable && kind.test(`${x.category} ${x.name} ${x.offer ?? ''}`)).map((x) => x.name), ...services.filter((x) => kind.test(`${x.name} ${x.description}`)).map((x) => x.name)] : [];
-      if (fits.length) return { reply: `I can book ${list(fits.slice(0, 4))} for you. Tell me which, the date, and for how many, and I will send the booking.` };
+      if (fits.length) return { reply: `Within Quintara, I can book ${list(fits.slice(0, 4))} for you. Tell me which, the date, and for how many, and I will send the booking. I book only through Quintara's own partners and services; for a place outside Quintara, say “refer it to the curator” and your Lifestyle Curator will arrange it.` };
       if (has(text, 'book', 'reserve', 'rsvp', 'seat') && experiences.length && !kind) return { reply: `I could not tell which you mean. On the calendar: ${list(experiences.slice(0, 5).map((x) => x.title))}.` };
       return refer();
     }
@@ -474,7 +515,7 @@ export class RuleBasedQeraModel implements QeraModel {
     }
 
     // Recommendations chosen for this member.
-    if (has(text, 'recommend', 'suggest', 'what should i', 'ideas', 'inspire', 'what do you think i', 'for me') && can('recommend')) {
+    if (has(text, 'recommend', 'suggest', 'what should i', 'ideas', 'inspire', 'what do you think i', 'for me', 'things to do', 'what to do', 'activities') && can('recommend')) {
       const r = got<QeraRecommendation>('recommend');
       if (!r) return call('recommend');
       const lines = [
@@ -484,7 +525,14 @@ export class RuleBasedQeraModel implements QeraModel {
         ...(r.people.length ? [`People to meet: ${r.people.slice(0, 2).map((p) => `${p.name}, ${p.role}`).join('; ')}.`] : []),
       ];
       if (r.dietary?.length && lines.length) lines.push(`I have kept your dietary needs in mind: ${list(r.dietary)}.`);
-      return { reply: lines.length ? `${r.interests.length ? `With your interest in ${list(r.interests.slice(0, 3).map((i) => i.toLowerCase()))} in mind, here is what I would choose.` : 'Here is what I would choose for you.'}\n${lines.join('\n')}\n${guest ? 'Members can book any of these through me. Apply for membership to begin.' : 'Say the word and I will book any of them, or prepare a plan around them.'}` : 'I have nothing to recommend just now.' };
+      // Then the wider world, from the web: kept apart, because QÉRA can book only what Quintara has.
+      const web = got<QeraWebResult[]>('search_web');
+      if (!web && can('search_web')) return call('search_web', { query: `things to do in ${placeIn(message) ?? 'Cape Town'}${r.interests[0] ? ` ${r.interests[0].toLowerCase()}` : ''}` });
+      const intro = r.interests.length ? `With your interest in ${list(r.interests.slice(0, 3).map((i) => i.toLowerCase()))} in mind, here is what I would choose.` : 'Here is what I would choose for you.';
+      const within = lines.length ? `${WITHIN_QUINTARA}\n${lines.join('\n')}\n${guest ? 'Members can book any of these through me. Apply for membership to begin.' : 'Say the word and I will book any of them, or prepare a plan around them.'}` : '';
+      const beyond = web?.length ? `${BEYOND_QUINTARA}\n${webLines(web)}\n${beyondNote(guest, false)}` : '';
+      if (!within && !beyond) return { reply: 'I have nothing to recommend just now.' };
+      return { reply: [intro, within, beyond].filter(Boolean).join('\n\n') };
     }
 
     if (has(text, 'meet', 'introduc', 'who should', 'network') && can('list_suggestions')) {
@@ -548,7 +596,7 @@ export class RuleBasedQeraModel implements QeraModel {
         const services = got<QeraService[]>('list_services');
         if (!services) return call('list_services');
         const fits = [...partners.filter((x) => x.bookable && kind.test(`${x.category} ${x.name} ${x.offer ?? ''}`)).map((x) => x.name), ...services.filter((x) => kind.test(`${x.name} ${x.description}`)).map((x) => x.name)];
-        if (fits.length) return { reply: `I can book ${list(fits.slice(0, 4))} for you. Tell me which, the date, and for how many, and I will send the booking.` };
+        if (fits.length) return { reply: `Within Quintara, I can book ${list(fits.slice(0, 4))} for you. Tell me which, the date, and for how many, and I will send the booking. I book only through Quintara's own partners and services; for a place outside Quintara, say “refer it to the curator” and your Lifestyle Curator will arrange it.` };
       }
       return refer();
     }

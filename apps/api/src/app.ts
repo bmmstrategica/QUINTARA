@@ -29,6 +29,7 @@ import * as members from './members.ts';
 import * as messaging from './messaging.ts';
 import { payMembershipFee } from './membership.ts';
 import * as qera from './qera.ts';
+import type { WebSearch } from './web-search.ts';
 import * as qeraControl from './qera-control.ts';
 import { GatewayQeraModel } from './qera-gateway/model.ts';
 import type { LlmProvider, ProviderName } from './qera-gateway/providers.ts';
@@ -102,6 +103,8 @@ export interface AppConfig {
   qeraModel?: QeraModel;
   /** Hosted model providers with keys on the server. None: QÉRA runs on the rule-based model alone. */
   llmProviders?: Partial<Record<ProviderName, LlmProvider>>;
+  /** How QÉRA searches the internet for things beyond Quintara. None: QÉRA keeps to what Quintara offers. */
+  webSearch?: WebSearch | null;
   /** Messages to QÉRA allowed per member per minute. */
   qeraLimit?: number;
   /** First orders by guests allowed per address per minute. */
@@ -522,6 +525,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   // The model gateway: hosted models chosen in the QÉRA Control Centre, with the rule-based model as the fallback.
   const gateway = config.qeraModel ? null : new GatewayQeraModel(db, config.llmProviders ?? {}, new RuleBasedQeraModel());
   const qeraModel: QeraModel = config.qeraModel ?? gateway!;
+  qera.useWebSearch(config.webSearch ?? null);
   app.post<{ Params: { id: string } }>('/v1/qera/messages/:id/feedback', (request, reply) => noContent(qeraControl.giveFeedback(db, request.ctx, request.params.id, request.body), reply));
   /* ---------- Staff: the QÉRA Control Centre ---------- */
   app.get<{ Querystring: { days?: string } }>('/admin/v1/qera/dashboard', (request) => qeraControl.getDashboard(db, request.ctx, request.query.days));
