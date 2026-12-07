@@ -13,7 +13,7 @@ export default function AskPage() {
   if (status === 'ready' && !session && !guest) return <div className="cos-page"><p>QÉRA is for members and guests. <Link href="/join">Create a free guest account</Link> or <Link href="/sign-in">sign in</Link>.</p></div>;
   return (
     <div className="cos-page">
-      <Sh kick="Ask QÉRA" title="One conversation for everything."><p>English, French, German, Spanish and Portuguese, once QÉRA’s AI service is on</p></Sh>
+      <Sh kick="Ask QÉRA" title="One conversation for everything."><p>Ask, or delegate. I always ask before acting.</p></Sh>
       <section id="qera-chat" className="qera-chat" aria-label="Your conversation">
         <ResourceView resource={thread}>{(t) => (t ? <Chat initial={t} guest={!session} /> : null)}</ResourceView>
       </section>

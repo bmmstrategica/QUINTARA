@@ -256,6 +256,8 @@ export async function getDashboard(db: Db, ctx: RequestContext): Promise<ChiefDa
   const plan = plans.find((p) => p.key === planKey);
   return {
     greeting: brief.greeting, dateLabel: brief.dateLabel, city: brief.city, briefing, briefingMore,
+    time: new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: cat.zone }).format(now),
+    daypart: local.hour < 5 || local.hour >= 20 ? 'night' : local.hour < 9 ? 'dawn' : local.hour < 17 ? 'day' : 'dusk',
     stats: { priorities: priorities.length, meetings: meetingsN, active: handling.length, awaiting: attentionN },
     attention, priorities: priorities.slice(0, 6), meetings: [...meetings, ...todayQuintara].sort((a, b) => String(a.when ?? '').localeCompare(String(b.when ?? ''))), calendarConnected: brief.calendar.connected,
     handling: handling.slice(0, 8), completed, opportunities, plan: plan ? { key: plan.key, name: plan.name, status: plan.status } : null, personalisationPaused: prefs.paused,

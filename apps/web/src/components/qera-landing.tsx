@@ -7,7 +7,7 @@ import { longDay, PARTNER_BOOKING_STATUS_LABEL, QERA_GUEST_HELP } from '@quintar
 import type { BriefLink, QeraMemory, QeraReminder, QeraThread, QeraUsage, WeeklyBrief } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
 import { useRouter } from 'next/navigation';
-import { askQera, Capabilities, Connections, InConversation, LIcon, LodestarHero, TheSymbol, Trust } from '@/components/qera-lodestar';
+import { askQera, Capabilities, Connections, InConversation, LIcon, LodestarHero, QeraMark, TheSymbol, Trust } from '@/components/qera-lodestar';
 
 const GUEST_IDEAS = ['What is Quintara?', 'What experiences are open to guests?', 'What services are there?', 'How does membership work?'];
 const IDEAS = ['What does my week look like?', 'Remember that I am vegetarian', 'Plan a weekend for me', 'Book the whole plan for 2', 'What would you recommend for me?', 'Remind me to call the florist tomorrow at 10am', 'What services can you arrange?', 'Show my bookings'];
@@ -279,7 +279,7 @@ export function Chat({ initial, guest = false, onTurn }: { initial: QeraThread; 
       <div className="thread" role="log" aria-live="polite" aria-label="Conversation with QÉRA" style={{ maxWidth: 'none' }}>
         {thread.messages.length === 0 ? <div className="bubble">{guest ? QERA_GUEST_HELP : `${greeting()}. What would you like me to handle?`}</div> : null}
         {thread.messages.map((m) => (
-          <div key={m.id} className={`bubble ${m.role === 'member' ? 'mine' : ''}`}>
+          <div key={m.id} className={`bubble-row ${m.role === 'member' ? 'mine' : 'qera'}`}>{m.role === 'qera' ? <QeraMark size={28} /> : null}<div className={`bubble ${m.role === 'member' ? 'mine' : ''}`}>
             {m.text}{m.via === 'whatsapp' ? <small className="via">On WhatsApp</small> : null}
             {m.role === 'qera' ? (
               <span className="rate" role="group" aria-label="Was this helpful?">
@@ -287,9 +287,9 @@ export function Chat({ initial, guest = false, onTurn }: { initial: QeraThread; 
                 <button type="button" aria-pressed={m.feedback === false} disabled={rate.pending} onClick={() => void rateReply(m.id, false)}>Not helpful</button>
               </span>
             ) : null}
-          </div>
+          </div></div>
         ))}
-        {busy ? <div className="bubble muted" role="status">One moment</div> : null}
+        {busy ? <div className="bubble-row qera"><QeraMark size={28} /><div className="bubble typing" role="status"><span className="vh">QÉRA is writing</span><i /><i /><i /></div></div> : null}
         <div ref={end} />
       </div>
       {thread.pending ? (
@@ -307,6 +307,7 @@ export function Chat({ initial, guest = false, onTurn }: { initial: QeraThread; 
       <form className="composer qera-composer" onSubmit={(event) => { event.preventDefault(); void submit(text); }}>
         <textarea aria-label="Message QÉRA" rows={1} value={text} maxLength={1000} disabled={exhausted} placeholder={exhausted ? 'Apply for membership to keep talking to QÉRA' : guest ? 'Ask about Quintara' : 'Ask, or delegate something to QÉRA'} onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void submit(text); } }} />
+         <button type="button" className="mic" aria-label="Speak to QÉRA" onClick={() => window.dispatchEvent(new Event('qera:voice'))}><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" /></svg></button>
         <button className="send" aria-label="Send" disabled={busy || exhausted || !text.trim()}><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
       </form>
       {documents.data?.length ? (

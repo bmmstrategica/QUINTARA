@@ -517,6 +517,14 @@ progress { accent-color: var(--q-champagne); height: 4px; }
 /* ---------- Conversations ---------- */
 .thread { display: flex; flex-direction: column; gap: .6rem; max-width: 44rem; margin: 1rem 0; }
 .bubble { align-self: flex-start; max-width: 85%; padding: .65rem 1rem; background: var(--q-surface); border: 1px solid var(--q-line); border-radius: 18px 18px 18px 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble-row { display: flex; gap: .6rem; align-items: flex-end; }
+.bubble-row.mine { justify-content: flex-end; }
+.bubble-row .qmark { flex: none; margin-bottom: 2px; }
+.bubble-row .bubble { max-width: min(85%, 38rem); }
+.bubble.typing { display: inline-flex; gap: 4px; align-items: center; padding: .85rem 1rem; }
+.bubble.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--q-muted); animation: qtyping 1.2s infinite; }
+.bubble.typing i:nth-child(3) { animation-delay: .2s; } .bubble.typing i:nth-child(4) { animation-delay: .4s; }
+@keyframes qtyping { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 .bubble.mine { align-self: flex-end; background: var(--q-green); color: var(--q-ivory); border-color: transparent; border-radius: 18px 18px 4px 18px; }
 .bubble small { display: block; opacity: .72; font-size: .78rem; margin-top: 2px; }
 .bubble .via { display: block; margin-top: .35rem; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }

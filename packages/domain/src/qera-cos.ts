@@ -74,6 +74,9 @@ export interface CosApproval {
 /** The Chief of Staff dashboard. */
 export interface ChiefDashboard {
   greeting: string;
+  /** The time where the member is (HH:MM), and the part of the day, for the sky and the timeline. */
+  time: string;
+  daypart: 'dawn' | 'day' | 'dusk' | 'night';
   dateLabel: string;
   city: string;
   briefing: string;
