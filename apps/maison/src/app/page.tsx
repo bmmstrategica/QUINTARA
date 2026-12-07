@@ -171,7 +171,7 @@ export default function MaisonPage() {
             {MAISON_CATEGORIES.map((c) => {
               const n = countIn(c.label), cover = coverOf(c.label);
               return (
-                <button key={c.key} className="dept" disabled={products.status === 'ready' && n === 0} aria-label={`${c.label}: ${n ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : 'arriving soon'}`} onClick={() => choose(c.label)}>
+                <button key={c.key} className="dept" disabled={products.status === 'ready' && n === 0} onClick={() => choose(c.label)}>
                   <span className="dept-pic">{cover ? <Picture product={cover} sizes="(max-width: 560px) 46vw, 18vw" /> : <img className="picture" src={scenePath(MAISON_CATEGORY_SCENE[c.label] ?? 'weekender', 800)} alt="" loading="lazy" decoding="async" />}</span>
                   <b>{c.label}</b>
                   <small>{n ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : 'Arriving soon'}</small>

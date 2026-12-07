@@ -11,6 +11,7 @@
   --ink: #0A0B0C;        /* Quintara obsidian: text */
   --muted: #5C5A55;      /* secondary text, over 6:1 on ivory */
   --brass: #A88A55;      /* champagne, deepened for hairlines on ivory */
+  --brass-text: #7D6331; /* champagne deep enough for small text on ivory (over 4.5:1) */
   --brass-light: #C9AB72;/* Quintara champagne, on green */
   --line: #DDD6C8;
   --danger: #8C2F25;
@@ -213,7 +214,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--green); }
 .departments { padding: clamp(3.5rem, 8vw, 6rem) clamp(1rem, 6vw, 5rem) 0; }
 .departments header { margin-bottom: 2rem; }
 .departments h2 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1; }
-.eyebrow { margin: 0 0 0.6rem; font: italic 500 1.15rem var(--display); color: var(--brass); }
+.eyebrow { margin: 0 0 0.6rem; font: italic 500 1.15rem var(--display); color: var(--brass-text); }
 .depts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(10.5rem, 1fr); gap: clamp(1rem, 2vw, 1.6rem); overflow-x: auto; padding-bottom: 0.8rem; scroll-snap-type: x mandatory; }
 .dept { display: flex; flex-direction: column; gap: 0.35rem; background: none; border: 0; padding: 0; text-align: left; scroll-snap-align: start; color: var(--ink); }
 .dept-pic { display: block; aspect-ratio: 3 / 4; border-radius: var(--arch); overflow: hidden; background: var(--pearl); margin-bottom: 0.5rem; }
@@ -232,4 +233,4 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--green); }
 .filters.subs { margin-bottom: 2rem; }
 .filters.subs button { font-size: 0.85rem; padding: 0.3rem 0.85rem; }
 .collection .filters:last-of-type { margin-bottom: 2.2rem; }
-.piece .kind { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-bottom: -0.5rem; }
+.piece .kind { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass-text); margin-bottom: -0.5rem; }
