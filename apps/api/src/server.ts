@@ -24,6 +24,7 @@ import { eraseDueAccounts } from './privacy.ts';
 import { checkDeployment } from './preflight.ts';
 import { purgeExpiredData, retentionFromEnv } from './retention.ts';
 import { runChiefOfStaff } from './chief.ts';
+import { runAutopilot, runRadar } from './qera-cos.ts';
 import { httpCalendarFetcher, syncDueCalendars } from './calendar.ts';
 import { seed } from './seed.ts';
 import { CloudApiWhatsAppProvider, MockWhatsAppProvider } from './whatsapp.ts';
@@ -203,6 +204,9 @@ const housekeeping = setInterval(() => {
   if (objects) void purgeDeletedMedia(db, objects).then((n) => { if (n) app.log.info(`Removed the files of ${n} deleted photograph(s).`); }).catch((error) => app.log.error(error));
   // QÉRA as Chief of Staff: due reminders, the Monday brief, dates coming up and tomorrow's bookings.
   void runChiefOfStaff(db).catch((error) => app.log.error(error));
+  // QÉRA Radar (what members asked QÉRA to watch) and Autopilot (what they delegated): checked each minute, each
+  // watch at most every ten minutes, each delegation when it is due.
+  void runRadar(db).then(() => runAutopilot(db)).catch((error) => app.log.error(error));
   // Members' calendars, read again every half hour for the daily brief.
   void syncDueCalendars(db, calendarConfig).catch((error) => app.log.error(error));
   // Membership renewals: reminders, charges that are due, and lapses. Not run in production while payments are the

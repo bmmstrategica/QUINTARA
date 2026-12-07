@@ -33,7 +33,7 @@ for (const theme of ['dark', 'light'] as const) {
       await page.locator('input[type=email]').fill('thandi@example.com');
       await page.getByRole('button', { name: 'Sign in' }).click();
       await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
-      for (const path of ['/', '/experiences', '/bookings', '/profile', '/messages', '/notifications', '/concierge', '/members', '/qera', '/business', '/search?q=cape']) { await page.goto(WEB + path); await check(page, `web member ${path}`); }
+      for (const path of ['/', '/experiences', '/bookings', '/profile', '/messages', '/notifications', '/concierge', '/members', '/qera', '/qera/ask', '/qera/plan', '/qera/discover', '/qera/radar', '/qera/people', '/qera/profile', '/business', '/search?q=cape']) { await page.goto(WEB + path); await check(page, `web member ${path}`); }
       await page.goto(`${WEB}/experiences`);
       await page.locator('article.item-row').first().getByRole('heading').getByRole('link').click();
       await check(page, 'web experience detail');

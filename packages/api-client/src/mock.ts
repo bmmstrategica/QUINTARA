@@ -1453,6 +1453,8 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
         return qeraThread();
       }),
 
+    // The Chief of Staff features need the real API: offline, they say so.
+    qera: () => call(() => { throw new ApiError('not_found', 'This part of QÉRA needs the Quintara service.'); }),
     clearQeraThread: () => call(() => { if (asGuest()) { state.guestQera = []; return; } requireMember('qera.use'); state.qera = { messages: [], pending: null }; }),
     listQeraDocuments: () => call(() => { requireMember('qera.use'); return state.documents.map(({ content: _content, ...summary }) => summary); }),
     getQeraDocument: (id) => call(() => { requireMember('qera.use'); const found = state.documents.find((d) => d.id === id); if (!found) throw new ApiError('not_found', 'This document is not available.'); return found; }),
@@ -1793,7 +1795,7 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
         run: async ({ experienceId, seats }: { experienceId: string; seats: number }) => {
           const b = await api.bookExperience(experienceId, seats);
           const next = b.status === 'awaiting_payment' ? ` Your seats are held: pay ${formatMoney(b.amountDueMinor, b.currency)} under Bookings to confirm them.` : b.status === 'confirmed' ? ` Your ticket code is ${b.ticketCode}.` : '';
-          return { text: `Done. ${b.experienceTitle}: ${BOOKING_STATUS_LABEL[b.status].toLowerCase()}.${next}` };
+          return { text: `${b.status === 'confirmed' ? 'Consider it arranged.' : 'Done.'} ${b.experienceTitle}: ${BOOKING_STATUS_LABEL[b.status].toLowerCase()}.${next}` };
         },
       },
       cancel_booking: {

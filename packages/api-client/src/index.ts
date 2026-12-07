@@ -238,6 +238,11 @@ export interface QuintaraApi {
   /** The member's thumbs up or down on one of QÉRA's replies. Seen only by Quintara, to improve QÉRA. */
   rateQeraReply(messageId: string, helpful: boolean): Promise<void>;
   clearQeraThread(): Promise<void>;
+  /**
+   * QÉRA, Your Chief of Staff: the dashboard, Plan, Discover, Radar, Autopilot, the profile, Find My People, Split the
+   * Bill and Lens. `path` is under /v1/qera (for example '/chief'); the shapes are in @quintara/domain (qera-cos.ts).
+   */
+  qera<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T>;
   /** Plans and itineraries QÉRA has prepared for the member. */
   listQeraDocuments(): Promise<QeraDocumentSummary[]>;
   getQeraDocument(id: string): Promise<QeraDocument>;

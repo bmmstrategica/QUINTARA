@@ -18,9 +18,14 @@ export type LlmMessage =
 export interface LlmRequest { model: string; system: string; messages: LlmMessage[]; tools: LlmToolSpec[]; maxTokens: number; timeoutMs: number }
 export interface LlmResponse { text?: string; toolCall?: { name: string; args: Record<string, unknown> }; inputTokens: number; outputTokens: number }
 
+/** One photograph and a question about it (QÉRA Lens). No tools: the answer is text. */
+export interface VisionRequest { model: string; system: string; prompt: string; image: { mime: string; data: string }; maxTokens: number; timeoutMs: number }
+
 export interface LlmProvider {
   readonly name: ProviderName;
   complete(request: LlmRequest): Promise<LlmResponse>;
+  /** Looks at a photograph. Each hosted provider here can; a stand-in may not. */
+  see?(request: VisionRequest): Promise<LlmResponse>;
 }
 
 /** A provider's answer that was not a success. The message is kept short and never includes the key. */
@@ -74,6 +79,15 @@ export class AnthropicProvider implements LlmProvider {
     const text = blocks.filter((b) => b.type === 'text').map((b) => String(b.text)).join('\n').trim();
     return { ...(use ? { toolCall: { name: String(use.name), args: (use.input ?? {}) as Record<string, unknown> } } : {}), ...(text ? { text } : {}), ...usage };
   }
+  async see(r: VisionRequest): Promise<LlmResponse> {
+    const out = await post(this.name, this.fetcher, `${this.baseUrl}/v1/messages`, { 'x-api-key': this.apiKey, 'anthropic-version': '2023-06-01' }, {
+      model: r.model, max_tokens: r.maxTokens, system: r.system,
+      messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: r.image.mime, data: r.image.data } }, { type: 'text', text: r.prompt }] }],
+    }, r.timeoutMs);
+    if (out?.stop_reason === 'refusal') return { text: 'I am sorry, I cannot help with that photograph.', inputTokens: 0, outputTokens: 0 };
+    const text = (Array.isArray(out?.content) ? out.content : []).filter((b: any) => b.type === 'text').map((b: any) => String(b.text)).join('\n').trim();
+    return { text, inputTokens: Number(out?.usage?.input_tokens ?? 0), outputTokens: Number(out?.usage?.output_tokens ?? 0) };
+  }
 }
 
 /** OpenAI's Chat Completions API, with function calling. */
@@ -101,6 +115,14 @@ export class OpenAIProvider implements LlmProvider {
     if (call) { try { args = JSON.parse(call.arguments || '{}'); } catch { throw new ProviderError(this.name, null, 'tool arguments were not valid JSON'); } }
     const text = typeof message.content === 'string' ? message.content.trim() : '';
     return { ...(call ? { toolCall: { name: String(call.name), args } } : {}), ...(text ? { text } : {}), inputTokens: Number(out?.usage?.prompt_tokens ?? 0), outputTokens: Number(out?.usage?.completion_tokens ?? 0) };
+  }
+  async see(r: VisionRequest): Promise<LlmResponse> {
+    const out = await post(this.name, this.fetcher, `${this.baseUrl}/v1/chat/completions`, { authorization: `Bearer ${this.apiKey}` }, {
+      model: r.model, max_completion_tokens: r.maxTokens,
+      messages: [{ role: 'system', content: r.system }, { role: 'user', content: [{ type: 'text', text: r.prompt }, { type: 'image_url', image_url: { url: `data:${r.image.mime};base64,${r.image.data}` } }] }],
+    }, r.timeoutMs);
+    const content = out?.choices?.[0]?.message?.content;
+    return { text: typeof content === 'string' ? content.trim() : '', inputTokens: Number(out?.usage?.prompt_tokens ?? 0), outputTokens: Number(out?.usage?.completion_tokens ?? 0) };
   }
 }
 
@@ -130,6 +152,15 @@ export class GeminiProvider implements LlmProvider {
     const fn = parts.find((p) => p.functionCall)?.functionCall;
     const text = parts.filter((p) => typeof p.text === 'string').map((p) => p.text).join('\n').trim();
     return { ...(fn ? { toolCall: { name: String(fn.name), args: (fn.args ?? {}) as Record<string, unknown> } } : {}), ...(text ? { text } : {}), inputTokens: Number(out?.usageMetadata?.promptTokenCount ?? 0), outputTokens: Number(out?.usageMetadata?.candidatesTokenCount ?? 0) };
+  }
+  async see(r: VisionRequest): Promise<LlmResponse> {
+    const out = await post(this.name, this.fetcher, `${this.baseUrl}/v1beta/models/${encodeURIComponent(r.model)}:generateContent`, { 'x-goog-api-key': this.apiKey }, {
+      systemInstruction: { parts: [{ text: r.system }] },
+      contents: [{ role: 'user', parts: [{ inlineData: { mimeType: r.image.mime, data: r.image.data } }, { text: r.prompt }] }],
+      generationConfig: { maxOutputTokens: r.maxTokens },
+    }, r.timeoutMs);
+    const parts: any[] = out?.candidates?.[0]?.content?.parts ?? [];
+    return { text: parts.filter((p) => typeof p.text === 'string').map((p) => p.text).join('\n').trim(), inputTokens: Number(out?.usageMetadata?.promptTokenCount ?? 0), outputTokens: Number(out?.usageMetadata?.candidatesTokenCount ?? 0) };
   }
 }
 

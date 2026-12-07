@@ -1667,6 +1667,7 @@ export function sectionText(list: readonly SectionCopy[] | undefined, key: Secti
 
 export * from './qera.ts';
 export * from './qera-control.ts';
+export * from './qera-cos.ts';
 export * from './whatsapp.ts';
 
 /* ---------- Paying through a hosted checkout ---------- */

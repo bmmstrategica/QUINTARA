@@ -181,6 +181,7 @@ export function createHttpApi(options: HttpApiOptions): QuintaraApi {
     confirmQeraProposal: (proposalId) => request('POST', `/v1/qera/proposals/${id(proposalId)}/confirm`),
     cancelQeraProposal: (proposalId) => request('POST', `/v1/qera/proposals/${id(proposalId)}/cancel`),
     clearQeraThread: () => request('DELETE', '/v1/qera'),
+    qera: (method, path, body) => request(method, `/v1/qera${path.startsWith('/') ? path : `/${path}`}`, body),
     listQeraDocuments: () => request('GET', '/v1/qera/documents'),
     getQeraDocument: (documentId) => request('GET', `/v1/qera/documents/${id(documentId)}`),
     deleteQeraDocument: (documentId) => request('DELETE', `/v1/qera/documents/${id(documentId)}`),

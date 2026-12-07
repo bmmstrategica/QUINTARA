@@ -540,7 +540,7 @@ function contract(name: string, fresh: () => Promise<QuintaraApi> | QuintaraApi)
       const second = await api.sendQeraMessage('Book 2 seats at The Executive Yacht Club');
       await assert.rejects(api.confirmQeraProposal(first.pending!.id), fails('conflict'));
       const done = await api.confirmQeraProposal(second.pending!.id);
-      assert.ok(done.messages.at(-1)!.text.startsWith('Done. The Executive Yacht Club: confirmed.') && done.pending === null);
+      assert.ok(done.messages.at(-1)!.text.startsWith('Consider it arranged. The Executive Yacht Club: confirmed.') && done.pending === null);
       const booking = (await api.listBookings()).find((b) => b.experienceTitle === 'The Executive Yacht Club')!;
       assert.deepEqual([booking.seats, booking.status], [2, 'confirmed']);
       await assert.rejects(api.confirmQeraProposal(second.pending!.id), fails('conflict'));     // once only

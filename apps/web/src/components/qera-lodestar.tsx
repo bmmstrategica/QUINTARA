@@ -24,7 +24,7 @@ export function askQera(text?: string) {
 export function askQeraElsewhere(router: { push: (href: string) => void }, text: string, signedIn: boolean) {
   // Signed in, the question opens QÉRA's messenger box over the page; the full page is the fallback.
   if (signedIn && openQeraMessenger(text.slice(0, 300))) return;
-  router.push(signedIn ? `/qera?ask=${encodeURIComponent(text.slice(0, 300))}#qera-chat` : '/join');
+  router.push(signedIn ? `/qera/ask?ask=${encodeURIComponent(text.slice(0, 300))}` : '/join');
 }
 
 /** The Lodestar: a four-point star inside the ring and tail of a Q, white on heritage green. */

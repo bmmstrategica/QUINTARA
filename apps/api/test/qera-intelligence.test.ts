@@ -168,7 +168,7 @@ describe('model gateway', () => {
     assert.equal((await desk('POST', '/admin/v1/qera/prompts', { body: 'x'.repeat(60) })).status, 403);
     await admin('POST', '/admin/v1/qera/prompts/built-in/publish');
     await api.sendQeraMessage('Hello again');
-    assert.ok(anthropic.requests[1]!.system.startsWith('You are QÉRA, the Quintara Intelligence'));
+    assert.ok(anthropic.requests[1]!.system.startsWith('You are QÉRA, Your Chief of Staff'));
     await settings({ llmEnabled: false });
   });
 

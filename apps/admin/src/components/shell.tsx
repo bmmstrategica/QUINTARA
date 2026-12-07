@@ -119,6 +119,8 @@ export const NAV: [group: string, items: NavItem[]][] = [
   ]],
   ['Intelligence', [
     { href: '/qera', label: 'QÉRA control centre', icon: 'spark', perms: ['admin.qera.view'] },
+    { href: '/qera/plans', label: 'QÉRA plans and rates', icon: 'card', perms: ['admin.qera.view'] },
+    { href: '/partners/intelligence', label: 'QÉRA for partners', icon: 'chart', perms: ['admin.providers.manage'] },
   ]],
   ['Organisation', [
     { href: '/cities', label: 'Cities', icon: 'globe', perms: ['admin.markets.manage'] },

@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 const WEB = 'http://localhost:3000';
-const START = ['/', '/experiences', '/lifestyle', '/members', '/concierge', '/qera', '/qera/today', '/qera/calendar', '/qera/memory', '/qera/whatsapp',
+const START = ['/', '/experiences', '/lifestyle', '/members', '/concierge', '/qera', '/qera/ask', '/qera/plan', '/qera/discover', '/qera/radar', '/qera/people', '/qera/profile', '/qera/today', '/qera/calendar', '/qera/memory', '/qera/whatsapp',
   '/bookings', '/boutique', '/business', '/messages', '/notifications', '/profile', '/account', '/search', '/tv', '/apply', '/join', '/sign-in', '/membership'];
 // Pages that act when opened (signing out, a payment's return) are not visited from a link.
 const SKIP = [/^\/sign-out/, /^\/payments\/return/, /^\/partner-booking\//];

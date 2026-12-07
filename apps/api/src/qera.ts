@@ -209,7 +209,7 @@ function toolbox(db: Db, ctx: RequestContext, payments: PaymentProvider, marketI
         const b = await bookExperience(db, ctx, experienceId, seats);
         await db.query(`UPDATE experience_bookings SET source = 'qera' WHERE id = $1`, [b.id]);
         const next = b.status === 'awaiting_payment' ? ` Your seats are held: pay ${formatMoney(b.amountDueMinor, b.currency)} under Bookings to confirm them.` : b.status === 'confirmed' ? ` Your ticket code is ${b.ticketCode}.` : '';
-        return { text: `Done. ${b.experienceTitle}: ${BOOKING_STATUS_LABEL[b.status].toLowerCase()}.${next}` };
+        return { text: `${b.status === 'confirmed' ? 'Consider it arranged.' : 'Done.'} ${b.experienceTitle}: ${BOOKING_STATUS_LABEL[b.status].toLowerCase()}.${next}` };
       },
     },
     cancel_booking: {

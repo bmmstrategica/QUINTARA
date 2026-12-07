@@ -372,7 +372,7 @@ test('the committee admits an applicant as a Quintara Charter Member: no fee, a 
 test('QÉRA plans a weekend as a document, and books a seat once the member says yes', async ({ page }) => {
   page.on('dialog', (dialog) => void dialog.accept());
   await webSignIn(page, 'sipho@example.com');
-  await page.goto(`${WEB}/qera`);
+  await page.goto(`${WEB}/qera/ask`);
   const ask = async (text: string) => {
     await page.getByLabel('Message QÉRA').fill(text);
     await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -387,6 +387,7 @@ test('QÉRA plans a weekend as a document, and books a seat once the member says
   await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible();
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.waitForURL(/\/qera$/);
+  await page.goto(`${WEB}/qera/ask`);
 
   // A booking is only made once the member agrees.
   await ask('Please book two seats at The Executive Yacht Club');
@@ -394,8 +395,8 @@ test('QÉRA plans a weekend as a document, and books a seat once the member says
   await expect(waiting).toContainText('The Executive Yacht Club');
   await page.goto(`${WEB}/bookings`);
   await expect(page.locator('article.item-row').filter({ hasText: 'The Executive Yacht Club' })).toHaveCount(0);
-  await page.goto(`${WEB}/qera`);
-  await page.getByRole('group', { name: 'Waiting for your answer' }).getByRole('button', { name: 'Yes, go ahead' }).click();
+  await page.goto(`${WEB}/qera/ask`);
+  await page.getByRole('group', { name: 'Waiting for your answer' }).getByRole('button', { name: 'Yes, proceed' }).click();
   await expect(page.getByRole('group', { name: 'Waiting for your answer' })).toHaveCount(0);
   await page.goto(`${WEB}/bookings`);
   await expect(page.locator('article.item-row').filter({ hasText: 'The Executive Yacht Club' })).toContainText('2 seats');
@@ -614,7 +615,7 @@ test('Ask QÉRA in the header opens QÉRA as a messenger box over the page, in t
   await expect(box.getByLabel('Message QÉRA')).toHaveValue('');
   // The same conversation is on the QÉRA page.
   await box.getByRole('link', { name: /Your Chief of Staff/ }).click();
-  await page.waitForURL(/\/qera$/);
+  await page.waitForURL(/\/qera\/ask$/);
   await expect(page.getByRole('log', { name: 'Conversation with QÉRA' })).toContainText('What does my week look like?');
 });
 

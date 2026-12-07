@@ -146,7 +146,7 @@ export function QeraMessenger() {
           <header className="qmsg-h">
             <button type="button" className="qmsg-back" aria-label="Close QÉRA" onClick={close}><Svg size={20}><path d="M15 5l-7 7 7 7" /></Svg></button>
             <span className="qmsg-av"><QeraMark size={44} /><i aria-hidden="true" /></span>
-            <Link className="qmsg-t" href="/qera" onClick={() => setOpen(false)}>
+            <Link className="qmsg-t" href={isGuest ? "/qera/ask" : "/qera/ask"} onClick={() => setOpen(false)}>
               <b id="qmsg-title">QÉRA</b><small>{isGuest ? 'The Quintara Intelligence' : 'Your Chief of Staff'} · online</small>
             </Link>
             {isGuest ? null : (
