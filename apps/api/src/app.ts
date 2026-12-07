@@ -63,6 +63,7 @@ import * as privacy from './privacy.ts';
 import type { PaymentProvider } from './payments.ts';
 import * as tv from './tv.ts';
 import { registerFinanceRoutes } from './finance/routes.ts';
+import { registerPeopleRoutes } from './people-routes.ts';
 import * as calendar from './calendar.ts';
 import type { CalendarConfig } from './calendar.ts';
 import { getDailyBrief } from './daily.ts';
@@ -844,6 +845,8 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   app.get('/admin/v1/insights', (request) => insights.getInsights(db, request.ctx, request.query));
   // The Finance & Financial Intelligence Centre.
   registerFinanceRoutes(app, db, config.financeKey ?? 'development-only-finance-document-key-do-not-use');
+  // Admin & Human Resources, Legal Affairs and the company data room.
+  registerPeopleRoutes(app, db, config.financeKey ?? 'development-only-finance-document-key-do-not-use');
   app.get('/admin/v1/insights/export', async (request, reply) => {
     const csv = await insights.insightsCsv(db, request.ctx, request.query);
     return reply.type('text/csv; charset=utf-8').header('content-disposition', `attachment; filename="quintara-insights-${new Date().toISOString().slice(0, 10)}.csv"`).send(csv);

@@ -84,7 +84,7 @@ export function can(session: Pick<Session, 'roles'> | null, permission: Permissi
  * (the keys predate the full set of roles and are kept so stored accounts keep their meaning). Staff keys must never
  * equal a member role key (ROLES): both live in user_roles, and `executive` is already a member's business role.
  */
-export const STAFF_ROLES = ['admin', 'executive_admin', 'membership', 'experiences', 'concierge', 'finance', 'content', 'support', 'board', 'ceo', 'cfo', 'accountant', 'auditor', 'shareholder'] as const;
+export const STAFF_ROLES = ['admin', 'executive_admin', 'membership', 'experiences', 'concierge', 'finance', 'content', 'support', 'board', 'ceo', 'cfo', 'accountant', 'auditor', 'shareholder', 'hr', 'legal'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export const STAFF_PERMISSIONS = [
@@ -125,6 +125,18 @@ export const STAFF_PERMISSIONS = [
   'admin.finance.audit',
   // Investor reporting: investor reports, the cap table and capital deployment, as approved for investors.
   'admin.finance.investor',
+  // Admin & Human Resources: people, job descriptions, recruitment, tasks and KPIs (without salaries).
+  'admin.hr.view',
+  // Managing people: adding and changing employees, salaries, hiring, and generating their contracts.
+  'admin.hr.manage',
+  // Legal Affairs: reading contracts and templates.
+  'admin.legal.view',
+  // Drafting, sending and recording contracts, and editing the templates.
+  'admin.legal.manage',
+  // The company data room: reading its documents (restricted ones and HR files need more).
+  'admin.dataroom.view',
+  // Adding, replacing and removing documents in the data room, including restricted ones.
+  'admin.dataroom.manage',
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
@@ -133,7 +145,7 @@ export const STAFF_ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly StaffPe
   // Super Administrator: everything, including staff accounts, cities and the full audit log.
   admin: [...STAFF_PERMISSIONS],
   // Executive Administrator: runs the club day to day and sees the whole picture; does not manage staff or cities.
-  executive_admin: ['admin.insights.view', 'admin.audit.view', 'admin.applications.review', 'admin.members.manage', 'admin.finance.manage', 'admin.business.manage', 'admin.experiences.manage', 'admin.bookings.manage', 'admin.finance.view', 'admin.finance.investor'],
+  executive_admin: ['admin.insights.view', 'admin.audit.view', 'admin.applications.review', 'admin.members.manage', 'admin.finance.manage', 'admin.business.manage', 'admin.experiences.manage', 'admin.bookings.manage', 'admin.finance.view', 'admin.finance.investor', 'admin.hr.view', 'admin.legal.view', 'admin.dataroom.view'],
   // Membership Manager: applications, the application form, members and their roles.
   membership: ['admin.applications.review', 'admin.members.manage'],
   // Experiences Manager: experiences, pricing and availability, guest lists, reservations and check-in.
@@ -148,23 +160,27 @@ export const STAFF_ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly StaffPe
   // Support Administrator: helps members with requests and at the door.
   support: ['admin.concierge.manage', 'admin.bookings.manage'],
   // Board member: the Finance Centre and investor reporting, read only, with the business figures.
-  board: ['admin.finance.view', 'admin.finance.investor', 'admin.insights.view'],
+  board: ['admin.finance.view', 'admin.finance.investor', 'admin.insights.view', 'admin.dataroom.view'],
   // Chief Executive: the figures and the Finance Centre, and approves (a second pair of eyes on the CFO's books).
-  ceo: ['admin.finance.view', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view'],
+  ceo: ['admin.finance.view', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view', 'admin.hr.view', 'admin.hr.manage', 'admin.legal.view', 'admin.dataroom.view'],
   // Chief Financial Officer: the whole Finance Centre, payments, tiers and renewals.
-  cfo: ['admin.finance.manage', 'admin.finance.view', 'admin.finance.post', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view'],
+  cfo: ['admin.finance.manage', 'admin.finance.view', 'admin.finance.post', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view', 'admin.hr.view', 'admin.legal.view', 'admin.dataroom.view'],
   // Accountant: keeps the books (journals as drafts, banking, bills, payroll, budgets); cannot approve their own work.
   accountant: ['admin.finance.view', 'admin.finance.post'],
   // External auditor: reads everything in the Finance Centre and the audit log, and signs reports off as audited.
-  auditor: ['admin.finance.view', 'admin.finance.audit', 'admin.audit.view'],
+  auditor: ['admin.finance.view', 'admin.finance.audit', 'admin.audit.view', 'admin.legal.view', 'admin.dataroom.view'],
   // Investor (key `shareholder`, as `investor` is a member's role): investor reports, the cap table and capital deployment, once approved. Nothing else.
   shareholder: ['admin.finance.investor'],
+  // Human Resources Manager: people, salaries, recruitment, tasks and KPIs, and staff contracts on hiring.
+  hr: ['admin.hr.view', 'admin.hr.manage', 'admin.legal.view', 'admin.dataroom.view'],
+  // Legal Counsel: contracts and templates, and the company data room.
+  legal: ['admin.legal.view', 'admin.legal.manage', 'admin.dataroom.view', 'admin.dataroom.manage', 'admin.hr.view'],
 };
 
 export const STAFF_ROLE_LABELS: Readonly<Record<StaffRole, string>> = {
   admin: 'Super Administrator', executive_admin: 'Executive Administrator', membership: 'Membership Manager', experiences: 'Experiences Manager',
   concierge: 'Concierge Manager', finance: 'Finance Manager', content: 'Content Manager', support: 'Support Administrator',
-  board: 'Board Member', ceo: 'Chief Executive Officer', cfo: 'Chief Financial Officer', accountant: 'Accountant', auditor: 'Auditor', shareholder: 'Investor (shareholder)',
+  board: 'Board Member', ceo: 'Chief Executive Officer', cfo: 'Chief Financial Officer', accountant: 'Accountant', auditor: 'Auditor', shareholder: 'Investor (shareholder)', hr: 'Human Resources Manager', legal: 'Legal Counsel',
 };
 
 export const STAFF_ROLE_NOTES: Readonly<Record<StaffRole, string>> = {
@@ -182,6 +198,8 @@ export const STAFF_ROLE_NOTES: Readonly<Record<StaffRole, string>> = {
   accountant: 'Bookkeeping in the Finance Centre: journals for approval, banking, bills and invoices, payroll and budgets.',
   auditor: 'Reads the whole Finance Centre and the audit log, and signs approved reports off as audited.',
   shareholder: 'Approved investor reports, the cap table and capital deployment. Nothing else.',
+  hr: 'Admin & HR: people, job descriptions, salaries, recruitment, tasks and KPIs, and staff contracts on hiring. Reads contracts and the data room.',
+  legal: 'Legal Affairs: contracts, templates and the company data room. Reads Admin & HR (not salaries).',
 };
 
 export function staffCan(roles: readonly StaffRole[], permission: StaffPermission): boolean {
@@ -874,7 +892,9 @@ export interface Product {
   id: string;
   title: string;
   maker: string;
+  /** The department (one of MAISON_CATEGORIES), and within it a subcategory ('' when none). */
   category: string;
+  subcategory: string;
   description: string;
   /** What the viewer pays: the member price for a member where one is set, otherwise the public price. */
   priceMinor: number;
@@ -1007,8 +1027,32 @@ export const photoUrl = (base: string, path: string, width?: number) => `${base}
 /** A srcset for <img>: every stored width, so the browser picks the sharpest one for the screen. */
 export const photoSrcSet = (base: string, path: string) => PHOTO_WIDTHS.map((w) => `${base}${path}?w=${w} ${w}w`).join(', ');
 
+/** The departments of the company, for people and vacancies. */
+export const COMPANY_DEPARTMENTS = ['Executive', 'Finance', 'Admin and Human Resources', 'Legal Affairs', 'Membership', 'Experiences', 'Concierge', 'Maison Quintara', 'Content and Media', 'Technology and QÉRA', 'Partnerships', 'Business'] as const;
+
+/**
+ * Maison Quintara's departments, in the order the shop shows them, each with a line for its heading and the
+ * subcategories staff choose from (a piece can carry another subcategory when none fits).
+ */
+export const MAISON_CATEGORIES = [
+  { key: 'clothing', label: 'Clothing', line: 'Ready-to-wear, knitwear and resort pieces, cut for the life members lead.', subcategories: ['Ready-to-wear', 'Tailoring', 'Shirts', 'Knitwear', 'Outerwear', 'Resort and swim'] },
+  { key: 'accessories', label: 'Accessories', line: 'Scarves, eyewear, belts and the finishing touch.', subcategories: ['Scarves', 'Eyewear', 'Belts', 'Hats', 'Ties and pocket squares', 'Gloves'] },
+  { key: 'leather', label: 'Leather goods', line: 'Bags and travel pieces, made by hand to last a lifetime.', subcategories: ['Bags', 'Travel', 'Wallets and card cases', 'Small leather goods'] },
+  { key: 'jewellery', label: 'Jewellery and watches', line: 'Fine jewellery and timepieces from African makers.', subcategories: ['Rings', 'Necklaces', 'Bracelets', 'Earrings', 'Cufflinks', 'Watches'] },
+  { key: 'art', label: 'Art', line: 'Original works and signed editions by the continent\u2019s artists.', subcategories: ['Original works', 'Limited editions', 'Photography', 'Sculpture', 'Ceramics'] },
+  { key: 'home', label: 'Home and living', line: 'Candles, textiles and objects for the house.', subcategories: ['Candles', 'Textiles', 'Tableware', 'Objects', 'Furniture'] },
+  { key: 'fragrance', label: 'Fragrance and beauty', line: 'Scent, skincare and grooming, made in small batches.', subcategories: ['Fragrance', 'Skincare', 'Grooming', 'Bath and body'] },
+  { key: 'books', label: 'Books and stationery', line: 'Books worth keeping and paper worth writing on.', subcategories: ['Books', 'Notebooks', 'Writing instruments', 'Desk'] },
+  { key: 'gifts', label: 'Gifts and sets', line: 'Sets and hampers, wrapped and ready to give.', subcategories: ['Gift sets', 'Hampers', 'Corporate gifts'] },
+] as const;
+export type MaisonCategory = (typeof MAISON_CATEGORIES)[number]['label'];
+export const MAISON_CATEGORY_LABELS = MAISON_CATEGORIES.map((c) => c.label) as unknown as [MaisonCategory, ...MaisonCategory[]];
+/** A department's place in the shop's order (unknown ones last). */
+export const maisonCategoryOrder = (label: string) => { const i = MAISON_CATEGORIES.findIndex((c) => c.label === label); return i < 0 ? 99 : i; };
+
 export const productInputSchema = z.object({
-  title: z.string().trim().min(2).max(120), maker: z.string().trim().max(120).default(''), category: z.string().trim().min(2).max(60),
+  title: z.string().trim().min(2).max(120), maker: z.string().trim().max(120).default(''),
+  category: z.enum(MAISON_CATEGORY_LABELS, { error: 'Choose one of Maison Quintara\u2019s departments' }), subcategory: z.string().trim().max(60).default(''),
   description: z.string().trim().max(2000).default(''), priceMinor: z.number().int().min(1).max(100_000_000_00), currency: z.string().length(3),
   options: z.array(z.string().trim().min(1).max(60)).max(12).default([]), stock: z.number().int().min(0).max(100000).nullable().optional(),
   memberPriceMinor: z.number().int().min(1).nullable().optional(), membersOnly: z.boolean().default(false), imageId: z.uuid().nullable().optional(),

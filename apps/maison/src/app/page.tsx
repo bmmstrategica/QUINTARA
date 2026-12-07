@@ -1,9 +1,9 @@
 'use client';
 
-import { pieceSceneMatch, scenePath, sceneSrcSet } from '@quintara/design-tokens';
+import { MAISON_CATEGORY_SCENE, pieceSceneMatch, scenePath, sceneSrcSet } from '@quintara/design-tokens';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { ApiError, payThrough, useAction, useApi, usePermission, useResource, useSecondStep, useSession } from '@quintara/app-core';
-import { deliveryFee, formatMoney, ORDER_STAGE_LABEL, ORDER_STAGES, orderInputSchema, orderStageIndex, photoSrcSet, photoUrl, sectionText } from '@quintara/domain';
+import { deliveryFee, formatMoney, MAISON_CATEGORIES, maisonCategoryOrder, ORDER_STAGE_LABEL, ORDER_STAGES, orderInputSchema, orderStageIndex, photoSrcSet, photoUrl, sectionText } from '@quintara/domain';
 import type { HousePhotos, Order, Product, TwoFactorSetup } from '@quintara/domain';
 import { Emblem, Wordmark } from '@/components/logo';
 
@@ -52,7 +52,24 @@ export default function MaisonPage() {
   const copy = useResource((api) => api.listSectionCopy());
   const house = useResource((api) => api.getHousePhotos());
   const intro = sectionText(copy.data, 'boutique');
-  const [category, setCategory] = useState('');
+  // The department and its subcategory, kept in the address (?department=Art&sub=Prints) so a link opens on them.
+  const [category, setCategoryState] = useState('');
+  const [sub, setSub] = useState('');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<'house' | 'low' | 'high'>('house');
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('department')) setCategoryState(q.get('department')!);
+    if (q.get('sub')) setSub(q.get('sub')!);
+  }, []);
+  const setCategory = (next: string, nextSub = '') => {
+    setCategoryState(next); setSub(nextSub);
+    const q = new URLSearchParams(window.location.search);
+    if (next) q.set('department', next); else q.delete('department');
+    if (nextSub) q.set('sub', nextSub); else q.delete('sub');
+    window.history.replaceState(null, '', `${window.location.pathname}${q.toString() ? `?${q}` : ''}${window.location.hash}`);
+  };
+  const choose = (next: string) => { setCategory(next); document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const [sheet, setSheet] = useState<Sheet>(null);
   const [bag, setBag] = useState<Line[]>([]);
   useEffect(() => { setBag(readBag()); }, []);
@@ -63,8 +80,16 @@ export default function MaisonPage() {
   const lines = bag.map((l) => ({ ...l, product: list.find((p) => p.id === l.productId) })).filter((l): l is Line & { product: Product } => Boolean(l.product));
   const count = lines.reduce((n, l) => n + l.quantity, 0);
   const featured = list.find((p) => p.imagePath) ?? list[0] ?? null;
-  const categories = useMemo(() => [...new Set(list.map((p) => p.category))].sort(), [list]);
-  const shown = list.filter((p) => !category || p.category === category);
+  const categories = useMemo(() => [...new Set(list.map((p) => p.category))].sort((a, b) => maisonCategoryOrder(a) - maisonCategoryOrder(b) || a.localeCompare(b)), [list]);
+  const department = MAISON_CATEGORIES.find((c) => c.label === category);
+  const subs = useMemo(() => [...new Set(list.filter((p) => p.category === category && p.subcategory).map((p) => p.subcategory))]
+    .sort((a, b) => ((department?.subcategories as readonly string[] | undefined)?.indexOf(a) ?? 99) - ((department?.subcategories as readonly string[] | undefined)?.indexOf(b) ?? 99) || a.localeCompare(b)), [list, category, department]);
+  const words = query.trim().toLowerCase();
+  const shown = list
+    .filter((p) => (!category || p.category === category) && (!sub || p.subcategory === sub) && (!words || `${p.title} ${p.maker} ${p.category} ${p.subcategory} ${p.description}`.toLowerCase().includes(words)))
+    .sort((a, b) => sort === 'low' ? a.priceMinor - b.priceMinor : sort === 'high' ? b.priceMinor - a.priceMinor : maisonCategoryOrder(a.category) - maisonCategoryOrder(b.category));
+  const countIn = (label: string) => list.filter((p) => p.category === label).length;
+  const coverOf = (label: string) => list.find((p) => p.category === label && p.imagePath) ?? null;
 
   // Back from the payment provider's checkout (?payment=<id>): wait until the API has the outcome, then show the order
   // as it now stands. Nothing is shown as paid until the API says it is.
@@ -111,6 +136,7 @@ export default function MaisonPage() {
       <header className="bar">
         <a className="mark" href="#top" aria-label="Maison Quintara, top of the page"><Emblem /><span className="brandname">Maison <Wordmark className="word" /></span></a>
         <nav aria-label="Maison">
+          <a className="textbtn hide-sm" href="#departments">Departments</a>
           <a className="textbtn hide-sm" href="#collection">The collection</a>
           {hasOrders ? <button className="textbtn" onClick={() => setSheet({ kind: 'orders' })}>Your orders</button> : null}
           {session || guest ? null : <button className={`textbtn${hasOrders ? ' hide-sm' : ''}`} onClick={() => setSheet({ kind: 'signin' })}>Members sign in</button>}
@@ -139,22 +165,48 @@ export default function MaisonPage() {
           </figure>
         </section>
 
+        <section className="departments" id="departments" aria-labelledby="departments-title">
+          <header><p className="eyebrow">Maison Quintara</p><h2 id="departments-title">The departments</h2></header>
+          <div className="depts">
+            {MAISON_CATEGORIES.map((c) => {
+              const n = countIn(c.label), cover = coverOf(c.label);
+              return (
+                <button key={c.key} className="dept" disabled={products.status === 'ready' && n === 0} aria-label={`${c.label}: ${n ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : 'arriving soon'}`} onClick={() => choose(c.label)}>
+                  <span className="dept-pic">{cover ? <Picture product={cover} sizes="(max-width: 560px) 46vw, 18vw" /> : <img className="picture" src={scenePath(MAISON_CATEGORY_SCENE[c.label] ?? 'weekender', 800)} alt="" loading="lazy" decoding="async" />}</span>
+                  <b>{c.label}</b>
+                  <small>{n ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : 'Arriving soon'}</small>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         <section className="collection" id="collection" aria-labelledby="collection-title">
           <header>
             <div>
-              <h2 id="collection-title">The collection</h2>
-              <p>{isMember ? 'Including the pieces kept for members, at member prices.' : 'Members see pieces kept for them, and pay member prices.'} Delivered by courier across South Africa.</p>
+              <h2 id="collection-title">{department ? department.label : 'The collection'}</h2>
+              <p>{department ? department.line : isMember ? 'Including the pieces kept for members, at member prices.' : 'Members see pieces kept for them, and pay member prices.'} Delivered by courier across South Africa.</p>
             </div>
-            {categories.length > 1 ? (
-              <div className="filters" role="group" aria-label="Show">
-                <button aria-pressed={category === ''} onClick={() => setCategory('')}>Everything</button>
-                {categories.map((c) => <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>{c}</button>)}
-              </div>
-            ) : null}
+            <div className="tools">
+              <label className="find"><span className="sr">Search the collection</span><input type="search" placeholder="Search the collection" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+              <label className="sortby"><span className="sr">Order</span><select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="house">By department</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option></select></label>
+            </div>
           </header>
+          {categories.length > 0 ? (
+            <div className="filters" role="group" aria-label="Department">
+              <button aria-pressed={category === ''} onClick={() => setCategory('')}>Everything <span>{list.length}</span></button>
+              {categories.map((c) => <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>{c} <span>{countIn(c)}</span></button>)}
+            </div>
+          ) : null}
+          {category && subs.length ? (
+            <div className="filters subs" role="group" aria-label={`Within ${category}`}>
+              <button aria-pressed={sub === ''} onClick={() => setCategory(category)}>All {category.toLowerCase()}</button>
+              {subs.map((x) => <button key={x} aria-pressed={sub === x} onClick={() => setCategory(category, x)}>{x}</button>)}
+            </div>
+          ) : null}
           {products.status === 'loading' ? <p className="empty" role="status">Opening the shelves</p> : null}
           {products.status === 'error' ? <p className="empty" role="alert">The collection could not be loaded. <button className="textbtn" onClick={products.reload}>Try again</button></p> : null}
-          {products.status === 'ready' && shown.length === 0 ? <p className="empty">The shelves are being filled. New pieces are added by the Quintara team.</p> : null}
+          {products.status === 'ready' && shown.length === 0 ? <p className="empty">{words ? 'Nothing matches that search.' : category ? `New pieces for ${category.toLowerCase()} are on their way.` : 'The shelves are being filled. New pieces are added by the Quintara team.'}{category || words ? <> <button className="textbtn" onClick={() => { setCategory(''); setQuery(''); }}>See everything</button></> : null}</p> : null}
           <div className="grid">
             {shown.map((p) => {
               const soldOut = p.stock !== null && p.stock <= 0;
@@ -162,6 +214,7 @@ export default function MaisonPage() {
               return (
                 <button key={p.id} className="piece" onClick={() => setSheet({ kind: 'piece', id: p.id })}>
                   <div className="arch"><Picture product={p} sizes="(max-width: 560px) 92vw, (max-width: 1100px) 46vw, 31vw" />{flag ? <span className="flag">{flag}</span> : null}</div>
+                  <span className="kind">{p.subcategory || p.category}</span>
                   <h3>{p.title}</h3>
                   <span className="meta"><span>{p.maker}</span><span className="price">{formatMoney(p.priceMinor, p.currency)}</span></span>
                 </button>
@@ -173,6 +226,7 @@ export default function MaisonPage() {
 
       <footer className="foot">
         <div><b className="lockup brandname" aria-label="Maison Quintara">Maison <Wordmark className="word" /></b><p>Part of Quintara, the private membership for founders, investors, creatives and executives.</p></div>
+        <div><h3>Departments</h3>{MAISON_CATEGORIES.slice(0, 5).map((c) => <p key={c.key}><a href={`?department=${encodeURIComponent(c.label)}#collection`} onClick={(e) => { e.preventDefault(); choose(c.label); }}>{c.label}</a></p>)}</div>
         <div><h3>Ordering</h3><p>Delivered by courier across South Africa.</p><p>Cancel for a full refund until your order is being prepared.</p></div>
         <div><h3>Quintara</h3><p><a href={APP_URL}>The Quintara app</a></p><p><a href={`${APP_URL}/apply`}>Apply for membership</a></p><p><a href={WEBSITE} target="_blank" rel="noopener noreferrer">About Quintara</a></p></div>
       </footer>
@@ -207,7 +261,7 @@ function PieceSheet({ product: p, isMember, onAdd, onClose, onChanged }: { produ
         <div className="arch"><Picture product={p} eager sizes="(max-width: 820px) 92vw, 46vw" /></div>
         <div>
           <h2 id="piece-title">{p.title}</h2>
-          <p className="maker">By {p.maker}. {p.category}.</p>
+          <p className="maker">By {p.maker}. {p.category}{p.subcategory ? `, ${p.subcategory.toLowerCase()}` : ''}.</p>
           <div className="price-line">
             <span>{formatMoney(p.priceMinor, p.currency)}</span>
             {p.publicPriceMinor ? <><s>{formatMoney(p.publicPriceMinor, p.currency)}</s><span className="note">Your member price</span></> : null}

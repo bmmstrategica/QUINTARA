@@ -20,7 +20,7 @@ function toProduct(row: Row, member: boolean): Product & { status: string; membe
   const publicPrice = Number(row.price_minor), memberPrice = row.member_price_minor === null ? null : Number(row.member_price_minor);
   const price = member && memberPrice !== null ? memberPrice : publicPrice;
   return {
-    id: row.id as string, title: row.title as string, maker: row.maker as string, category: row.category as string, description: row.description as string,
+    id: row.id as string, title: row.title as string, maker: row.maker as string, category: row.category as string, subcategory: (row.subcategory as string | undefined) ?? '', description: row.description as string,
     priceMinor: price, publicPriceMinor: price < publicPrice ? publicPrice : null, membersOnly: Boolean(row.members_only), imagePath: row.image_id ? mediaPath(row.image_id as string) : null,
     currency: (row.currency_code as string).trim(), options: row.options as string[],
     stock: row.stock === null ? null : Number(row.stock), wished: Boolean(row.wished), status: row.status as string, memberPriceMinor: memberPrice,
@@ -253,7 +253,7 @@ async function recordRefund(db: Queryable, orderId: string, paymentId: string, a
 
 /* ---------- Staff ---------- */
 
-const COLUMNS: Record<string, string> = { title: 'title', maker: 'maker', category: 'category', description: 'description', priceMinor: 'price_minor', memberPriceMinor: 'member_price_minor', membersOnly: 'members_only', imageId: 'image_id', options: 'options', stock: 'stock', status: 'status' };
+const COLUMNS: Record<string, string> = { title: 'title', maker: 'maker', category: 'category', subcategory: 'subcategory', description: 'description', priceMinor: 'price_minor', memberPriceMinor: 'member_price_minor', membersOnly: 'members_only', imageId: 'image_id', options: 'options', stock: 'stock', status: 'status' };
 const priceProblem = () => new HttpError(422, 'The member price cannot be higher than the public price.', { memberPriceMinor: 'Too high' });
 
 export async function listProductsForStaff(db: Queryable, ctx: RequestContext) {
@@ -270,8 +270,8 @@ export async function createProduct(db: Db, ctx: RequestContext, marketId: strin
   if (d.memberPriceMinor != null && d.memberPriceMinor > d.priceMinor) throw priceProblem();
   if (d.imageId && !(await db.query('SELECT 1 FROM media WHERE id = $1', [d.imageId]))[0]) throw new HttpError(422, 'That photograph was not found.', { imageId: 'Not found' });
   const id = (await db.query<{ id: string }>(
-    'INSERT INTO products (market_id, title, maker, category, description, price_minor, currency_code, options, stock, status, member_price_minor, members_only, image_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9, $10, $11, $12, $13) RETURNING id',
-    [marketId, d.title, d.maker, d.category, d.description, d.priceMinor, d.currency, d.options, d.stock ?? null, d.status, d.memberPriceMinor ?? null, d.membersOnly, d.imageId ?? null]))[0]!.id;
+    'INSERT INTO products (market_id, title, maker, category, subcategory, description, price_minor, currency_code, options, stock, status, member_price_minor, members_only, image_id) VALUES ($1, $2, $3, $4, $14, $5, $6, $7, $8::text[], $9, $10, $11, $12, $13) RETURNING id',
+    [marketId, d.title, d.maker, d.category, d.description, d.priceMinor, d.currency, d.options, d.stock ?? null, d.status, d.memberPriceMinor ?? null, d.membersOnly, d.imageId ?? null, d.subcategory]))[0]!.id;
   await audit(db, staffId, 'product.created', 'product', id, { title: d.title });
   return { id };
 }

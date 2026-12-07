@@ -49,7 +49,7 @@ for (const theme of ['dark', 'light'] as const) {
       await page.locator('input[type=email]').fill('admin@example.com');
       await page.getByRole('button', { name: 'Sign in' }).click();
       await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
-      for (const path of ['/', '/applications', '/members', '/experiences', '/concierge', '/services', '/orders', '/boutique', '/check-in', '/staff', '/insights', '/audit', '/tiers', '/payments', '/finance', '/finance/reports', '/finance/ledger', '/finance/banking', '/finance/payables', '/finance/planning', '/finance/governance']) {
+      for (const path of ['/', '/applications', '/members', '/experiences', '/concierge', '/services', '/orders', '/boutique', '/check-in', '/staff', '/insights', '/audit', '/tiers', '/payments', '/finance', '/finance/reports', '/finance/ledger', '/finance/banking', '/finance/payables', '/finance/planning', '/finance/governance', '/hr', '/hr/people', '/hr/jobs', '/hr/recruitment', '/hr/performance', '/legal', '/legal/templates', '/data-room']) {
         await page.goto(ADMIN + path); await check(page, `admin ${path}`);
       }
     });

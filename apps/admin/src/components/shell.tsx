@@ -105,6 +105,18 @@ export const NAV: [group: string, items: NavItem[]][] = [
     { href: '/payments', label: 'Payments', icon: 'card', perms: ['admin.finance.manage'] },
     { href: '/renewals', label: 'Renewals', icon: 'refresh', perms: ['admin.finance.manage'], badge: 'renewals' },
   ]],
+  ['Admin & HR', [
+    { href: '/hr', label: 'HR dashboard', icon: 'chart', perms: ['admin.hr.view', 'admin.hr.manage'] },
+    { href: '/hr/people', label: 'People', icon: 'users', perms: ['admin.hr.view', 'admin.hr.manage'] },
+    { href: '/hr/jobs', label: 'Job descriptions', icon: 'doc', perms: ['admin.hr.view', 'admin.hr.manage'] },
+    { href: '/hr/recruitment', label: 'Recruitment', icon: 'inbox', perms: ['admin.hr.view', 'admin.hr.manage'] },
+    { href: '/hr/performance', label: 'Tasks and KPIs', icon: 'check', perms: ['admin.hr.view', 'admin.hr.manage'] },
+  ]],
+  ['Legal Affairs', [
+    { href: '/legal', label: 'Contracts', icon: 'doc', perms: ['admin.legal.view', 'admin.legal.manage', 'admin.hr.manage'] },
+    { href: '/legal/templates', label: 'Contract templates', icon: 'edit', perms: ['admin.legal.view', 'admin.legal.manage'] },
+    { href: '/data-room', label: 'Data room', icon: 'lock', perms: ['admin.dataroom.view', 'admin.dataroom.manage'] },
+  ]],
   ['Intelligence', [
     { href: '/qera', label: 'QÉRA control centre', icon: 'spark', perms: ['admin.qera.view'] },
   ]],

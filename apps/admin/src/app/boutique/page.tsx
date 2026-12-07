@@ -1,5 +1,8 @@
 'use client';
 
+import { MAISON_CATEGORIES } from '@quintara/domain';
+import type { MaisonCategory } from '@quintara/domain';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import type { StaffDeliveryOption, StaffProduct, UploadedPhoto } from '@quintara/api-client';
@@ -26,7 +29,7 @@ export default function BoutiquePage() {
     const stock = text('stock'), memberPrice = text('memberPrice');
     void run(async () => {
       await api.createProduct({
-        title: text('title'), maker: text('maker'), category: text('category'), description: text('description'), priceMinor: rand(f.get('price')), currency: 'ZAR',
+        title: text('title'), maker: text('maker'), category: text('category') as MaisonCategory, subcategory: text('subcategory'), description: text('description'), priceMinor: rand(f.get('price')), currency: 'ZAR',
         memberPriceMinor: memberPrice === '' ? null : rand(memberPrice), membersOnly: f.get('membersOnly') === 'on', imageId: photo?.id ?? null,
         options: text('options').split(',').map((o) => o.trim()).filter(Boolean), stock: stock === '' ? null : Number(stock),
       });
@@ -71,7 +74,7 @@ export default function BoutiquePage() {
         <div className="form">
           <label>Title<input name="title" required minLength={2} maxLength={120} /></label>
           <label>Made by<input name="maker" maxLength={120} /></label>
-          <label>Category<input name="category" required minLength={2} maxLength={60} placeholder="Accessories, Home" /></label>
+          <Department />
           <label>Public price, in rand<input name="price" type="number" min={1} step="1" required /></label>
           <label>Member price, in rand (optional)<input name="memberPrice" type="number" min={1} step="1" /></label>
           <label>In stock (leave empty if made to order)<input name="stock" type="number" min={0} /></label>
@@ -139,7 +142,7 @@ function ProductRow({ product: p, onChanged }: { product: StaffProduct; onChange
   return (
     <tr className="click" onClick={(event) => { if (!(event.target as HTMLElement).closest('button, a, input, label')) setEditing(true); }}>
       <td>{p.imagePath ? <img className="thumb" src={thumb(p.imagePath, 112)} alt="" /> : <span className="thumb" aria-hidden="true" />}</td>
-      <td><b style={{ fontWeight: 500 }}>{p.title}</b><small>{p.category}{p.maker ? ` · ${p.maker}` : ''}{p.membersOnly ? ' · Members only' : ''}</small>{error ? <small className="error" role="alert">{error}</small> : null}</td>
+      <td><b style={{ fontWeight: 500 }}>{p.title}</b><small>{p.category}{p.subcategory ? ` · ${p.subcategory}` : ''}{p.maker ? ` · ${p.maker}` : ''}{p.membersOnly ? ' · Members only' : ''}</small>{error ? <small className="error" role="alert">{error}</small> : null}</td>
       <td>{money(p.priceMinor)}</td>
       <td>{money(p.memberPriceMinor)}</td>
       <td>{p.stock === null ? 'To order' : p.stock}</td>
@@ -184,7 +187,7 @@ function ProductDrawer({ product: p, onClose, onChanged }: { product: StaffProdu
         const price = Number(f.get('price')), member = text('memberPrice'), stock = text('stock');
         if (!(price > 0)) return;
         void run(() => api.updateProduct(p.id, {
-          title: text('title'), maker: text('maker'), category: text('category'), description: text('description'),
+          title: text('title'), maker: text('maker'), category: text('category') as MaisonCategory, subcategory: text('subcategory'), description: text('description'),
           options: text('options').split(',').map((o) => o.trim()).filter(Boolean), membersOnly: f.get('membersOnly') === 'on',
           priceMinor: Math.round(price * 100), memberPriceMinor: member === '' ? null : Math.round(Number(member) * 100), stock: stock === '' ? null : Number(stock),
         }), () => { onChanged(); onClose(); });
@@ -192,8 +195,8 @@ function ProductDrawer({ product: p, onClose, onChanged }: { product: StaffProdu
         <label>Name<input name="title" required minLength={2} maxLength={120} defaultValue={p.title} /></label>
         <div className="f2">
           <label>Maker<input name="maker" maxLength={120} defaultValue={p.maker} /></label>
-          <label>Category<input name="category" required minLength={2} maxLength={60} defaultValue={p.category} /></label>
         </div>
+        <div className="f2"><Department category={p.category} subcategory={p.subcategory} /></div>
         <label>Description<textarea name="description" maxLength={2000} rows={3} defaultValue={p.description} /></label>
         <div className="f2">
           <label>Price (R)<input name="price" type="number" min={1} step="1" required defaultValue={p.priceMinor / 100} /></label>
@@ -208,5 +211,19 @@ function ProductDrawer({ product: p, onClose, onChanged }: { product: StaffProdu
         {error ? <p className="error" role="alert">{error}</p> : null}
       </form>
     </Drawer>
+  );
+}
+
+/** The piece's department in Maison Quintara, and its subcategory (suggested for the department; another may be typed). */
+function Department({ category = MAISON_CATEGORIES[0].label, subcategory = '' }: { category?: string; subcategory?: string }) {
+  const known = MAISON_CATEGORIES.some((c) => c.label === category);
+  const [chosen, setChosen] = useState<string>(known ? category : MAISON_CATEGORIES[0].label);
+  const dept = MAISON_CATEGORIES.find((c) => c.label === chosen);
+  const listId = `subs-${dept?.key ?? 'x'}`;
+  return (
+    <>
+      <label>Department<select name="category" value={chosen} onChange={(e) => setChosen(e.target.value)}>{MAISON_CATEGORIES.map((c) => <option key={c.key} value={c.label}>{c.label}</option>)}</select>{!known && category ? <small className="muted">Was “{category}”: choose its department.</small> : null}</label>
+      <label>Subcategory<input name="subcategory" maxLength={60} defaultValue={subcategory} list={listId} placeholder={dept?.subcategories[0]} /><datalist id={listId}>{dept?.subcategories.map((x) => <option key={x} value={x} />)}</datalist></label>
+    </>
   );
 }

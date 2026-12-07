@@ -14,6 +14,7 @@
  * Cities other than Cape Town are added closed, ready for staff to open under Cities when they choose.
  * Photographs come from Unsplash (Unsplash License; docs/PHOTO-CREDITS.md), falling back to the web app's copies.
  */
+import type { MaisonCategory } from '@quintara/domain';
 import { createExperience } from './admin.ts';
 import { audit } from './context.ts';
 import type { RequestContext } from './context.ts';
@@ -75,16 +76,16 @@ const PHOTOS: Record<string, { unsplash: string; alt: string }> = {
 };
 
 /** Maison Quintara, in Cape Town (couriered countrywide). Prices in rand; made to order, so no stock count. */
-const PRODUCTS: { art: string; title: string; maker: string; category: string; price: number; member?: number; options: string[]; membersOnly?: boolean; note: string; story: string }[] = [
-  { art: 'weekender', title: 'Hand-stitched weekender', maker: 'Atelier Ndaba', category: 'Leather', price: 14500, member: 13000, options: ['Tan', 'Black'], note: 'Full-grain leather and brass hardware, made to order in Gardens.', story: 'Cut from a single hide in Atelier Ndaba’s Gardens workshop and stitched by hand over four days. Sized for a Winelands weekend.' },
-  { art: 'scarf', title: 'Silk twill scarf', maker: 'Atelier Ndaba', category: 'Accessories', price: 3200, member: 2800, options: ['Atlantic', 'Protea'], note: 'Hand-rolled edges, printed in Cape Town.', story: 'A 90-centimetre square of silk twill, its print drawn from the tide pools of the Atlantic Seaboard.' },
-  { art: 'candle', title: 'Fynbos candle', maker: 'Quintara', category: 'Home', price: 680, options: ['One size'], note: 'Buchu, wild rosemary and salt air. Sixty hours.', story: 'Poured by hand in small batches into a glass that becomes a tumbler.' },
-  { art: 'candle-smoke', title: 'Highveld Smoke candle', maker: 'Quintara', category: 'Home', price: 680, options: ['One size'], note: 'Wild sage and thunderstorm, poured in Johannesburg.', story: 'The smell of the first summer storm on the Highveld.' },
-  { art: 'print', title: 'Cederberg print, edition of fifty', maker: 'Longkloof Pictures', category: 'Art', price: 6800, member: 6100, options: ['Unframed', 'Framed in oak'], membersOnly: true, note: 'A still from the Cederberg film, signed and numbered.', story: 'Printed on cotton rag from Chloe van der Merwe’s film, signed and numbered. Members have first access to each edition.' },
-  { art: 'throw', title: 'Cashmere and mohair throw', maker: 'Karoo Mill', category: 'Home', price: 7900, member: 7100, options: ['Oat', 'Stone'], note: 'Karoo mohair and cashmere, woven in Graaff-Reinet.', story: 'Woven on a hundred-year-old loom in the Karoo.' },
-  { art: 'cardcase', title: 'Card case in saddle calf', maker: 'Atelier Ndaba', category: 'Leather', price: 1950, member: 1750, options: ['Saddle'], note: 'Four slots, edge-painted by hand. Monogram on request.', story: 'Cut and stitched at the bench in Gardens, finished with a hand-burnished edge.' },
-  { art: 'fragrance', title: 'Atlantic Noir eau de parfum', maker: 'Maison Quintara', category: 'Fragrance', price: 2600, member: 2300, options: ['100 ml'], note: 'Sea salt, vetiver and smoked amber. 100 ml.', story: 'The house scent, made with a perfumer in Grasse from Cape ingredients.' },
-  { art: 'sunglasses', title: 'Tortoiseshell sunglasses', maker: 'Clifton Optics', category: 'Accessories', price: 4400, options: ['One size'], note: 'Acetate frames, polarised lenses.', story: 'Made in small runs for the Atlantic glare.' },
+const PRODUCTS: { art: string; title: string; maker: string; category: MaisonCategory; subcategory: string; price: number; member?: number; options: string[]; membersOnly?: boolean; note: string; story: string }[] = [
+  { art: 'weekender', title: 'Hand-stitched weekender', maker: 'Atelier Ndaba', category: 'Leather goods', subcategory: 'Travel', price: 14500, member: 13000, options: ['Tan', 'Black'], note: 'Full-grain leather and brass hardware, made to order in Gardens.', story: 'Cut from a single hide in Atelier Ndaba’s Gardens workshop and stitched by hand over four days. Sized for a Winelands weekend.' },
+  { art: 'scarf', title: 'Silk twill scarf', maker: 'Atelier Ndaba', category: 'Accessories', subcategory: 'Scarves', price: 3200, member: 2800, options: ['Atlantic', 'Protea'], note: 'Hand-rolled edges, printed in Cape Town.', story: 'A 90-centimetre square of silk twill, its print drawn from the tide pools of the Atlantic Seaboard.' },
+  { art: 'candle', title: 'Fynbos candle', maker: 'Quintara', category: 'Home and living', subcategory: 'Candles', price: 680, options: ['One size'], note: 'Buchu, wild rosemary and salt air. Sixty hours.', story: 'Poured by hand in small batches into a glass that becomes a tumbler.' },
+  { art: 'candle-smoke', title: 'Highveld Smoke candle', maker: 'Quintara', category: 'Home and living', subcategory: 'Candles', price: 680, options: ['One size'], note: 'Wild sage and thunderstorm, poured in Johannesburg.', story: 'The smell of the first summer storm on the Highveld.' },
+  { art: 'print', title: 'Cederberg print, edition of fifty', maker: 'Longkloof Pictures', category: 'Art', subcategory: 'Limited editions', price: 6800, member: 6100, options: ['Unframed', 'Framed in oak'], membersOnly: true, note: 'A still from the Cederberg film, signed and numbered.', story: 'Printed on cotton rag from Chloe van der Merwe’s film, signed and numbered. Members have first access to each edition.' },
+  { art: 'throw', title: 'Cashmere and mohair throw', maker: 'Karoo Mill', category: 'Home and living', subcategory: 'Textiles', price: 7900, member: 7100, options: ['Oat', 'Stone'], note: 'Karoo mohair and cashmere, woven in Graaff-Reinet.', story: 'Woven on a hundred-year-old loom in the Karoo.' },
+  { art: 'cardcase', title: 'Card case in saddle calf', maker: 'Atelier Ndaba', category: 'Leather goods', subcategory: 'Wallets and card cases', price: 1950, member: 1750, options: ['Saddle'], note: 'Four slots, edge-painted by hand. Monogram on request.', story: 'Cut and stitched at the bench in Gardens, finished with a hand-burnished edge.' },
+  { art: 'fragrance', title: 'Atlantic Noir eau de parfum', maker: 'Maison Quintara', category: 'Fragrance and beauty', subcategory: 'Fragrance', price: 2600, member: 2300, options: ['100 ml'], note: 'Sea salt, vetiver and smoked amber. 100 ml.', story: 'The house scent, made with a perfumer in Grasse from Cape ingredients.' },
+  { art: 'sunglasses', title: 'Tortoiseshell sunglasses', maker: 'Clifton Optics', category: 'Accessories', subcategory: 'Eyewear', price: 4400, options: ['One size'], note: 'Acetate frames, polarised lenses.', story: 'Made in small runs for the Atlantic glare.' },
 ];
 const DELIVERY = { name: 'Courier', description: 'Courier across South Africa, two to four working days, signed for.', feeMinor: 15000, freeOverMinor: 500000, currency: 'ZAR' };
 
@@ -366,7 +367,7 @@ export async function importContent(db: Db, options: { dry?: boolean; photo?: Ph
       if (dry) { log.push(`would add the piece "${p.title}"`); continue; }
       const image = await upload(p.art);
       const created = await createProduct(db, ctxFor(capeTown), capeTown, {
-        title: p.title, maker: p.maker, category: p.category, description: `${p.note}\n\n${p.story}`, priceMinor: p.price * 100, currency: 'ZAR',
+        title: p.title, maker: p.maker, category: p.category, subcategory: p.subcategory, description: `${p.note}\n\n${p.story}`, priceMinor: p.price * 100, currency: 'ZAR',
         options: p.options, stock: null, memberPriceMinor: p.member ? p.member * 100 : null, membersOnly: p.membersOnly ?? false, imageId: image.id, status: 'published',
       });
       await audit(db, admin.id, 'content.imported', 'product', created.id, { key: p.title });

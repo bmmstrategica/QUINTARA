@@ -5,7 +5,7 @@ import { FilterChips, useQueryFilter } from '@/components/filter-chips';
 import Link from 'next/link';
 import { payThrough, useAction, usePermission, useResource } from '@quintara/app-core';
 import { follow, paymentReturnUrl } from '@/components/pay';
-import { deliveryFee, formatMoney, SECTION_DEFAULTS, ORDER_STAGE_LABEL, ORDER_STAGES, ORDER_STATUS_LABEL, orderInputSchema, orderStageIndex } from '@quintara/domain';
+import { deliveryFee, formatMoney, maisonCategoryOrder, SECTION_DEFAULTS, ORDER_STAGE_LABEL, ORDER_STAGES, ORDER_STATUS_LABEL, orderInputSchema, orderStageIndex } from '@quintara/domain';
 import type { Order, OrderInput, Product } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
 import { Photo } from '@/components/media';
@@ -78,7 +78,7 @@ function Boutique() {
         {all.length ? (
           <div className="chips-row" style={{ marginBottom: 28 }}>
             <FilterChips label="Category" value={category} onChange={(v) => { if (wishOnly) setSaved(''); setCategory(v); }}
-              options={[['', 'All pieces', all.length], ...[...new Set(all.map((p) => p.category))].sort().map((c) => [c, c, all.filter((p) => p.category === c).length] as const)]} />
+              options={[['', 'All pieces', all.length], ...[...new Set(all.map((p) => p.category))].sort((a, b) => maisonCategoryOrder(a) - maisonCategoryOrder(b)).map((c) => [c, c, all.filter((p) => p.category === c).length] as const)]} />
             {isMember ? <FilterChips label="Wishlist" value={saved} onChange={() => setSaved(wishOnly ? '' : '1')} options={[['1', 'Wishlist', all.filter((p) => p.wished).length]]} /> : null}
           </div>
         ) : null}
@@ -150,7 +150,7 @@ function ProductCard({ product: p, canShop, isMember, onAdd, onChanged, onOpen }
       <details className="piece-more">
         <summary>Details</summary>
         <p>{p.description}</p>
-        <p className="muted small">{p.category}. {p.stock === null ? 'Made to order.' : soldOut ? 'Sold out.' : p.stock <= 3 ? `${p.stock} left.` : 'In stock.'}</p>
+        <p className="muted small">{p.category}{p.subcategory ? `, ${p.subcategory.toLowerCase()}` : ''}. {p.stock === null ? 'Made to order.' : soldOut ? 'Sold out.' : p.stock <= 3 ? `${p.stock} left.` : 'In stock.'}</p>
       </details>
       {canShop ? (
         <div className="row piece-buy">

@@ -44,6 +44,12 @@ const PIECES: [RegExp, Scene[]][] = [
   [/sunglass|eyewear|glasses|optic/i, ['sunglasses']],
 ];
 
+/** The photograph for each Maison Quintara department, until it has a piece with a photograph of its own. */
+export const MAISON_CATEGORY_SCENE: Record<string, Scene> = {
+  Clothing: 'aura2', Accessories: 'sunglasses', 'Leather goods': 'weekender', 'Jewellery and watches': 'aura', Art: 'gallery',
+  'Home and living': 'throw', 'Fragrance and beauty': 'fragrance', 'Books and stationery': 'print', 'Gifts and sets': 'candle',
+};
+
 const CITY: Record<string, Scene[]> = {
   'cape-town': ['cape-town', 'cape-town2', 'winelands'],
   johannesburg: ['johannesburg', 'johannesburg2'],

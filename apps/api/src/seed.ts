@@ -145,13 +145,13 @@ export async function seed(db: Db, options: { history?: boolean } = {}): Promise
       await tx.query(`INSERT INTO business_updates (market_id, title, summary, sector, audience, status, updated_at) VALUES ($1, $2, $3, $4, $5::text[], 'published', now() - make_interval(days => $6))`, [market, title, summary, sector, [...audience], daysAgo]);
     }
 
-    for (const [title, maker, category, description, price, memberPrice, membersOnly, options, stock] of [
-      ['Longkloof print, edition of fifty', 'Longkloof Pictures', 'Limited editions', 'A still from the Cederberg film, signed and numbered.', 680000, null, true, ['Unframed', 'Framed in oak'], 2],
-      ['Hand-stitched weekender', 'Atelier Ndaba', 'Accessories', 'Full-grain leather, brass hardware, made to order in Gardens.', 1450000, 1300000, false, ['Tan', 'Black'], null],
-      ['Fynbos candle', 'Quintara', 'Home', 'Buchu, wild rosemary and salt air. Sixty hours.', 68000, null, false, [], 40],
-      ['Silk scarf', 'Atelier Ndaba', 'Accessories', 'Hand-rolled edges, printed in Cape Town.', 320000, 280000, false, ['Atlantic', 'Protea'], 12],
+    for (const [title, maker, category, subcategory, description, price, memberPrice, membersOnly, options, stock] of [
+      ['Longkloof print, edition of fifty', 'Longkloof Pictures', 'Art', 'Limited editions', 'A still from the Cederberg film, signed and numbered.', 680000, null, true, ['Unframed', 'Framed in oak'], 2],
+      ['Hand-stitched weekender', 'Atelier Ndaba', 'Leather goods', 'Travel', 'Full-grain leather, brass hardware, made to order in Gardens.', 1450000, 1300000, false, ['Tan', 'Black'], null],
+      ['Fynbos candle', 'Quintara', 'Home and living', 'Candles', 'Buchu, wild rosemary and salt air. Sixty hours.', 68000, null, false, [], 40],
+      ['Silk scarf', 'Atelier Ndaba', 'Accessories', 'Scarves', 'Hand-rolled edges, printed in Cape Town.', 320000, 280000, false, ['Atlantic', 'Protea'], 12],
     ] as const) {
-      await tx.query(`INSERT INTO products (market_id, title, maker, category, description, price_minor, member_price_minor, members_only, currency_code, options, stock, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ZAR', $9::text[], $10, 'published')`, [market, title, maker, category, description, price, memberPrice, membersOnly, [...options], stock]);
+      await tx.query(`INSERT INTO products (market_id, title, maker, category, subcategory, description, price_minor, member_price_minor, members_only, currency_code, options, stock, status) VALUES ($1, $2, $3, $4, $11, $5, $6, $7, $8, 'ZAR', $9::text[], $10, 'published')`, [market, title, maker, category, description, price, memberPrice, membersOnly, [...options], stock, subcategory]);
     }
     await tx.query(`INSERT INTO delivery_options (market_id, name, description, fee_minor, free_over_minor, currency_code) VALUES
       ($1, 'Courier, South Africa', 'Two to four working days, signed for.', 15000, 500000, 'ZAR')`, [market]);
@@ -219,7 +219,7 @@ export async function seed(db: Db, options: { history?: boolean } = {}): Promise
       const serviceId = await one(`INSERT INTO lifestyle_services (market_id, name, description, category, status, position, summary, area) VALUES ($1, $2, $3, $4, 'published', $5, $6, 'Johannesburg') RETURNING id`, [joburg, name, description, category, index, firstSentence(description)]);
       await tx.query(`INSERT INTO service_packages (service_id, name, description, price_minor, price_basis, lead_time_hours, duration, position) VALUES ($1, $2, '', NULL, 'per_booking', 48, '', 0)`, [serviceId, pkg]);
     }
-    await tx.query(`INSERT INTO products (market_id, title, maker, category, description, price_minor, currency_code, options, stock, status) VALUES ($1, 'Highveld candle', 'Quintara', 'Home', 'Wild sage and summer rain. Sixty hours.', 68000, 'ZAR', '{}', 30, 'published')`, [joburg]);
+    await tx.query(`INSERT INTO products (market_id, title, maker, category, description, price_minor, currency_code, options, stock, status) VALUES ($1, 'Highveld candle', 'Quintara', 'Home and living', 'Wild sage and summer rain. Sixty hours.', 68000, 'ZAR', '{}', 30, 'published')`, [joburg]);
     await tx.query(`INSERT INTO delivery_options (market_id, name, description, fee_minor, free_over_minor, currency_code) VALUES ($1, 'Courier, South Africa', 'Two to four working days, signed for.', 15000, 500000, 'ZAR')`, [joburg]);
     const durbanCity = await one(`INSERT INTO cities (country_code, name, timezone) VALUES ('ZA', 'Durban', $1) RETURNING id`, [ZONE]);
     const durban = await one(`INSERT INTO markets (city_id, slug, name, currency_code, is_active, position) VALUES ($1, 'durban', 'Durban', 'ZAR', false, 2) RETURNING id`, [durbanCity]);

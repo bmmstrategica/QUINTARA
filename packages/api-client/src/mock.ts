@@ -267,12 +267,12 @@ const SEED_UPDATES: BusinessUpdate[] = [
 
 type ProductSeed = Omit<Product, 'wished' | 'priceMinor' | 'publicPriceMinor' | 'imagePath'> & { publicPrice: number; memberPrice: number | null };
 const PRODUCTS: ProductSeed[] = [
-  { id: 'prd-print', title: 'Longkloof print, edition of fifty', maker: 'Longkloof Pictures', category: 'Limited editions', description: 'A still from the Cederberg film, signed and numbered.', publicPrice: 680000, memberPrice: null, membersOnly: true, currency: 'ZAR', options: ['Unframed', 'Framed in oak'], stock: 2 },
-  { id: 'prd-weekender', title: 'Hand-stitched weekender', maker: 'Atelier Ndaba', category: 'Accessories', description: 'Full-grain leather, brass hardware, made to order in Gardens.', publicPrice: 1450000, memberPrice: 1300000, membersOnly: false, currency: 'ZAR', options: ['Tan', 'Black'], stock: null },
-  { id: 'prd-candle', title: 'Fynbos candle', maker: 'Quintara', category: 'Home', description: 'Buchu, wild rosemary and salt air. Sixty hours.', publicPrice: 68000, memberPrice: null, membersOnly: false, currency: 'ZAR', options: [], stock: 40 },
-  { id: 'prd-scarf', title: 'Silk scarf', maker: 'Atelier Ndaba', category: 'Accessories', description: 'Hand-rolled edges, printed in Cape Town.', publicPrice: 320000, memberPrice: 280000, membersOnly: false, currency: 'ZAR', options: ['Atlantic', 'Protea'], stock: 12 },
+  { id: 'prd-print', title: 'Longkloof print, edition of fifty', maker: 'Longkloof Pictures', category: 'Art', subcategory: 'Limited editions', description: 'A still from the Cederberg film, signed and numbered.', publicPrice: 680000, memberPrice: null, membersOnly: true, currency: 'ZAR', options: ['Unframed', 'Framed in oak'], stock: 2 },
+  { id: 'prd-weekender', title: 'Hand-stitched weekender', maker: 'Atelier Ndaba', category: 'Leather goods', subcategory: 'Travel', description: 'Full-grain leather, brass hardware, made to order in Gardens.', publicPrice: 1450000, memberPrice: 1300000, membersOnly: false, currency: 'ZAR', options: ['Tan', 'Black'], stock: null },
+  { id: 'prd-candle', title: 'Fynbos candle', maker: 'Quintara', category: 'Home and living', subcategory: 'Candles', description: 'Buchu, wild rosemary and salt air. Sixty hours.', publicPrice: 68000, memberPrice: null, membersOnly: false, currency: 'ZAR', options: [], stock: 40 },
+  { id: 'prd-scarf', title: 'Silk scarf', maker: 'Atelier Ndaba', category: 'Accessories', subcategory: 'Scarves', description: 'Hand-rolled edges, printed in Cape Town.', publicPrice: 320000, memberPrice: 280000, membersOnly: false, currency: 'ZAR', options: ['Atlantic', 'Protea'], stock: 12 },
 ];
-PRODUCTS.push({ id: 'prd-highveld-candle', title: 'Highveld candle', maker: 'Quintara', category: 'Home', description: 'Wild sage and summer rain. Sixty hours.', publicPrice: 68000, memberPrice: null, membersOnly: false, currency: 'ZAR', options: [], stock: 30 });
+PRODUCTS.push({ id: 'prd-highveld-candle', title: 'Highveld candle', maker: 'Quintara', category: 'Home and living', subcategory: 'Candles', description: 'Wild sage and summer rain. Sixty hours.', publicPrice: 68000, memberPrice: null, membersOnly: false, currency: 'ZAR', options: [], stock: 30 });
 /** Which city each sample item belongs to: Johannesburg's are listed here, everything else is Cape Town's. */
 const IN_JOBURG = new Set(['prd-highveld-candle', ...JOBURG_MEMBERS.map((m) => m.id), ...JOBURG_PARTNERS.map((p) => p.id)]);
 const DELIVERY: DeliveryOption[] = [

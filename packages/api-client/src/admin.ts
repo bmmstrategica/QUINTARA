@@ -235,6 +235,9 @@ export interface AdminApi {
   /** The Finance Centre (/admin/v1/finance/...): a call, and the address of a download. */
   finance<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T>;
   financeUrl(path: string): string;
+  /** Admin & HR, Legal Affairs and the data room (paths under /admin/v1): a call, and the address of a download. */
+  call<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T>;
+  url(path: string): string;
   membersExportUrl(): string;
   listMembers(): Promise<StaffMember[]>;
   setMemberStatus(id: string, status: 'active' | 'suspended'): Promise<void>;
@@ -418,6 +421,8 @@ export function createAdminApi(options: HttpApiOptions): AdminApi {
     paymentsExportUrl: () => `${options.baseUrl.replace(/\/$/, '')}/admin/v1/payments/export`,
     finance: (method, path, body) => request(method, `/admin/v1/finance${path}`, body),
     financeUrl: (path) => `${options.baseUrl.replace(/\/$/, '')}/admin/v1/finance${path}`,
+    call: (method, path, body) => request(method, `/admin/v1${path}`, body),
+    url: (path) => `${options.baseUrl.replace(/\/$/, '')}/admin/v1${path}`,
     membersExportUrl: () => `${options.baseUrl.replace(/\/$/, '')}/admin/v1/members/export`,
     listMembers: () => request('GET', '/admin/v1/members'),
     setMemberStatus: (memberId, status) => request('POST', `/admin/v1/members/${id(memberId)}/status`, { status }),
