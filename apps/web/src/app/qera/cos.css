@@ -319,7 +319,7 @@
 .td-line { position: relative; height: 54px; margin: 6px 8px 2px; }
 .td-rail { position: absolute; left: 0; right: 0; top: 22px; height: 2px; border-radius: 2px; background: var(--q-line); }
 .td-past { position: absolute; left: 0; top: 22px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--q-accent) 70%, transparent)); }
-.td-hr { position: absolute; top: 34px; transform: translateX(-50%); font-size: 10.5px; color: var(--q-dim); font-variant-numeric: tabular-nums; }
+.td-hr { position: absolute; top: 34px; transform: translateX(-50%); font-size: 10.5px; color: var(--q-muted); font-variant-numeric: tabular-nums; }
 .td-now { position: absolute; top: 8px; width: 2px; height: 30px; margin-left: -1px; background: var(--q-accent); border-radius: 2px; }
 .td-now::before { content: ""; position: absolute; left: 50%; top: 14px; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--q-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--q-accent) 25%, transparent); animation: td-pulse 2.4s ease-out infinite; }
 .td-now i { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--q-accent); font-variant-numeric: tabular-nums; }
@@ -368,7 +368,7 @@
 
 .td-opps { display: grid; gap: 14px; }
 .td-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: center; padding-top: 6px; font-family: var(--display); font-style: italic; font-size: 15px; color: var(--q-muted); }
-.td-foot .dim { font-family: inherit; font-style: normal; font-size: 12px; color: var(--q-dim); }
+.td-foot .dim { font-family: inherit; font-style: normal; font-size: 12px; color: var(--q-muted); }
 
 /* The confirmation, in QÉRA's words */
 .td-toast { position: fixed; left: 50%; bottom: 28px; z-index: 95; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100% - 32px)); padding: 12px 18px 12px 12px; border-radius: 999px; background: #F4F0E6; color: #0A0B0C; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .6); font-size: 14px; animation: td-toast .5s cubic-bezier(.2, .7, .2, 1) both; }
