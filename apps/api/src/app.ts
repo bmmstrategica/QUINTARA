@@ -852,7 +852,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   registerFinanceRoutes(app, db, config.financeKey ?? 'development-only-finance-document-key-do-not-use');
   // Admin & Human Resources, Legal Affairs and the company data room.
   registerPeopleRoutes(app, db, config.financeKey ?? 'development-only-finance-document-key-do-not-use');
-  registerQeraCosRoutes(app, db, config.llmProviders ?? {});
+  registerQeraCosRoutes(app, db, config.llmProviders ?? {}, { email: config.email, webUrl: config.webUrl });
   app.get('/admin/v1/insights/export', async (request, reply) => {
     const csv = await insights.insightsCsv(db, request.ctx, request.query);
     return reply.type('text/csv; charset=utf-8').header('content-disposition', `attachment; filename="quintara-insights-${new Date().toISOString().slice(0, 10)}.csv"`).send(csv);

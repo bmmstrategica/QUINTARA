@@ -4,7 +4,7 @@
  * QÉRA for partners: what Quintara can tell a partner from bookings made through it. Demand forecast, availability
  * optimisation, the booking assistant, customer insights (aggregated, small groups withheld), cross-selling, review
  * and revenue intelligence (said plainly where Quintara does not hold the data), campaigns and descriptions drafted
- * by QÉRA for approval. Read by staff on the partner's behalf.
+ * by QÉRA for approval. Read by staff on the partner's behalf, and by the partner in its own Partner Portal.
  */
 import Link from 'next/link';
 import { useState } from 'react';
@@ -125,9 +125,38 @@ function Detail({ id }: { id: string }) {
               {desc ? <><textarea rows={5} defaultValue={desc.text} aria-label="Draft description" /><p className="muted small">{desc.byModel ? 'Drafted by QÉRA from the directory entry. Check it before use.' : 'QÉRA’s AI service is off, so this is built from the directory entry.'}</p></> : null}
             </section>
           </div>
+          <PortalAccess id={id} name={d.partner.name} />
           {error ? <p className="error" role="alert">{error}</p> : null}
         </>
       );
     }}</Loaded>
+  );
+}
+
+interface Access { users: { userId: string; email: string; name: string; since: string }[]; invites: { id: string; email: string; sentAt: string; expiresAt: string }[] }
+
+/** Who may open the Partner Portal for this partner: invited by email, and removable at any time. */
+function PortalAccess({ id, name }: { id: string; name: string }) {
+  const { api } = useAdmin();
+  const state = useLoad((a) => a.call<Access>('GET', `/partner-intelligence/${id}/portal`), [id]);
+  const { run, pending, error } = useRun();
+  const [sent, setSent] = useState<string | null>(null);
+  return (
+    <section className="card">
+      <div className="card-h"><span className="mark"><Icon name="users" /></span><h3>Partner Portal access</h3><span className="tag plain">QÉRA for partners</span></div>
+      <p className="muted small">Invite {name}’s contact by email. The link in the email, opened within 14 days while signed in, gives that account the Partner Portal for {name}: booking requests to answer, demand, and campaigns drafted for Quintara’s approval.</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; const email = String(new FormData(form).get('email') ?? ''); void run(async () => { await api.call('POST', `/partner-intelligence/${id}/portal/invites`, { email }); setSent(email); form.reset(); }, state.reload); }}>
+        <label>Email address<input name="email" type="email" required maxLength={200} placeholder="reservations@partner.co.za" /></label>
+        <div className="row"><button className="btn sm" disabled={pending}>Send the invitation</button></div>
+      </form>
+      {sent ? <p className="note" role="status">Invitation sent to {sent}.</p> : null}
+      <Loaded state={state}>{(a) => (
+        <>
+          {a.users.length ? <table><thead><tr><th>Has access</th><th>Since</th><th /></tr></thead><tbody>{a.users.map((u) => <tr key={u.userId}><td>{u.name ? `${u.name} · ` : ''}{u.email || 'Account deleted'}</td><td>{new Date(u.since).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}</td><td className="num"><button className="btn ghost sm" disabled={pending} onClick={() => void run(() => api.call('DELETE', `/partner-intelligence/${id}/portal/users/${u.userId}`), state.reload)}>Remove</button></td></tr>)}</tbody></table> : <p className="note">No one has access yet.</p>}
+          {a.invites.length ? <p className="muted small">Waiting to be opened: {a.invites.map((i) => i.email).join(', ')}.</p> : null}
+        </>
+      )}</Loaded>
+      {error ? <p className="error" role="alert">{error}</p> : null}
+    </section>
   );
 }

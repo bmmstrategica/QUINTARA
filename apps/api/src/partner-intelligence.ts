@@ -6,12 +6,16 @@
  *    Quintara does not hold something (a partner's bills, their own reviews), it says so rather than estimating.
  *  - Customer insights are aggregated, and a figure drawn from fewer than MIN_GROUP members is not shown.
  *  - Campaigns and descriptions are drafts. QÉRA never sends anything: Quintara staff approve each one.
- *  - Read in the console by staff who look after partners, on the partner's behalf. A partner sign-in of their own is
- *    the next step; until then partners answer booking requests from the secure link in their email.
+ *  - Read in the console by staff who look after partners, and by the partner itself in the Partner Portal: staff
+ *    invite a partner's contact by email, and the link in that email gives their account the portal for that partner.
  */
+import { createHash, randomBytes } from 'node:crypto';
+import { z } from 'zod';
 import type { RequestContext } from './context.ts';
 import { audit, requireStaff } from './context.ts';
-import type { Db, Row } from './db.ts';
+import type { Db, Queryable, Row } from './db.ts';
+import type { EmailProvider } from './email.ts';
+import { settlePartnerBookingAsPartner } from './partner-bookings.ts';
 import { HttpError, notFound, validation } from './errors.ts';
 import { loadSettings } from './qera-gateway/model.ts';
 import { costMicro } from './qera-gateway/pricing.ts';
@@ -55,8 +59,13 @@ const toCampaign = (r: Row): PartnerCampaign => ({ id: r.id as string, goal: r.g
 
 export async function getPartnerIntelligence(db: Db, ctx: RequestContext, id: string): Promise<PartnerIntelligence> {
   requireStaff(ctx, 'admin.providers.manage');
+  return intelligence(db, id, ctx.marketId);
+}
+
+/** The figures for one partner. Staff see the city they work in; a partner sees its own, wherever it is. */
+async function intelligence(db: Db, id: string, marketId: string | null): Promise<PartnerIntelligence> {
   if (!UUID.test(id)) throw notFound('There is no such partner.');
-  const p = (await db.query('SELECT * FROM partners WHERE id = $1 AND market_id = $2', [id, ctx.marketId]))[0];
+  const p = (await db.query('SELECT * FROM partners WHERE id = $1 AND ($2::uuid IS NULL OR market_id = $2::uuid)', [id, marketId]))[0];
   if (!p) throw notFound('There is no such partner.');
   const bookings = await db.query(`SELECT b.id, b.booking_date, b.booking_time, b.party_size, b.notes, b.status, b.created_at, b.responded_at, b.member_id, split_part(pr.full_name, ' ', 1) || ' ' || left(split_part(pr.full_name, ' ', 2), 1) || '.' AS member
     FROM partner_bookings b JOIN members m ON m.id = b.member_id JOIN profiles pr ON pr.user_id = m.user_id WHERE b.partner_id = $1 ORDER BY b.created_at DESC`, [id]);
@@ -71,7 +80,7 @@ export async function getPartnerIntelligence(db: Db, ctx: RequestContext, id: st
   for (const b of bookings) byDay[new Date(`${String(b.booking_date instanceof Date ? (b.booking_date as Date).toISOString() : b.booking_date).slice(0, 10)}T12:00:00Z`).getUTCDay()]!++;
   const weeks = Math.max(1, Math.ceil((Date.now() - Math.min(...bookings.map((b) => new Date(b.created_at as string).getTime()), Date.now())) / (7 * 86_400_000)));
   // Experiences near the partner on a day lift demand.
-  const nearby = await db.query<{ d: string; title: string }>(`SELECT to_char(starts_at AT TIME ZONE timezone, 'YYYY-MM-DD') AS d, title FROM experiences WHERE market_id = $1 AND status = 'published' AND starts_at > now() AND starts_at < now() + interval '14 days' AND ($2 = '' OR area ILIKE '%' || $2 || '%')`, [ctx.marketId, p.area ?? '']);
+  const nearby = await db.query<{ d: string; title: string }>(`SELECT to_char(starts_at AT TIME ZONE timezone, 'YYYY-MM-DD') AS d, title FROM experiences WHERE market_id = $1 AND status = 'published' AND starts_at > now() AND starts_at < now() + interval '14 days' AND ($2 = '' OR area ILIKE '%' || $2 || '%')`, [p.market_id, p.area ?? '']);
   const forecast = Array.from({ length: 14 }, (_, i) => {
     const date = new Date(Date.now() + i * 86_400_000).toISOString().slice(0, 10);
     const wd = new Date(`${date}T12:00:00Z`).getUTCDay();
@@ -140,10 +149,14 @@ const AUDIENCES: Record<string, string> = { likes: 'Members whose tastes match t
 
 export async function draftCampaign(db: Db, ctx: RequestContext, providers: Partial<Record<ProviderName, LlmProvider>>, id: string, body: unknown): Promise<PartnerCampaign> {
   const userId = requireStaff(ctx, 'admin.providers.manage');
+  return draft(db, providers, userId, await getPartnerIntelligence(db, ctx, id), body, 'staff');
+}
+
+async function draft(db: Db, providers: Partial<Record<ProviderName, LlmProvider>>, userId: string, intel: PartnerIntelligence, body: unknown, by: 'staff' | 'partner'): Promise<PartnerCampaign> {
+  const id = intel.partner.id;
   const b = (body ?? {}) as { goal?: unknown; audience?: unknown; detail?: unknown };
   const goal = GOALS[String(b.goal)], audience = AUDIENCES[String(b.audience)];
   if (!goal || !audience) throw validation([{ path: ['goal'], message: 'Choose a goal and an audience' }]);
-  const intel = await getPartnerIntelligence(db, ctx, id);
   const detail = typeof b.detail === 'string' ? b.detail.trim().slice(0, 300) : '';
   const quiet = intel.quietSlots[0]?.label;
   const facts = [`Partner: ${intel.partner.name} (${intel.partner.category}${intel.partner.area ? `, ${intel.partner.area}` : ''}).`, intel.partner.offer ? `What they offer: ${intel.partner.offer}.` : '', intel.partner.summary ? `About: ${intel.partner.summary}.` : '', detail ? `The offer to promote: ${detail}.` : '', quiet && goal === GOALS.fill ? `Their quietest day for Quintara members: ${quiet}.` : ''].filter(Boolean).join(' ');
@@ -154,7 +167,7 @@ export async function draftCampaign(db: Db, ctx: RequestContext, providers: Part
     body: `${detail || intel.partner.offer || intel.partner.summary || `${intel.partner.name} welcomes Quintara members.`}${intel.partner.area ? ` In ${intel.partner.area}.` : ''} Ask QÉRA to request a table, and ${intel.partner.name} will confirm.`,
   };
   const row = (await db.query('INSERT INTO partner_campaigns (partner_id, goal, audience, title, body, created_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *', [id, goal, audience, draft.title, draft.body, userId]))[0]!;
-  await audit(db, userId, 'partner.campaign_drafted', 'partner', id, { goal });
+  await audit(db, userId, 'partner.campaign_drafted', 'partner', id, { goal, by });
   return toCampaign(row);
 }
 
@@ -172,8 +185,89 @@ export async function decideCampaign(db: Db, ctx: RequestContext, id: string, bo
 
 export async function draftDescription(db: Db, ctx: RequestContext, providers: Partial<Record<ProviderName, LlmProvider>>, id: string): Promise<{ text: string; byModel: boolean }> {
   const userId = requireStaff(ctx, 'admin.providers.manage');
-  const intel = await getPartnerIntelligence(db, ctx, id);
+  return describe(db, providers, userId, await getPartnerIntelligence(db, ctx, id));
+}
+
+async function describe(db: Db, providers: Partial<Record<ProviderName, LlmProvider>>, userId: string, intel: PartnerIntelligence): Promise<{ text: string; byModel: boolean }> {
   const facts = `${intel.partner.name}, ${intel.partner.category}${intel.partner.area ? ` in ${intel.partner.area}` : ''}. ${intel.partner.summary} ${intel.partner.offer}`.trim();
   const text = await writeWithModel(db, providers, userId, `Write a description of this partner for its page in the Quintara app, in at most 70 words, from these facts only: ${facts}`, 'partner_description');
   return text ? { text, byModel: true } : { text: `${intel.partner.name} is a ${intel.partner.category.toLowerCase()}${intel.partner.area ? ` in ${intel.partner.area}` : ''}. ${intel.partner.summary || intel.partner.offer}`.trim(), byModel: false };
+}
+
+/* ---------- The Partner Portal: the partner's own view ---------- */
+
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+/** The partners this signed-in account may see in the portal. */
+export async function myPartners(db: Queryable, ctx: RequestContext): Promise<{ id: string; name: string; category: string }[]> {
+  if (!ctx.userId) throw new HttpError(401, 'Please sign in.');
+  return (await db.query(`SELECT p.id, p.name, p.category FROM partner_portal_users u JOIN partners p ON p.id = u.partner_id WHERE u.user_id = $1 AND p.status <> 'archived' ORDER BY p.name`, [ctx.userId]))
+    .map((r) => ({ id: r.id as string, name: r.name as string, category: r.category as string }));
+}
+async function asPartner(db: Queryable, ctx: RequestContext, id: string): Promise<string> {
+  if (!ctx.userId) throw new HttpError(401, 'Please sign in.');
+  if (!UUID.test(id) || !(await db.query('SELECT 1 FROM partner_portal_users WHERE user_id = $1 AND partner_id = $2', [ctx.userId, id]))[0]) throw notFound('There is no such partner in your portal.');
+  return ctx.userId;
+}
+export async function getPartnerPortal(db: Db, ctx: RequestContext, id: string): Promise<PartnerIntelligence> {
+  await asPartner(db, ctx, id);
+  return intelligence(db, id, null);
+}
+export async function draftCampaignAsPartner(db: Db, ctx: RequestContext, providers: Partial<Record<ProviderName, LlmProvider>>, id: string, body: unknown): Promise<PartnerCampaign> {
+  const userId = await asPartner(db, ctx, id);
+  return draft(db, providers, userId, await intelligence(db, id, null), body, 'partner');
+}
+export async function draftDescriptionAsPartner(db: Db, ctx: RequestContext, providers: Partial<Record<ProviderName, LlmProvider>>, id: string): Promise<{ text: string; byModel: boolean }> {
+  const userId = await asPartner(db, ctx, id);
+  return describe(db, providers, userId, await intelligence(db, id, null));
+}
+export async function answerAsPartner(db: Db, ctx: RequestContext, id: string, bookingId: string, body: unknown): Promise<void> {
+  const userId = await asPartner(db, ctx, id);
+  await settlePartnerBookingAsPartner(db, userId, id, bookingId, body);
+}
+
+/** Staff invite a partner's contact. The email holds the only copy of the link; Quintara keeps a hash. */
+export async function invitePortalUser(db: Db, ctx: RequestContext, emails: EmailProvider, webUrl: string, id: string, body: unknown): Promise<{ email: string; expiresAt: string }> {
+  const staffId = requireStaff(ctx, 'admin.providers.manage');
+  const parsed = z.object({ email: z.email('Enter a valid email address').max(200) }).safeParse(body);
+  if (!parsed.success) throw validation(parsed.error.issues);
+  const p = UUID.test(id) ? (await db.query('SELECT id, name FROM partners WHERE id = $1', [id]))[0] : undefined;
+  if (!p) throw notFound('There is no such partner.');
+  const token = randomBytes(32).toString('base64url');
+  const row = (await db.query<{ expires_at: Date }>('INSERT INTO partner_portal_invites (partner_id, email, token_hash, created_by) VALUES ($1, $2, $3, $4) RETURNING expires_at', [id, parsed.data.email, hashToken(token), staffId]))[0]!;
+  await emails.send({ to: parsed.data.email, subject: `${p.name as string} on the Quintara Partner Portal`, idempotencyKey: `portal-invite-${hashToken(token).slice(0, 24)}`,
+    text: `Quintara has given you access to the Partner Portal for ${p.name as string}: the booking requests QÉRA sends you, demand for the next two weeks, and campaigns for Quintara members.\n\nOpen this link within 14 days, and sign in or create a free account with this email address:\n${webUrl.replace(/\/$/, '')}/qera/partner/join?token=${token}\n\nIf you were not expecting this, you can ignore it.` });
+  await audit(db, staffId, 'partner.portal_invited', 'partner', id);
+  return { email: parsed.data.email, expiresAt: new Date(row.expires_at).toISOString() };
+}
+export async function listPortalAccess(db: Queryable, ctx: RequestContext, id: string) {
+  requireStaff(ctx, 'admin.providers.manage');
+  if (!UUID.test(id)) throw notFound('There is no such partner.');
+  const users = await db.query(`SELECT u.id, u.email, coalesce(pr.full_name, g.full_name, '') AS name, x.created_at FROM partner_portal_users x JOIN users u ON u.id = x.user_id LEFT JOIN profiles pr ON pr.user_id = u.id LEFT JOIN guest_accounts g ON g.user_id = u.id WHERE x.partner_id = $1 ORDER BY x.created_at`, [id]);
+  const invites = await db.query(`SELECT id, email, created_at, expires_at FROM partner_portal_invites WHERE partner_id = $1 AND accepted_at IS NULL AND expires_at > now() ORDER BY created_at DESC`, [id]);
+  return {
+    users: users.map((r) => ({ userId: r.id as string, email: (r.email as string) ?? '', name: r.name as string, since: iso(r.created_at) })),
+    invites: invites.map((r) => ({ id: r.id as string, email: r.email as string, sentAt: iso(r.created_at), expiresAt: iso(r.expires_at) })),
+  };
+}
+export async function revokePortalUser(db: Db, ctx: RequestContext, id: string, userId: string): Promise<void> {
+  const staffId = requireStaff(ctx, 'admin.providers.manage');
+  if (!UUID.test(id) || !UUID.test(userId)) throw notFound('There is no such access.');
+  await db.query('DELETE FROM partner_portal_users WHERE partner_id = $1 AND user_id = $2', [id, userId]);
+  await db.query('DELETE FROM partner_portal_invites WHERE partner_id = $1 AND accepted_by = $2', [id, userId]);
+  await audit(db, staffId, 'partner.portal_revoked', 'partner', id);
+}
+/** Whoever opens the emailed link while signed in gets the portal for that partner. Each link works once. */
+export async function acceptPortalInvite(db: Db, ctx: RequestContext, body: unknown): Promise<{ id: string; name: string }> {
+  if (!ctx.userId) throw new HttpError(401, 'Sign in, or create a free account, first.');
+  const token = typeof (body as { token?: unknown } | null)?.token === 'string' ? (body as { token: string }).token : '';
+  if (token.length < 20 || token.length > 200) throw notFound('This link is not valid.');
+  return db.tx(async (tx) => {
+    const inv = (await tx.query(`UPDATE partner_portal_invites SET accepted_at = now(), accepted_by = $2 WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now() RETURNING partner_id`, [hashToken(token), ctx.userId]))[0];
+    if (!inv) throw notFound('This link has expired or has already been used. Ask Quintara for a new one.');
+    await tx.query('INSERT INTO partner_portal_users (partner_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [inv.partner_id, ctx.userId]);
+    await audit(tx, ctx.userId, 'partner.portal_joined', 'partner', inv.partner_id as string);
+    const p = (await tx.query('SELECT id, name FROM partners WHERE id = $1', [inv.partner_id]))[0]!;
+    return { id: p.id as string, name: p.name as string };
+  });
 }

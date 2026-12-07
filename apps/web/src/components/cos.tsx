@@ -9,7 +9,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { scenePath, sceneFor } from '@quintara/design-tokens';
-import { useAction, useSession } from '@quintara/app-core';
+import { useAction, useResource, useSession } from '@quintara/app-core';
 import { QERA_BRAND } from '@quintara/domain';
 import type { CosCard, CosStatus, LensResult } from '@quintara/domain';
 import { Photo, mediaUrl } from './media';
@@ -36,6 +36,7 @@ const P: Record<string, ReactNode> = {
   arrow: <path d="M5 12h13m-5-5 5 5-5 5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   pause: <path d="M9 5v14M15 5v14" />,
+  chart: <path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3" />,
   speaker: <><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>,
 };
 export function Ic({ name, size = 20 }: { name: keyof typeof P | string; size?: number }) {
@@ -217,23 +218,28 @@ export function LensSheet({ onClose }: { onClose: () => void }) {
 
 /* ---------- The shell ---------- */
 const MEMBER_NAV: [string, string, string][] = [['/qera', 'Today', 'today'], ['/qera/ask', 'Ask QÉRA', 'chat'], ['/qera/plan', 'Plan', 'plan'], ['/qera/discover', 'Discover', 'compass'], ['/qera/radar', 'Radar & Autopilot', 'radar'], ['/qera/people', 'Find my people', 'users'], ['/qera/profile', 'Profile & privacy', 'user']];
-const GUEST_NAV: [string, string, string][] = [['/qera', 'Welcome to Cape Town', 'globe'], ['/qera/ask', 'Ask QÉRA', 'chat'], ['/qera/discover', 'Discover', 'compass'], ['/qera/profile', 'Profile & privacy', 'user']];
+const PARTNER_NAV: [string, string, string][] = [['/qera/partner', 'QÉRA for partners', 'chart']];
+const GUEST_NAV: [string, string, string][] = [['/qera', 'Welcome to Cape Town', 'globe'], ['/qera/ask', 'Ask QÉRA', 'chat'], ['/qera/plan', 'Plan', 'plan'], ['/qera/discover', 'Discover', 'compass'], ['/qera/people', 'Find my people', 'users'], ['/qera/profile', 'Profile & privacy', 'user']];
 
 export function CosShell({ children }: { children: ReactNode }) {
   const { session, guest, status } = useSession();
   const path = usePathname();
   const [voice, setVoice] = useState(false);
+  const signedIn = Boolean(session || guest);
+  const partners = useResource((api) => (signedIn ? api.qera<{ partners: { id: string; name: string }[] }>('GET', '/partner') : Promise.resolve({ partners: [] })), [signedIn]);
+  const partnerOf = partners.data?.partners ?? [];
   useEffect(() => { const open = () => setVoice(true); window.addEventListener('qera:voice', open); return () => window.removeEventListener('qera:voice', open); }, []);
   if (status !== 'ready' || (!session && !guest)) return <>{children}</>;
   const member = Boolean(session);
-  const nav = member ? MEMBER_NAV : GUEST_NAV;
+  // An account Quintara has invited for a partner also sees QÉRA for partners, first.
+  const nav = [...(partnerOf.length ? PARTNER_NAV : []), ...(member ? MEMBER_NAV : GUEST_NAV)];
   const at = (href: string) => (href === '/qera' ? path === '/qera' : path.startsWith(href));
   const first = (session?.fullName ?? guest?.fullName ?? '').split(' ')[0];
   return (
     <div className="cos">
       <aside className="cos-rail" aria-label="QÉRA">
         <Link href="/qera" className="cos-brand"><QeraMark size={44} /><div><b>QÉRA</b><small>{QERA_BRAND.tagline}</small></div></Link>
-        <p className="cos-sm muted">{first ? <>Hello, {first}.<br /></> : null}<span className="dim">{member ? `${session!.tierName} · QÉRA is included` : 'Quintara Access · QÉRA Essential'}</span></p>
+        <p className="cos-sm muted">{first ? <>Hello, {first}.<br /></> : null}<span className="dim">{member ? `${session!.tierName} · QÉRA is included` : 'Quintara Access · QÉRA Essential'}{partnerOf.length ? <><br />Partner Portal · {partnerOf.map((p) => p.name).join(', ')}</> : null}</span></p>
         <nav className="cos-nav" aria-label="QÉRA sections">
           {nav.map(([href, label, icon]) => <Link key={href} href={href} aria-current={at(href) ? 'page' : undefined}><Ic name={icon} /><span>{label}</span></Link>)}
         </nav>

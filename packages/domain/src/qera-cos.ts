@@ -182,19 +182,59 @@ export interface Delegation { id: string; kind: DelegationKind; instruction: str
 export interface ProfileSettings {
   personalisationPaused: boolean;
   socialOptIn: boolean; socialShowCompany: boolean; socialVisitors: boolean; socialInterests: string[]; socialObjective: string;
+  /** Show my interests to those I am suggested to. */
+  socialShowInterests: boolean;
+  /** For visitors: where they are visiting from, e.g. "London". */
+  socialFrom: string;
   currency: string; language: 'en' | 'fr' | 'de' | 'es' | 'pt';
   arrivalDate: string | null; departureDate: string | null; stayArea: string;
 }
 export const profileSettingsSchema = z.object({
   personalisationPaused: z.boolean(), socialOptIn: z.boolean(), socialShowCompany: z.boolean(), socialVisitors: z.boolean(),
   socialInterests: z.array(z.string().trim().min(2).max(40)).max(12), socialObjective: z.string().trim().max(200),
+  socialShowInterests: z.boolean(), socialFrom: z.string().trim().max(80),
   currency: z.enum(['ZAR', 'GBP', 'EUR', 'USD', 'AED', 'CHF']), language: z.enum(['en', 'fr', 'de', 'es', 'pt']),
   arrivalDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), departureDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), stayArea: z.string().trim().max(80),
 }).partial();
 export interface LifestyleProfileItem { id: string; group: string; kind: string; label: string; detail: string; date: string | null; inUse: boolean; sensitive: boolean; source: 'member' | 'qera' }
 export interface LifestyleProfile { settings: ProfileSettings; items: LifestyleProfileItem[]; suggestions: { kind: string; label: string; reason: string }[]; plans: QeraPlan[]; myPlan: string | null; rates: FxRate[] }
-export interface PersonMatch { memberId: string; name: string; initials: string; role: string; reasons: string[]; requested: boolean }
-export interface PeopleResult { optedIn: boolean; matches: PersonMatch[]; groups: CosCard[]; note: string | null }
+/**
+ * Someone QÉRA suggests. `kind` says whether they are a member or a visitor (a guest account in town for a while).
+ * Members among themselves are introduced through connections; anything involving a visitor through an introduction
+ * that the other person accepts. Contact details appear only once both have agreed.
+ */
+export interface PersonMatch {
+  /** The member's id for members; an opaque id for visitors. */
+  id: string;
+  /** Kept for older clients: the same as `id` for members. */
+  memberId: string;
+  kind: 'member' | 'visitor';
+  name: string; initials: string;
+  /** "Founder, fintech · Sea Point", or "Visiting from Lyon · arrived last week". */
+  role: string;
+  /** What they are into, when they chose to show it. */
+  interests: string[];
+  reasons: string[];
+  requested: boolean;
+  /** Both have agreed: how to reach each other. */
+  connected?: { email: string } | null;
+}
+/** An introduction someone has asked for, waiting for this person's answer. */
+export interface IntroRequest { id: string; kind: 'member' | 'visitor'; name: string; initials: string; role: string; interests: string[]; note: string; createdAt: string }
+export interface PeopleResult {
+  optedIn: boolean;
+  /** Who is asking: a member, or a visitor. */
+  audience: 'member' | 'visitor';
+  matches: PersonMatch[];
+  /** Introductions waiting for an answer. */
+  incoming: IntroRequest[];
+  /** Introductions both have agreed to, with how to reach each other. */
+  connected: PersonMatch[];
+  groups: CosCard[];
+  /** Visitors and newcomers who have opted in and arrived in the last 30 days. */
+  newcomers: { count: number; seen: boolean; detail: string };
+  note: string | null;
+}
 
 /* ---------- Split the Bill ---------- */
 export const splitInputSchema = z.object({

@@ -169,6 +169,51 @@ describe('Find My People', () => {
     assert.ok(on.matches.some((m) => m.memberId === others[0]!.id && m.reasons.some((r) => /tennis/i.test(r))));
     assert.ok(on.matches.every((m) => !/@/.test(m.name)), 'no contact details');
   });
+
+  test('visitors meet only members who welcome them; contact details appear once both agree', async () => {
+    const thandi = await member();
+    await thandi.qera('PUT', '/profile/settings', { socialOptIn: true, socialInterests: ['Trail running', 'Wine'], socialVisitors: false });
+    const sophie = server.client();
+    await sophie.createGuestAccount({ fullName: 'Sophie Laurent', email: 'sophie.visitor@example.com' });
+    const before = await sophie.qera<PeopleResult>('GET', '/people');
+    assert.equal(before.audience, 'visitor');
+    assert.equal(before.optedIn, false);
+    await sophie.qera('PUT', '/profile/settings', { socialOptIn: true, socialInterests: ['Trail running', 'Coworking'], socialFrom: 'Lyon', arrivalDate: new Date().toISOString().slice(0, 10), stayArea: 'Sea Point' });
+    const me = (await server.db.query<{ id: string }>(`SELECT m.id FROM members m JOIN users u ON u.id = m.user_id WHERE u.email = 'thandi@example.com'`))[0]!.id;
+    await server.db.query(`UPDATE profiles SET show_in_directory = true WHERE user_id = (SELECT user_id FROM members WHERE id = $1)`, [me]);
+    // Thandi has not let visitors find her: Sophie does not see her, and cannot ask.
+    assert.ok(!(await sophie.qera<PeopleResult>('GET', '/people')).matches.some((m) => m.id === me));
+    await assert.rejects(sophie.qera('POST', `/people/${me}/introduce`, { kind: 'member' }), fails('forbidden'));
+    // Nor does Thandi see Sophie, though she sees that newcomers are about once she lets them find her.
+    assert.ok(!(await thandi.qera<PeopleResult>('GET', '/people')).matches.some((m) => m.kind === 'visitor'));
+    await thandi.qera('PUT', '/profile/settings', { socialVisitors: true });
+    const hers = await thandi.qera<PeopleResult>('GET', '/people');
+    const sophieMatch = hers.matches.find((m) => m.kind === 'visitor' && m.name === 'Sophie L.');
+    assert.ok(sophieMatch, JSON.stringify(hers.matches));
+    assert.match(sophieMatch.role, /Visiting from Lyon · arrived today · staying in Sea Point/);
+    assert.ok(sophieMatch.reasons.some((r) => /trail running/i.test(r)));
+    assert.ok(hers.newcomers.count >= 1 && hers.newcomers.seen);
+    assert.ok((await thandi.qera<PeopleResult>('GET', '/people?who=newcomers')).matches.some((m) => m.id === sophieMatch.id));
+    // Sophie asks; Thandi sees the request, not Sophie's address.
+    const seen = (await sophie.qera<PeopleResult>('GET', '/people')).matches.find((m) => m.id === me);
+    assert.ok(seen && seen.kind === 'member');
+    await sophie.qera('POST', `/people/${me}/introduce`, { kind: 'member', note: 'A run on the promenade?' });
+    const waiting = await thandi.qera<PeopleResult>('GET', '/people');
+    const req = waiting.incoming.find((i) => i.name === 'Sophie L.');
+    assert.ok(req);
+    assert.equal(req.note, 'A run on the promenade?');
+    assert.ok(!JSON.stringify(waiting).includes('sophie.visitor@example.com'));
+    // Only the person asked may answer.
+    await assert.rejects(sophie.qera('POST', `/intros/${req.id}`, { accept: true }), fails('not_found'));
+    await thandi.qera('POST', `/intros/${req.id}`, { accept: true });
+    const both = await sophie.qera<PeopleResult>('GET', '/people');
+    assert.equal(both.connected.find((m) => m.id === me)?.connected?.email, 'thandi@example.com');
+    assert.equal((await thandi.qera<PeopleResult>('GET', '/people')).connected[0]?.connected?.email, 'sophie.visitor@example.com');
+    // A visitor can plan, though only a member's plan becomes a document to book.
+    const plan = await sophie.qera<PlanResult>('POST', '/plans', { kind: '24h' });
+    assert.equal(plan.documentId, null);
+    assert.ok(plan.days.length);
+  });
 });
 
 describe('Split the Bill', () => {
@@ -228,5 +273,48 @@ describe('plans, rates and partner intelligence (console)', () => {
     assert.equal(draft.body.status, 'draft');
     assert.equal((await admin('PATCH', `/admin/v1/partner-intelligence/campaigns/${draft.body.id}`, { status: 'approved' })).status, 204);
     assert.equal((await admin('PATCH', `/admin/v1/partner-intelligence/campaigns/${draft.body.id}`, { status: 'rejected' })).status, 409);
+  });
+
+  test('the Partner Portal opens only through an emailed invitation, and shows that partner alone', async () => {
+    const [partner, other] = (await admin('GET', '/admin/v1/partner-intelligence')).body as { id: string; name: string }[];
+    if (!partner || !other) return;
+    const contact = server.client();
+    await contact.createGuestAccount({ fullName: 'Naledi Contact', email: 'reservations@saffron.example' });
+    assert.deepEqual((await contact.qera<{ partners: unknown[] }>('GET', '/partner')).partners, []);
+    await assert.rejects(contact.qera('GET', `/partner/${partner.id}`), fails('not_found'), 'no portal without an invitation');
+    // Signed-out callers and members cannot invite.
+    assert.equal((await server.app.inject({ method: 'POST', url: `/admin/v1/partner-intelligence/${partner.id}/portal/invites`, payload: { email: 'x@example.com' } })).statusCode, 401);
+    const sentBefore = server.email.sent.length;
+    const inv = await admin('POST', `/admin/v1/partner-intelligence/${partner.id}/portal/invites`, { email: 'reservations@saffron.example' });
+    assert.equal(inv.status, 200, JSON.stringify(inv.body));
+    const mail = server.email.sent.slice(sentBefore).find((m) => m.to === 'reservations@saffron.example')!;
+    const token = /token=([A-Za-z0-9_-]+)/.exec(mail.text)![1]!;
+    assert.equal((await admin('GET', `/admin/v1/partner-intelligence/${partner.id}/portal`)).body.invites.length, 1);
+    await assert.rejects(contact.qera('POST', '/partner/join', { token: 'x'.repeat(40) }), fails('not_found'));
+    const joined = await contact.qera<{ id: string }>('POST', '/partner/join', { token });
+    assert.equal(joined.id, partner.id);
+    await assert.rejects(contact.qera('POST', '/partner/join', { token }), fails('not_found'), 'each link works once');
+    assert.deepEqual((await contact.qera<{ partners: { id: string }[] }>('GET', '/partner')).partners.map((p) => p.id), [partner.id]);
+    await assert.rejects(contact.qera('GET', `/partner/${other.id}`), fails('not_found'), 'only their own partner');
+
+    // A booking QÉRA sent: the partner confirms it in the portal, and the member is told.
+    const m = (await server.db.query<{ id: string; user_id: string; market_id: string }>(`SELECT m.id, m.user_id, (SELECT market_id FROM partners WHERE id = $1) AS market_id FROM members m JOIN users u ON u.id = m.user_id WHERE u.email = 'thandi@example.com'`, [partner.id]))[0]!;
+    const b = (await server.db.query<{ id: string }>(`INSERT INTO partner_bookings (market_id, partner_id, member_id, booking_date, booking_time, party_size, notes, token_hash) VALUES ($1, $2, $3, current_date + 3, '19:30', 2, 'Window table', 'portal-test-hash') RETURNING id`, [m.market_id, partner.id, m.id]))[0]!;
+    const portal = await contact.qera<{ inbox: { id: string; member: string }[]; forecast: unknown[] }>('GET', `/partner/${partner.id}`);
+    assert.ok(portal.inbox.some((x) => x.id === b.id));
+    assert.equal(portal.forecast.length, 14);
+    await contact.qera('POST', `/partner/${partner.id}/bookings/${b.id}`, { answer: 'confirm', note: 'See you then' });
+    assert.equal((await server.db.query<{ status: string }>('SELECT status FROM partner_bookings WHERE id = $1', [b.id]))[0]!.status, 'confirmed');
+    assert.ok((await server.db.query(`SELECT 1 FROM notifications WHERE user_id = $1 AND title LIKE '%has confirmed your booking%'`, [m.user_id]))[0]);
+    await assert.rejects(contact.qera('POST', `/partner/${partner.id}/bookings/${b.id}`, { answer: 'decline' }), fails('conflict'));
+    // Drafts go to Quintara for approval; nothing is sent by the partner.
+    const c = await contact.qera<{ status: string }>('POST', `/partner/${partner.id}/campaigns`, { goal: 'fill', audience: 'likes' });
+    assert.equal(c.status, 'draft');
+    assert.ok((await contact.qera<{ text: string }>('POST', `/partner/${partner.id}/description`)).text.length > 10);
+    // Staff can take access away.
+    const access = (await admin('GET', `/admin/v1/partner-intelligence/${partner.id}/portal`)).body;
+    assert.equal(access.users[0].email, 'reservations@saffron.example');
+    assert.equal((await admin('DELETE', `/admin/v1/partner-intelligence/${partner.id}/portal/users/${access.users[0].userId}`)).status, 204);
+    await assert.rejects(contact.qera('GET', `/partner/${partner.id}`), fails('not_found'));
   });
 });

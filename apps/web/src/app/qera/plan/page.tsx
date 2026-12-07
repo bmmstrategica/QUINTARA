@@ -19,10 +19,10 @@ const TABS: [PlanKind, string, string][] = [
 ];
 
 export default function PlanPage() {
-  const { session, status } = useSession();
+  const { session, guest, status } = useSession();
   const [kind, setKind] = useState<PlanKind>('day');
   useEffect(() => { const k = new URLSearchParams(window.location.search).get('kind'); if (k && TABS.some((t) => t[0] === k)) setKind(k as PlanKind); }, []);
-  if (status === 'ready' && !session) return <div className="cos-page"><Sh kick="QÉRA Plan" title="Plans are for members." /><p>Guests can ask QÉRA anything. <Link href="/apply">Apply for membership</Link> to have QÉRA plan and book for you.</p></div>;
+  if (status === 'ready' && !session && !guest) return <div className="cos-page"><Sh kick="QÉRA Plan" title="Plans that follow your stay." /><p>Sign in, or <Link href="/join">join as a guest</Link> if you are visiting, and QÉRA will plan your days in Cape Town.</p></div>;
   const tab = TABS.find((t) => t[0] === kind)!;
   return (
     <div className="cos-page">
@@ -54,7 +54,8 @@ function Generator({ kind }: { kind: PlanKind }) {
             <h3>{p.bookableLines ? `${p.bookableNow ? `${p.bookableNow} to book now` : ''}${p.bookableNow && p.bookableLines - p.bookableNow ? ', ' : ''}${p.bookableLines - (p.bookableNow ?? 0) ? `${p.bookableLines - (p.bookableNow ?? 0)} to request` : ''}, in one confirmation` : 'Nothing here can be booked directly'}</h3>
             <p className="cos-sm muted">Seats confirm at once where they are open; partners and services reply to a request. Your calendar is untouched, and nothing is paid until you choose to.</p>
             <div className="cos-row wrap">
-              {p.documentId ? <Link className="btn green small" href={`/qera/documents/${p.documentId}`}>{p.bookableLines ? `${QERA_BRAND.proceed} Review and book` : 'Open the document'}</Link> : null}
+              {p.documentId ? <Link className="btn green small" href={`/qera/documents/${p.documentId}`}>{p.bookableLines ? `${QERA_BRAND.proceed} Review and book` : 'Open the document'}</Link>
+                : <Link className="btn green small" href={`/qera/ask?ask=${encodeURIComponent(`Please arrange my plan: ${p.title}, ${p.subtitle}`)}`}>Ask QÉRA to arrange it</Link>}
             </div>
             <p className="cos-note">QÉRA keeps what is confirmed apart from what is requested or suggested. “{QERA_BRAND.signature}” appears only once a partner or Quintara has confirmed.</p>
           </article>

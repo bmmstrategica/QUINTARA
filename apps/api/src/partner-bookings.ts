@@ -126,7 +126,7 @@ export async function viewByToken(db: Queryable, token: string): Promise<Partner
   return toView(await byToken(db, token));
 }
 
-async function settle(db: Queryable, row: Row, status: 'confirmed' | 'declined', note: string, actor: string | null): Promise<void> {
+async function settle(db: Queryable, row: Row, status: 'confirmed' | 'declined', note: string, actor: string | null, by: 'staff' | 'partner' | 'portal' = actor ? 'staff' : 'partner'): Promise<void> {
   await db.query('UPDATE partner_bookings SET status = $2, partner_note = $3, responded_at = now(), updated_at = now() WHERE id = $1', [row.id, status, note]);
   const when = bookingWhen({ date: day(row.booking_date), time: (row.booking_time as string | null) ?? null });
   const notify = (title: string, link: unknown = null) => db.query(`INSERT INTO notifications (user_id, category, title, link) VALUES ($1, 'concierge_update', $2, $3::jsonb)`, [row.member_user, title, JSON.stringify(link)]);
@@ -139,7 +139,7 @@ async function settle(db: Queryable, row: Row, status: 'confirmed' | 'declined',
       [row.member_id, row.market_id, `An alternative to ${row.partner_name as string} on ${when}`.slice(0, 120), `${row.partner_name as string} could not take a booking for ${row.party_size as number} on ${when}.${note ? ` They said: ${note}` : ''}${row.notes ? ` The member's note: ${row.notes as string}` : ''} Please suggest an alternative.`]))[0]!.id;
     await notify(`${row.partner_name as string} could not take your booking for ${when}. ${CONCIERGE_SPECIALIST.shortName}, your Lifestyle Curator, will suggest an alternative.`, { type: 'request', id: request });
   }
-  await audit(db, actor, `partner_booking.${status}`, 'partner_booking', row.id as string, { by: actor ? 'staff' : 'partner' });
+  await audit(db, actor, `partner_booking.${status}`, 'partner_booking', row.id as string, { by });
 }
 
 export async function respondByToken(db: Db, token: string, body: unknown): Promise<PartnerBookingView> {
@@ -171,6 +171,18 @@ export async function settlePartnerBookingAsStaff(db: Db, ctx: RequestContext, i
     if (!row) throw notFound('This booking does not exist.');
     if (row.status !== 'requested') throw conflict('This booking has already been answered.');
     await settle(tx, row, parsed.data.answer === 'confirm' ? 'confirmed' : 'declined', parsed.data.note, staffId);
+  });
+}
+
+/** The partner answers in its own portal, as it would from the link in its email. */
+export async function settlePartnerBookingAsPartner(db: Db, userId: string, partnerId: string, id: string, body: unknown): Promise<void> {
+  const parsed = z.object({ answer: z.enum(['confirm', 'decline']), note: z.string().trim().max(500).default('') }).safeParse(body);
+  if (!parsed.success) throw validation(parsed.error.issues);
+  await db.tx(async (tx) => {
+    const row = UUID.test(id) ? (await tx.query(`SELECT b.*, p.name AS partner_name, pr.full_name, m.user_id AS member_user FROM partner_bookings b JOIN partners p ON p.id = b.partner_id JOIN members m ON m.id = b.member_id JOIN profiles pr ON pr.user_id = m.user_id WHERE b.id = $1 AND b.partner_id = $2 FOR UPDATE OF b`, [id, partnerId]))[0] : undefined;
+    if (!row) throw notFound('This booking does not exist.');
+    if (row.status !== 'requested') throw conflict(row.status === 'cancelled' ? 'The member has cancelled this booking.' : 'This booking has already been answered.');
+    await settle(tx, row, parsed.data.answer === 'confirm' ? 'confirmed' : 'declined', parsed.data.note, userId, 'portal');
   });
 }
 

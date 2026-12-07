@@ -84,6 +84,10 @@ export async function deleteGuestAccount(db: Db, ctx: RequestContext): Promise<v
     for (const table of ['qera_messages', 'qera_proposals', 'qera_documents', 'qera_guest_usage', 'whatsapp_links', 'notifications', 'email_outbox', 'push_devices', 'push_settings', 'guest_accounts']) {
       await tx.query(`DELETE FROM ${table} WHERE user_id = $1`, [guest.userId]);
     }
+    // QÉRA Social and the Partner Portal: settings, introductions either way, and portal access go too.
+    await tx.query('DELETE FROM qera_profile_settings WHERE user_id = $1', [guest.userId]);
+    await tx.query('DELETE FROM qera_intros WHERE from_user = $1 OR to_user = $1', [guest.userId]);
+    await tx.query('DELETE FROM partner_portal_users WHERE user_id = $1', [guest.userId]);
     await tx.query(`DELETE FROM membership_applications WHERE user_id = $1 AND status = 'draft'`, [guest.userId]);
     await tx.query(`UPDATE membership_applications SET data = '{}'::jsonb, decision_note = NULL, updated_at = now() WHERE user_id = $1`, [guest.userId]);
     // Two-factor secrets and recovery codes go with the account.

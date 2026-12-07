@@ -4,13 +4,14 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { requireStaff } from './context.ts';
 import type { Db } from './db.ts';
+import type { EmailProvider } from './email.ts';
 import * as cos from './qera-cos.ts';
 import * as pi from './partner-intelligence.ts';
 import type { LlmProvider, ProviderName } from './qera-gateway/providers.ts';
 
 const noContent = async (work: Promise<unknown>, reply: FastifyReply) => { await work; return reply.status(204).send(); };
 
-export function registerQeraCosRoutes(app: FastifyInstance, db: Db, providers: Partial<Record<ProviderName, LlmProvider>>): void {
+export function registerQeraCosRoutes(app: FastifyInstance, db: Db, providers: Partial<Record<ProviderName, LlmProvider>>, portal: { email: EmailProvider; webUrl: string }): void {
   app.get('/v1/qera/chief', (r) => cos.getDashboard(db, r.ctx));
   app.post('/v1/qera/plans', (r) => cos.createPlan(db, r.ctx, r.body));
   app.get('/v1/qera/pulse', (r) => cos.getPulse(db, r.ctx));
@@ -32,8 +33,9 @@ export function registerQeraCosRoutes(app: FastifyInstance, db: Db, providers: P
   app.patch<{ Params: { id: string } }>('/v1/qera/profile/items/:id', (r, reply) => noContent(cos.setItemInUse(db, r.ctx, r.params.id, r.body), reply));
   app.get('/v1/qera/activity', (r) => cos.listActivity(db, r.ctx));
 
-  app.get<{ Querystring: { q?: string } }>('/v1/qera/people', (r) => cos.findPeople(db, r.ctx, (r.query.q ?? '').slice(0, 100)));
-  app.post<{ Params: { id: string } }>('/v1/qera/people/:id/introduce', (r, reply) => noContent(cos.introduce(db, r.ctx, r.params.id), reply));
+  app.get<{ Querystring: { q?: string; who?: string } }>('/v1/qera/people', (r) => cos.findPeople(db, r.ctx, (r.query.q ?? '').slice(0, 100), r.query.who ?? ''));
+  app.post<{ Params: { id: string } }>('/v1/qera/people/:id/introduce', (r, reply) => noContent(cos.introduce(db, r.ctx, r.params.id, r.body ?? {}), reply));
+  app.post<{ Params: { id: string } }>('/v1/qera/intros/:id', (r, reply) => noContent(cos.answerIntro(db, r.ctx, r.params.id, r.body), reply));
 
   app.get('/v1/qera/splits', (r) => cos.listSplits(db, r.ctx));
   app.post('/v1/qera/splits', (r) => cos.createSplit(db, r.ctx, r.body));
@@ -53,4 +55,16 @@ export function registerQeraCosRoutes(app: FastifyInstance, db: Db, providers: P
   app.post<{ Params: { id: string } }>('/admin/v1/partner-intelligence/:id/campaigns', (r) => pi.draftCampaign(db, r.ctx, providers, r.params.id, r.body));
   app.patch<{ Params: { id: string } }>('/admin/v1/partner-intelligence/campaigns/:id', (r, reply) => noContent(pi.decideCampaign(db, r.ctx, r.params.id, r.body), reply));
   app.post<{ Params: { id: string } }>('/admin/v1/partner-intelligence/:id/description', (r) => pi.draftDescription(db, r.ctx, providers, r.params.id));
+  // Staff: who may open the Partner Portal for a partner.
+  app.get<{ Params: { id: string } }>('/admin/v1/partner-intelligence/:id/portal', (r) => pi.listPortalAccess(db, r.ctx, r.params.id));
+  app.post<{ Params: { id: string } }>('/admin/v1/partner-intelligence/:id/portal/invites', (r) => pi.invitePortalUser(db, r.ctx, portal.email, portal.webUrl, r.params.id, r.body));
+  app.delete<{ Params: { id: string; userId: string } }>('/admin/v1/partner-intelligence/:id/portal/users/:userId', (r, reply) => noContent(pi.revokePortalUser(db, r.ctx, r.params.id, r.params.userId), reply));
+
+  // The Partner Portal: QÉRA for partners, for accounts staff have invited.
+  app.get('/v1/qera/partner', async (r) => ({ partners: await pi.myPartners(db, r.ctx) }));
+  app.post('/v1/qera/partner/join', (r) => pi.acceptPortalInvite(db, r.ctx, r.body));
+  app.get<{ Params: { id: string } }>('/v1/qera/partner/:id', (r) => pi.getPartnerPortal(db, r.ctx, r.params.id));
+  app.post<{ Params: { id: string; bookingId: string } }>('/v1/qera/partner/:id/bookings/:bookingId', (r, reply) => noContent(pi.answerAsPartner(db, r.ctx, r.params.id, r.params.bookingId, r.body), reply));
+  app.post<{ Params: { id: string } }>('/v1/qera/partner/:id/campaigns', (r) => pi.draftCampaignAsPartner(db, r.ctx, providers, r.params.id, r.body));
+  app.post<{ Params: { id: string } }>('/v1/qera/partner/:id/description', (r) => pi.draftDescriptionAsPartner(db, r.ctx, providers, r.params.id));
 }

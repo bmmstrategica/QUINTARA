@@ -86,6 +86,8 @@
 .cos-cardlink { color: inherit; text-decoration: none; display: grid; }
 .cos-cardlink:hover h4 { text-decoration: underline; text-underline-offset: 3px; }
 .cos-body { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.cos-body .cos-row { flex-wrap: wrap; }
+.cos-body .cos-row .btn { max-width: 100%; white-space: normal; text-align: center; }
 .cos-ph { aspect-ratio: 16 / 10; position: relative; background: #1a1d20; overflow: hidden; }
 .cos-ph.tall { aspect-ratio: 4 / 5; }
 .cos-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -434,3 +436,23 @@
   .td-facts { display: grid; grid-template-columns: 1fr 1fr; }
   .td-facts a { justify-content: flex-start; }
 }
+
+/* Find my people: who is a member and who is visiting, at a glance */
+.cos-avatar.visitor { background: var(--q-surface); color: var(--q-ink); border: 1px solid var(--q-champagne); }
+.cos-kind { display: inline-flex; vertical-align: middle; margin-left: 6px; height: 20px; padding: 0 8px; border-radius: 999px; font-family: var(--sans, inherit); font-size: 11px; letter-spacing: .04em; border: 1px solid var(--q-line-strong); color: var(--q-muted); }
+.cos-kind.member { border-color: var(--q-accent); color: var(--q-accent); }
+.cos-why-line { font-style: italic; color: var(--q-muted); }
+
+/* QÉRA for partners: the Partner Portal */
+.cos-stats.wide { max-width: none; background: var(--q-line); border-color: var(--q-line); }
+.cos-stats.wide div { background: var(--q-surface); }
+.cos-stats.wide span { color: var(--q-muted); }
+.cos-bars { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 10px; }
+.cos-bars div { flex: 1; display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: flex-end; height: 100%; }
+.cos-bars i { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: var(--em3); opacity: .85; }
+.cos-bars i.hi { background: var(--q-accent); }
+.cos-bars small { font-size: 10.5px; color: var(--q-muted); }
+.cos-rule { border-top: 1px solid var(--q-line); padding-top: 8px; }
+.cos-num { font-weight: 400; font-variant-numeric: lining-nums tabular-nums; }
+.cos-card.inset { background: var(--q-bg); }
+.cos-textarea { width: 100%; background: var(--q-surface); border: 1px solid var(--q-line-strong); border-radius: 10px; padding: 10px 12px; color: var(--q-ink); font: inherit; font-size: 14px; }

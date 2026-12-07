@@ -12,7 +12,7 @@ import {
 } from '@quintara/domain';
 import type {
   BriefLink, ChiefDashboard, CosApproval, CosCard, CosLine, CosStatus, Delegation, DelegationRun, Experience, FxRate, ItineraryContent, LensResult, LifestyleProfile, LifestyleProfileItem,
-  LifestyleService, MomentKey, MomentResult, Partner, PeopleResult, PlanResult, PlanTimelineItem, Product, ProfileSettings, PulseResult, QeraActivityItem, QeraPlan, Split, Watch, WatchHit, WatchKind,
+  IntroRequest, LifestyleService, MomentKey, MomentResult, Partner, PeopleResult, PersonMatch, PlanResult, PlanTimelineItem, Product, ProfileSettings, PulseResult, QeraActivityItem, QeraPlan, Split, Watch, WatchHit, WatchKind,
 } from '@quintara/domain';
 import { listProducts } from './boutique.ts';
 import { getMemory } from './chief.ts';
@@ -102,10 +102,10 @@ function productCard(p: Product, why: string | null = null): CosCard {
 
 /* ---------- The profile: settings and what QÉRA may use ---------- */
 
-const DEFAULT_SETTINGS: ProfileSettings = { personalisationPaused: false, socialOptIn: false, socialShowCompany: false, socialVisitors: false, socialInterests: [], socialObjective: '', currency: 'ZAR', language: 'en', arrivalDate: null, departureDate: null, stayArea: '' };
+const DEFAULT_SETTINGS: ProfileSettings = { personalisationPaused: false, socialOptIn: false, socialShowCompany: false, socialVisitors: false, socialInterests: [], socialObjective: '', socialShowInterests: true, socialFrom: '', currency: 'ZAR', language: 'en', arrivalDate: null, departureDate: null, stayArea: '' };
 const toSettings = (r: Row | undefined): ProfileSettings => (r ? {
   personalisationPaused: Boolean(r.personalisation_paused), socialOptIn: Boolean(r.social_opt_in), socialShowCompany: Boolean(r.social_show_company), socialVisitors: Boolean(r.social_visitors),
-  socialInterests: (r.social_interests as string[]) ?? [], socialObjective: r.social_objective as string, currency: String(r.currency).trim(), language: r.language as ProfileSettings['language'],
+  socialInterests: (r.social_interests as string[]) ?? [], socialObjective: r.social_objective as string, socialShowInterests: r.social_show_interests !== false, socialFrom: (r.social_from as string) ?? '', currency: String(r.currency).trim(), language: r.language as ProfileSettings['language'],
   arrivalDate: day(r.arrival_date), departureDate: day(r.departure_date), stayArea: r.stay_area as string,
 } : { ...DEFAULT_SETTINGS });
 export async function settingsFor(db: Queryable, userId: string): Promise<ProfileSettings> {
@@ -142,10 +142,12 @@ export async function saveSettings(db: Db, ctx: RequestContext, body: unknown): 
   const parsed = profileSettingsSchema.safeParse(body);
   if (!parsed.success) throw validation(parsed.error.issues);
   const next = { ...(await settingsFor(db, userId)), ...parsed.data };
-  await db.query(`INSERT INTO qera_profile_settings (user_id, personalisation_paused, social_opt_in, social_show_company, social_visitors, social_interests, social_objective, currency, language, arrival_date, departure_date, stay_area, updated_at)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now())
-    ON CONFLICT (user_id) DO UPDATE SET personalisation_paused = $2, social_opt_in = $3, social_show_company = $4, social_visitors = $5, social_interests = $6, social_objective = $7, currency = $8, language = $9, arrival_date = $10, departure_date = $11, stay_area = $12, updated_at = now()`,
-  [userId, next.personalisationPaused, next.socialOptIn, next.socialShowCompany, next.socialVisitors, next.socialInterests, next.socialObjective, next.currency, next.language, next.arrivalDate, next.departureDate, next.stayArea]);
+  await db.query(`INSERT INTO qera_profile_settings (user_id, personalisation_paused, social_opt_in, social_show_company, social_visitors, social_interests, social_objective, currency, language, arrival_date, departure_date, stay_area, social_show_interests, social_from, updated_at)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now())
+    ON CONFLICT (user_id) DO UPDATE SET personalisation_paused = $2, social_opt_in = $3, social_show_company = $4, social_visitors = $5, social_interests = $6, social_objective = $7, currency = $8, language = $9, arrival_date = $10, departure_date = $11, stay_area = $12, social_show_interests = $13, social_from = $14, updated_at = now()`,
+  [userId, next.personalisationPaused, next.socialOptIn, next.socialShowCompany, next.socialVisitors, next.socialInterests, next.socialObjective, next.currency, next.language, next.arrivalDate, next.departureDate, next.stayArea, next.socialShowInterests, next.socialFrom]);
+  // Opting out withdraws any introduction still waiting on either side.
+  if (!next.socialOptIn) await db.query(`DELETE FROM qera_intros WHERE (from_user = $1 OR to_user = $1) AND status = 'requested'`, [userId]);
   // Consent changes are kept as evidence; the audit records that they changed, not the profile's contents.
   await audit(db, userId, 'qera.profile_settings', 'user', userId, { paused: next.personalisationPaused, social: next.socialOptIn });
   return next;
@@ -284,7 +286,9 @@ const RELAXED = /spa|wellness|retreat|massage|yoga|pilates/i, SOPHISTICATED = /a
 const MOOD: Record<string, RegExp> = { Romantic: ROMANTIC, Adventurous: ADVENTURE, Relaxed: RELAXED, Sophisticated: SOPHISTICATED };
 
 export async function createPlan(db: Db, ctx: RequestContext, body: unknown): Promise<PlanResult> {
-  const session = requireMember(ctx, 'qera.use');
+  // Members and visitors both plan; only a member's plan is kept as a document that can be booked in one confirmation.
+  const { userId, member } = who(ctx);
+  const session = { userId, fullName: ctx.session?.fullName ?? ctx.guest?.fullName ?? '' };
   const parsed = planRequestSchema.safeParse(body);
   if (!parsed.success) throw validation(parsed.error.issues);
   const r = parsed.data;
@@ -306,9 +310,8 @@ export async function createPlan(db: Db, ctx: RequestContext, body: unknown): Pr
     content.title = 'Date night'; content.subtitle = `${longDay(start)} · for two`;
     for (const d of content.days) { const evening = d.items.filter((i) => i.time >= '16:00'); if (evening.length) d.items = evening; }
   }
-  if (r.kind === 'day') {
+  if (r.kind === 'day' && member) {
     // The member's own day comes first: their calendar and what Quintara has booked, kept as notes.
-    content.title = 'Plan my day';
     const brief = await getDailyBrief(db, ctx);
     if (start === local.today) {
       const fixed = brief.agenda.filter((a) => a.source !== 'reminder').map((a) => ({ time: a.time ?? '', title: a.title, detail: `${a.source === 'calendar' ? 'From your calendar' : 'Booked with Quintara'}${a.detail ? ` · ${a.detail}` : ''}`, kind: 'note' as const }));
@@ -316,15 +319,17 @@ export async function createPlan(db: Db, ctx: RequestContext, body: unknown): Pr
       if (d0) d0.items = [...fixed, ...d0.items.filter((i) => !fixed.some((f) => f.time && f.time.slice(0, 2) === i.time.slice(0, 2)))].sort((a, b) => a.time.localeCompare(b.time));
     }
   }
-  const saved = await saveDocument(db, session.userId, r.kind === 'weekend' ? 'weekend' : 'day', content);
+  if (r.kind === 'day') content.title = 'Plan my day';
+  const saved = member ? await saveDocument(db, session.userId, r.kind === 'weekend' ? 'weekend' : 'day', content) : null;
+  if (!member) content.notes = [...content.notes, 'As a visitor, ask QÉRA to arrange any line: services and partners reply to a request, and members’ seats open to you where an experience welcomes guests.'];
   await logActivity(db, session.userId, 'plan', `Prepared “${content.title}”, ${content.subtitle}`);
   const status = (i: ItineraryContent['days'][number]['items'][number]): CosStatus => {
     if (i.kind === 'note') return i.detail.startsWith('From your calendar') ? 'in_calendar' : i.detail.startsWith('Booked with Quintara') ? 'confirmed' : 'suggestion';
-    if (i.ref?.kind === 'experience') { const e = cat.experiences.find((x) => x.id === i.ref!.id); return e ? experienceStatus(e, true) : 'suggestion'; }
+    if (i.ref?.kind === 'experience') { const e = cat.experiences.find((x) => x.id === i.ref!.id); return e ? experienceStatus(e, member) : 'suggestion'; }
     return i.ref ? 'on_request' : 'suggestion';
   };
   const days = content.days.map((d) => ({ label: d.label, items: d.items.map((i): PlanTimelineItem => ({ time: i.time, title: i.title, detail: i.detail, status: status(i), ref: i.ref ?? null })) }));
-  return { kind: r.kind, title: content.title, subtitle: content.subtitle, days, documentId: saved.id, bookableLines: days.flatMap((d) => d.items).filter((i) => i.ref).length, bookableNow: days.flatMap((d) => d.items).filter((i) => i.status === 'bookable').length, notes: content.notes };
+  return { kind: r.kind, title: content.title, subtitle: content.subtitle, days, documentId: saved?.id ?? null, bookableLines: days.flatMap((d) => d.items).filter((i) => i.ref).length, bookableNow: days.flatMap((d) => d.items).filter((i) => i.status === 'bookable').length, notes: content.notes };
 }
 
 /** Surprise Me: one thing with space, within the budget, that suits the mood. Kept secret until the member holds it. */
@@ -686,35 +691,147 @@ export async function runAutopilot(db: Db, at: Date = new Date()): Promise<numbe
 
 /* ---------- Find My People ---------- */
 
-export async function findPeople(db: Db, ctx: RequestContext, query = ''): Promise<PeopleResult> {
-  const session = requireMember(ctx, 'directory.view');
-  const mine = await settingsFor(db, session.userId);
-  if (!mine.socialOptIn) return { optedIn: false, matches: [], groups: [], note: 'Opt in to be suggested to others who have opted in. Only then do I suggest people to you.' };
-  const me = await getMyProfile(db, ctx);
-  const rows = await db.query(`SELECT m.id, p.full_name, p.position, p.company, p.industry, p.interests, p.looking_for, s.social_interests, s.social_objective, s.social_show_company,
-      (SELECT status FROM connections c WHERE (c.requester_id = $1 AND c.addressee_id = m.id) OR (c.requester_id = m.id AND c.addressee_id = $1) LIMIT 1) AS link
-    FROM members m JOIN profiles p ON p.user_id = m.user_id JOIN qera_profile_settings s ON s.user_id = m.user_id
-    WHERE m.status = 'active' AND s.social_opt_in AND p.show_in_directory AND m.id <> $1`, [session.memberId]);
-  const mineText = `${query} ${me.interests.join(' ')} ${me.lookingFor} ${mine.socialInterests.join(' ')} ${mine.socialObjective}`;
-  const matches = rows.map((r) => {
-    const theirs = [...(r.social_interests as string[]), ...(r.interests as string[])];
-    const shared = theirs.filter((t) => overlap(t, mineText).length || mine.socialInterests.some((i) => i.toLowerCase() === t.toLowerCase()));
-    const reasons = [...new Set(shared)].slice(0, 3).map((s) => `You both like ${s.toLowerCase()}`);
-    if (r.social_objective && overlap(String(r.social_objective), mineText).length) reasons.push(String(r.social_objective));
-    if (query && overlap(`${r.position} ${r.industry} ${theirs.join(' ')} ${r.looking_for} ${r.social_objective}`, query).length) reasons.unshift(`Matches “${query}”`);
-    const name = String(r.full_name), parts = name.split(/\s+/);
-    return { memberId: r.id as string, name: `${parts[0]} ${parts.length > 1 ? `${parts[parts.length - 1]![0]}.` : ''}`.trim(), initials: (parts[0]![0] ?? '') + (parts.length > 1 ? parts[parts.length - 1]![0] : ''), role: [r.position, r.social_show_company ? r.company : '', r.industry].filter(Boolean).join(' · '), reasons, requested: r.link === 'requested' || r.link === 'connected' };
-  }).filter((m) => m.reasons.length).sort((a, b) => b.reasons.length - a.reasons.length).slice(0, 12);
-  const cat = await catalogue(db, ctx);
-  const groups = cat.experiences.filter((e) => upcoming(e, cat.now) && /network|founder|investor|conversation|sport|golf|tennis|padel|club|social/i.test(`${e.title} ${e.category} ${e.summary}`)).slice(0, 3).map((e) => experienceCard(e, true, 'Meet people there'));
-  return { optedIn: true, matches, groups, note: matches.length ? null : 'No one who has opted in shares your interests yet. Add interests or an objective, and I will keep looking.' };
+/** First name and the initial of the last, as QÉRA introduces people: "Amara O.". */
+const shortName = (full: string) => { const parts = full.trim().split(/\s+/); return { name: `${parts[0]} ${parts.length > 1 ? `${parts[parts.length - 1]![0]}.` : ''}`.trim(), initials: (parts[0]![0] ?? '') + (parts.length > 1 ? parts[parts.length - 1]![0] : '') }; };
+/** "Visiting from Lyon · arrived last week · staying in Sea Point" */
+function visitorLine(from: string, arrival: string | null, area: string, today: string): string {
+  let when = '';
+  if (arrival) {
+    const d = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${arrival}T12:00:00Z`)) / 86_400_000);
+    when = d < 0 ? `arrives ${longDay(arrival)}` : d === 0 ? 'arrived today' : d < 7 ? 'arrived this week' : d < 14 ? 'arrived last week' : d < 31 ? 'arrived this month' : 'in town for a while';
+  }
+  return [from ? `Visiting from ${from}` : 'Visiting Cape Town', when, area ? `staying in ${area}` : ''].filter(Boolean).join(' · ');
 }
-export async function introduce(db: Db, ctx: RequestContext, memberId: string): Promise<void> {
-  const session = requireMember(ctx, 'connections.request');
-  const [mine, theirs] = await Promise.all([settingsFor(db, session.userId), db.query('SELECT s.social_opt_in FROM members m JOIN qera_profile_settings s ON s.user_id = m.user_id WHERE m.id = $1', [UUID.test(memberId) ? memberId : null])]);
-  if (!mine.socialOptIn || !theirs[0]?.social_opt_in) throw new HttpError(403, 'Introductions are only between members who have both opted in.');
-  await requestConnection(db, ctx, memberId);
-  await logActivity(db, session.userId, 'social', 'Requested an introduction. They decide; your details stay private until you both agree.');
+const NEWCOMER_DAYS = 30;
+
+interface Candidate { id: string; userId: string; kind: 'member' | 'visitor'; fullName: string; role: string; interests: string[]; shownInterests: string[]; objective: string; about: string; arrival: string | null }
+
+/** Everyone this person may be suggested, by the rules both sides chose. */
+async function candidates(db: Queryable, userId: string, member: boolean, mine: ProfileSettings, today: string): Promise<Candidate[]> {
+  // Members who opted in; a visitor sees only those who also let visitors and newcomers find them.
+  const members = await db.query(`SELECT m.id, m.user_id, p.full_name, p.position, p.company, p.industry, p.interests, p.looking_for, s.social_interests, s.social_objective, s.social_show_company, s.social_show_interests
+    FROM members m JOIN profiles p ON p.user_id = m.user_id JOIN qera_profile_settings s ON s.user_id = m.user_id
+    WHERE m.status = 'active' AND s.social_opt_in AND p.show_in_directory AND m.user_id <> $1 AND ($2 OR s.social_visitors)`, [userId, member]);
+  // Visitors who opted in and have not left; a member sees them only if they let visitors find them.
+  const visitors = !member || mine.socialVisitors ? await db.query(`SELECT g.user_id, g.full_name, s.social_interests, s.social_objective, s.social_show_interests, s.social_from, s.arrival_date, s.stay_area
+    FROM guest_accounts g JOIN users u ON u.id = g.user_id AND u.deleted_at IS NULL JOIN qera_profile_settings s ON s.user_id = g.user_id
+    WHERE s.social_opt_in AND g.user_id <> $1 AND NOT EXISTS (SELECT 1 FROM members m WHERE m.user_id = g.user_id AND m.status = 'active')
+      AND (s.departure_date IS NULL OR s.departure_date >= $2::date)`, [userId, today]) : [];
+  return [
+    ...members.map((r) => {
+      const interests = [...new Set([...(r.social_interests as string[]), ...(r.interests as string[])])];
+      return { id: r.id as string, userId: r.user_id as string, kind: 'member' as const, fullName: String(r.full_name), role: [r.position, r.social_show_company ? r.company : '', r.industry].filter(Boolean).join(' · '),
+        interests, shownInterests: r.social_show_interests === false ? [] : interests.slice(0, 5), objective: String(r.social_objective ?? ''), about: `${r.position} ${r.industry} ${r.looking_for}`, arrival: null };
+    }),
+    ...visitors.map((r) => {
+      const interests = r.social_interests as string[];
+      return { id: r.user_id as string, userId: r.user_id as string, kind: 'visitor' as const, fullName: String(r.full_name), role: visitorLine(String(r.social_from ?? ''), day(r.arrival_date), String(r.stay_area ?? ''), today),
+        interests, shownInterests: r.social_show_interests === false ? [] : interests.slice(0, 5), objective: String(r.social_objective ?? ''), about: String(r.social_from ?? ''), arrival: day(r.arrival_date) };
+    }),
+  ];
+}
+const isNewcomer = (c: Candidate, today: string) => c.kind === 'visitor' && (!c.arrival || (Date.parse(`${today}T12:00:00Z`) - Date.parse(`${c.arrival}T12:00:00Z`)) / 86_400_000 <= NEWCOMER_DAYS);
+
+export async function findPeople(db: Db, ctx: RequestContext, query = '', who_: string = ''): Promise<PeopleResult> {
+  const { userId, member } = who(ctx);
+  if (member) requireMember(ctx, 'directory.view');
+  const audience = member ? 'member' as const : 'visitor' as const;
+  const mine = await settingsFor(db, userId);
+  const { today } = await marketNow(db, ctx.marketId);
+  const all = mine.socialOptIn ? await candidates(db, userId, member, mine, today) : [];
+  const newcomerList = all.filter((c) => isNewcomer(c, today));
+  const newcomers = { count: newcomerList.length, seen: member ? mine.socialVisitors : true, detail: newcomerList.length ? `${newcomerList.length} ${newcomerList.length === 1 ? 'newcomer has' : 'newcomers have'} opted in this month` : 'No newcomers have opted in this month yet' };
+  const cat = await catalogue(db, ctx);
+  const groups = cat.experiences.filter((e) => upcoming(e, cat.now) && /network|founder|investor|conversation|sport|golf|tennis|padel|club|social|sundowner|newcomer|welcome/i.test(`${e.title} ${e.category} ${e.summary}`)).slice(0, 3).map((e) => experienceCard(e, member, 'Meet people there'));
+  if (!mine.socialOptIn) return { optedIn: false, audience, matches: [], incoming: [], connected: [], groups, newcomers, note: 'Opt in to be suggested to others who have opted in. Only then do I suggest people to you.' };
+
+  // Where each person stands with this one: a connection between members, or an introduction involving a visitor.
+  const links = new Map<string, string>();
+  if (member) for (const r of await db.query(`SELECT CASE WHEN requester_id = $1 THEN addressee_id ELSE requester_id END AS other, status FROM connections WHERE requester_id = $1 OR addressee_id = $1`, [ctx.session!.memberId])) links.set(`member:${r.other as string}`, r.status as string);
+  const intros = await db.query(`SELECT i.id, i.from_user, i.to_user, i.status, i.note, i.created_at, u.email FROM qera_intros i JOIN users u ON u.id = CASE WHEN i.from_user = $1 THEN i.to_user ELSE i.from_user END WHERE i.from_user = $1 OR i.to_user = $1`, [userId]);
+  const byUser = new Map(intros.map((i) => [(i.from_user === userId ? i.to_user : i.from_user) as string, i]));
+
+  const me = member ? await getMyProfile(db, ctx) : null;
+  const mineText = `${query} ${me?.interests.join(' ') ?? ''} ${me?.lookingFor ?? ''} ${mine.socialInterests.join(' ')} ${mine.socialObjective}`;
+  const toMatch = (c: Candidate, reasons: string[]): PersonMatch => {
+    const intro = byUser.get(c.userId);
+    const link = c.kind === 'member' && member ? links.get(`member:${c.id}`) : intro?.status;
+    const { name, initials } = shortName(c.fullName);
+    return { id: c.id, memberId: c.id, kind: c.kind, name, initials, role: c.role, interests: c.shownInterests, reasons,
+      requested: link === 'requested' || link === 'connected' || link === 'accepted', connected: intro?.status === 'accepted' ? { email: String(intro.email ?? '') } : null };
+  };
+  const wantNewcomers = who_ === 'newcomers';
+  // Someone who has asked this person is shown under "Waiting for your answer", not again as a suggestion.
+  const waitingOnMe = new Set(all.filter((c) => { const i = byUser.get(c.userId); return i?.status === 'requested' && i.to_user === userId; }).map((c) => c.id));
+  const matches = all.filter((c) => !wantNewcomers || isNewcomer(c, today)).map((c) => {
+    const shared = c.interests.filter((t) => overlap(t, mineText).length || mine.socialInterests.some((i) => i.toLowerCase() === t.toLowerCase()));
+    const reasons = [...new Set(shared)].slice(0, 3).map((x) => `You both like ${x.toLowerCase()}`);
+    if (c.objective && overlap(c.objective, mineText).length) reasons.push(c.objective);
+    if (query && overlap(`${c.about} ${c.interests.join(' ')} ${c.objective}`, query).length) reasons.unshift(`Matches “${query}”`);
+    if (wantNewcomers && !reasons.length) reasons.push(c.objective || 'New in town and open to meeting people');
+    return toMatch(c, reasons);
+  }).filter((m) => m.reasons.length && !m.connected && !waitingOnMe.has(m.id)).sort((a, b) => b.reasons.length - a.reasons.length).slice(0, 12);
+
+  // Waiting on this person: introductions they were asked for (members among themselves answer under Members).
+  const incoming: IntroRequest[] = [];
+  for (const i of intros.filter((x) => x.to_user === userId && x.status === 'requested')) {
+    const c = all.find((x) => x.userId === i.from_user) ?? (await candidates(db, userId, member, { ...mine, socialVisitors: true }, today)).find((x) => x.userId === i.from_user);
+    if (!c) continue;
+    const { name, initials } = shortName(c.fullName);
+    incoming.push({ id: i.id as string, kind: c.kind, name, initials, role: c.role, interests: c.shownInterests, note: String(i.note ?? ''), createdAt: iso(i.created_at) });
+  }
+  const connected = all.filter((c) => byUser.get(c.userId)?.status === 'accepted').map((c) => toMatch(c, []));
+  const note = matches.length ? null : wantNewcomers ? 'No newcomers have opted in this month yet. I will tell you when someone arrives.' : 'No one who has opted in shares your interests yet. Add interests or an objective, and I will keep looking.';
+  return { optedIn: true, audience, matches, incoming, connected, groups, newcomers, note };
+}
+
+/** The account behind a suggestion: a member's id, or a visitor's. */
+async function targetUser(db: Queryable, kind: string, id: string): Promise<{ userId: string; member: boolean; optedIn: boolean; letsVisitors: boolean; name: string } | null> {
+  if (!UUID.test(id)) return null;
+  const r = kind === 'visitor'
+    ? (await db.query(`SELECT g.user_id, false AS member, g.full_name, s.social_opt_in, s.social_visitors FROM guest_accounts g JOIN users u ON u.id = g.user_id AND u.deleted_at IS NULL LEFT JOIN qera_profile_settings s ON s.user_id = g.user_id WHERE g.user_id = $1`, [id]))[0]
+    : (await db.query(`SELECT m.user_id, true AS member, p.full_name, s.social_opt_in, s.social_visitors FROM members m JOIN profiles p ON p.user_id = m.user_id LEFT JOIN qera_profile_settings s ON s.user_id = m.user_id WHERE m.id = $1 AND m.status = 'active'`, [id]))[0];
+  return r ? { userId: r.user_id as string, member: Boolean(r.member), optedIn: Boolean(r.social_opt_in), letsVisitors: Boolean(r.social_visitors), name: shortName(String(r.full_name)).name } : null;
+}
+
+export async function introduce(db: Db, ctx: RequestContext, id: string, body: unknown = {}): Promise<void> {
+  const { userId, member } = who(ctx);
+  const kind = (body as { kind?: unknown } | null)?.kind === 'visitor' ? 'visitor' : 'member';
+  const note = String((body as { note?: unknown } | null)?.note ?? '').trim().slice(0, 300);
+  const mine = await settingsFor(db, userId);
+  const them = await targetUser(db, kind, id);
+  const refuse = () => new HttpError(403, 'Introductions are only between people who have both opted in.');
+  if (!mine.socialOptIn || !them?.optedIn || them.userId === userId) throw refuse();
+  // Members among themselves: the usual connection request, answered under Members.
+  if (member && them.member) {
+    requireMember(ctx, 'connections.request');
+    await requestConnection(db, ctx, id);
+    await logActivity(db, userId, 'social', 'Requested an introduction. They decide; your details stay private until you both agree.');
+    return;
+  }
+  // A visitor is involved: each side must have let the other kind find them.
+  if (member && !mine.socialVisitors) throw new HttpError(403, 'Turn on “Let visitors and newcomers find me” to be introduced to visitors.');
+  if (!member && them.member && !them.letsVisitors) throw refuse();
+  await db.tx(async (tx) => {
+    // If they had already asked this person, asking back is a yes.
+    const back = await tx.query(`UPDATE qera_intros SET status = 'accepted', decided_at = now() WHERE from_user = $1 AND to_user = $2 AND status = 'requested' RETURNING id`, [them.userId, userId]);
+    if (back[0]) return;
+    const made = await tx.query(`INSERT INTO qera_intros (from_user, to_user, note) VALUES ($1, $2, $3) ON CONFLICT (from_user, to_user) DO NOTHING RETURNING id`, [userId, them.userId, note]);
+    if (!made[0]) return;
+    await tx.query(`INSERT INTO notifications (user_id, category, title, link) VALUES ($1, 'message', $2, $3::jsonb)`, [them.userId, `Someone ${member ? 'from Quintara' : 'visiting Cape Town'} would like to be introduced to you. Answer under QÉRA, Find my people.`, JSON.stringify({ type: 'qera', id: 'people' })]);
+  });
+  await logActivity(db, userId, 'social', `Requested an introduction to ${them.name}. They decide; your details stay private until you both agree.`);
+}
+
+/** The answer to an introduction. On yes, both see how to reach each other; on no, the asker is told nothing more. */
+export async function answerIntro(db: Db, ctx: RequestContext, id: string, body: unknown): Promise<void> {
+  const { userId } = who(ctx);
+  const accept = (body as { accept?: unknown } | null)?.accept;
+  if (typeof accept !== 'boolean' || !UUID.test(id)) throw validation([{ path: ['accept'], message: 'Say yes or no' }]);
+  const row = (await db.query(`UPDATE qera_intros SET status = $3, decided_at = now() WHERE id = $1 AND to_user = $2 AND status = 'requested' RETURNING from_user`, [id, userId, accept ? 'accepted' : 'declined']))[0];
+  if (!row) throw notFound('That introduction is no longer waiting for you.');
+  if (accept) await db.query(`INSERT INTO notifications (user_id, category, title, link) VALUES ($1, 'message', $2, $3::jsonb)`, [row.from_user, 'Your introduction was accepted. You can now reach each other: see QÉRA, Find my people.', JSON.stringify({ type: 'qera', id: 'people' })]);
+  await logActivity(db, userId, 'social', accept ? 'Accepted an introduction. You can now reach each other.' : 'Declined an introduction.');
 }
 
 /* ---------- Split the Bill ---------- */
