@@ -60,7 +60,6 @@ const PATHS = {
   lock: <><rect x="5" y="10.5" width="14" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></>,
   doc: <><path d="M6.5 3.5h7.5l4 4v13h-11.5z" /><path d="M13.5 3.5v4.5h4.5M9.5 12.5h5M9.5 16h5" /></>,
   arrow: <path d="M5 12h13m-5-5 5 5-5 5" />,
-  search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.4-4.4" /></>,
   whatsapp: <><path d="M4.5 19.5 5.6 16A7.8 7.8 0 1 1 8.4 18.6z" /><path d="M9.3 8.6c.3 2.9 2.6 5.4 5.9 6.2l1.1-1.4-1.9-1-1 .7c-.9-.4-1.8-1.3-2.3-2.3l.7-1-1-1.9z" /></>,
 } as const;
 export type LodestarIconName = keyof typeof PATHS;
