@@ -310,7 +310,9 @@ export const passProductSchema = z.object({
 });
 
 /* ---------- Feature flags and entitlements ---------- */
-export const QERA_FEATURES = ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass'] as const;
+export const QERA_FEATURES = ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass', 'membership_catalogue', 'plus_sales', 'passport_sales', 'residency_sales', 'lifestyle_credits', 'affiliates'] as const;
+/** Releases that are not QÉRA capabilities but sales channels: not part of any plan's entitlements. */
+const CHANNELS = ['membership_catalogue', 'plus_sales', 'passport_sales', 'residency_sales', 'lifestyle_credits', 'affiliates'] as const;
 export type QeraFeature = (typeof QERA_FEATURES)[number];
 export interface FeatureFlag { key: QeraFeature; enabled: boolean; audience: 'everyone' | 'members' | 'staff'; note: string; updatedAt: string }
 
@@ -320,10 +322,10 @@ export interface FeatureFlag { key: QeraFeature; enabled: boolean; audience: 'ev
  */
 export type PlanKey = 'essential' | 'plus' | 'elite' | 'enterprise';
 export const ENTITLEMENTS: Record<PlanKey, QeraFeature[]> = {
-  essential: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'visitor_pass'],
-  plus: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass'],
-  elite: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass'],
-  enterprise: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass'],
+  essential: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'visitor_pass', ...CHANNELS],
+  plus: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass', ...CHANNELS],
+  elite: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass', ...CHANNELS],
+  enterprise: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass', ...CHANNELS],
 };
 /** Limits that differ by plan, rather than whole features. */
 export const PLAN_LIMITS: Record<PlanKey, { openCases: number; lifeItems: number; priority: boolean }> = {

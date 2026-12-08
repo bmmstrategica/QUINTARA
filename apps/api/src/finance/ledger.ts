@@ -144,6 +144,8 @@ export async function writeJournal(db: Db, input: JournalIn, accounts?: Map<stri
 const PURPOSE: Record<string, { revenue: string; deferred: string | null; division: Division; label: string }> = {
   membership: { revenue: '4000', deferred: '2300', division: 'membership', label: 'Membership fee' },
   membership_renewal: { revenue: '4000', deferred: '2300', division: 'membership', label: 'Membership renewal' },
+  membership_pass: { revenue: '4000', deferred: '2300', division: 'membership', label: 'Membership (Passport or Residency)' },
+  membership_subscription: { revenue: '4000', deferred: '2300', division: 'membership', label: 'Quintara Plus subscription' },
   experience: { revenue: '4100', deferred: '2310', division: 'experiences', label: 'Experience' },
   deposit: { revenue: '4100', deferred: '2310', division: 'experiences', label: 'Experience deposit' },
   boutique: { revenue: '4200', deferred: null, division: 'boutique', label: 'Maison Quintara order' },
@@ -158,7 +160,7 @@ export interface SyncResult { posted: number; held: { ref: string; reason: strin
 
 interface PaymentRow {
   id: string; purpose: string; amount_minor: string; refunded_minor: string; currency: string; market_id: string; day: string; refund_day: string;
-  event_day: string | null; billing_period: string | null; payer: string | null;
+  event_day: string | null; billing_period: string | null; payer: string | null; pass_days?: number | null;
 }
 
 /** Brings the ledger up to date with Quintara's records. Safe to run at any time, as often as wanted. */
@@ -178,7 +180,7 @@ export async function syncLedger(db: Db, now: Date = new Date()): Promise<SyncRe
            to_char((p.paid_at AT TIME ZONE '${ZONE}')::date, 'YYYY-MM-DD') AS day,
            to_char((GREATEST(p.updated_at, p.paid_at) AT TIME ZONE '${ZONE}')::date, 'YYYY-MM-DD') AS refund_day,
            to_char((x.starts_at AT TIME ZONE '${ZONE}')::date, 'YYYY-MM-DD') AS event_day,
-           COALESCE(ot.billing_period, mt.billing_period) AS billing_period,
+           COALESCE(ot.billing_period, mt.billing_period) AS billing_period, ms.duration_days AS pass_days,
            u.email AS payer
       FROM payments p
       LEFT JOIN users u ON u.id = p.user_id
@@ -188,6 +190,7 @@ export async function syncLedger(db: Db, now: Date = new Date()): Promise<SyncRe
       LEFT JOIN membership_tiers ot ON ot.id = a.offered_tier_id
       LEFT JOIN members m ON m.user_id = p.user_id
       LEFT JOIN membership_tiers mt ON mt.id = COALESCE(m.renewal_tier_id, m.tier_id)
+      LEFT JOIN (SELECT x.id, round(extract(epoch FROM x.ends_at - x.starts_at) / 86400)::int AS duration_days FROM memberships x) ms ON ms.id = p.membership_id
      WHERE p.status IN ('paid', 'refunded') AND p.paid_at IS NOT NULL AND p.amount_minor > 0
      ORDER BY p.paid_at, p.id`);
   if (payments.length) {
@@ -208,7 +211,9 @@ export async function syncLedger(db: Db, now: Date = new Date()): Promise<SyncRe
       const zar = (minor: number) => Math.round(minor * rate);
       const fx = p.currency === 'ZAR' ? {} : { currency: p.currency, fxRate: rate };
       // What is delivered over time is deferred; an experience already past on the day it was paid is not.
-      const months = map.deferred === '2300' ? (p.billing_period === 'year' ? 12 : p.billing_period === 'month' ? 1 : 0) : 0;
+      // A prepaid membership (Passport, Residency, Plus) is earned over the months it runs, in whole months.
+      const passDays = p.purpose === 'membership_pass' || p.purpose === 'membership_subscription' ? Number(p.pass_days ?? 0) : 0;
+      const months = passDays ? Math.max(1, Math.round(passDays / 30)) : map.deferred === '2300' ? (p.billing_period === 'year' ? 12 : p.billing_period === 'month' ? 1 : 0) : 0;
       const isExperience = map.deferred === '2310' && !!p.event_day;
       const defers = (months > 1) || (isExperience && p.event_day! > p.day) || (p.purpose === 'deposit' && !p.event_day);
       const deferAccount = p.purpose === 'deposit' && !p.event_day ? '2400' : map.deferred;

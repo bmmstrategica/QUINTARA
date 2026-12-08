@@ -4,6 +4,7 @@
  */
 import { addDefaultPackage } from './packages.ts';
 import { addCityBasics } from './city.ts';
+import { ensureCatalogue } from './memberships.ts';
 import { sampleDate } from '@quintara/domain';
 import { addDefaultPlans } from './application-form.ts';
 import type { Db } from './db.ts';
@@ -25,6 +26,7 @@ export async function seed(db: Db, options: { history?: boolean } = {}): Promise
     await addDefaultPlans(tx, market, 'ZAR');
     await addDefaultPackage(tx, market);
     await addCityBasics(tx, market);
+    await ensureCatalogue(tx);
     // Staff accounts for development. They are not members.
     for (const [email, role, name, title] of [['admin@example.com', 'admin', 'Nomsa Admin', 'Head of operations'], ['desk@example.com', 'concierge', 'Palesa Makam', 'Lifestyle Curator'], ['content@example.com', 'content', 'Lerato Content', 'Content and Maison Quintara']] as const) {
       const id = await one(`INSERT INTO users (email, status) VALUES ($1, 'active') RETURNING id`, [email]);

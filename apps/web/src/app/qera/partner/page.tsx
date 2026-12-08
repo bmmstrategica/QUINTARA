@@ -6,6 +6,7 @@
  * two weeks, quiet slots, campaigns drafted for Quintara's approval, aggregated insights, and a refreshed description.
  * Only for accounts Quintara has invited for that partner.
  */
+import { PartnerMembers } from '@/components/partner-members';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAction, useResource, useSession } from '@quintara/app-core';
@@ -70,6 +71,8 @@ function PortalView({ id }: { id: string }) {
             <div role="listitem"><b>{p.kpis.guests90}</b><span>Guests confirmed{p.kpis.avgParty ? ` · parties of ${p.kpis.avgParty}` : ''}</span></div>
             <div role="listitem"><b>{p.kpis.privilegeUses90}</b><span>Member privileges used</span></div>
           </div>
+
+          <PartnerMembers partnerId={id} />
 
           <section className="cos-stack" aria-labelledby="pp-inbox">
             <Sh id="pp-inbox" title="Booking assistant"><p>Requests QÉRA has sent you. Reply here; QÉRA tells the member.</p></Sh>

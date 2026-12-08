@@ -239,6 +239,27 @@ export async function runOpenMeteo(db: Queryable, fetcher: Fetcher, market: { id
   return 1;
 }
 
+/** MET Norway's Locationforecast (keyless; identifies Quintara as its terms ask). The fallback for weather. */
+export async function runMetNorway(db: Queryable, fetcher: Fetcher, market: { id: string; lat: number; lng: number }): Promise<number> {
+  const r = await fetcher(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${market.lat.toFixed(4)}&lon=${market.lng.toFixed(4)}`, { headers: { accept: 'application/json', 'user-agent': 'QuintaraQERA/1.0 https://quintaraapp.com' }, signal: AbortSignal.timeout(10_000) });
+  if (!r.ok) throw new Error(`MET Norway answered ${r.status}`);
+  const d = await r.json() as { properties?: { timeseries?: { time: string; data: { instant: { details: Record<string, number> }; next_1_hours?: { summary?: { symbol_code?: string }; details?: { precipitation_amount?: number } }; next_6_hours?: { details?: { air_temperature_max?: number; precipitation_amount?: number } } } }[] } };
+  const series = d.properties?.timeseries ?? [];
+  const now = series[0];
+  if (!now || typeof now.data.instant.details.air_temperature !== 'number') throw new Error('MET Norway sent no current conditions');
+  const t = now.data.instant.details.air_temperature!, wind = Math.round((now.data.instant.details.wind_speed ?? 0) * 3.6);
+  const today = series.slice(0, 12).map((x) => x.data.instant.details);
+  const maxWind = Math.round(Math.max(...today.map((x) => x.wind_speed ?? 0)) * 3.6);
+  const maxC = Math.max(...today.map((x) => x.air_temperature ?? t));
+  const rain = now.data.next_1_hours?.details?.precipitation_amount ?? 0;
+  const symbol = (now.data.next_1_hours?.summary?.symbol_code ?? '').replace(/_(day|night|polartwilight)$/, '').replace(/_/g, ' ');
+  // MET's compact forecast has no gust figure: the strongest sustained wind today is used, and said to be so.
+  const out = outdoorsFrom({ temperatureC: t, windKmh: wind, gustKmh: maxWind, precipitationMm: rain, rainChance: null });
+  const summary = `${symbol ? symbol.charAt(0).toUpperCase() + symbol.slice(1) : 'Conditions'}, ${Math.round(t)}°C (high ${Math.round(maxC)}°C), wind ${wind} km/h, up to ${maxWind} km/h today.`;
+  await upsert(db, market.id, 'open-meteo', `weather:${market.id}`, { domain: 'weather', kind: 'weather', category: 'weather', name: 'Weather today', summary, attributes: { temperatureC: t, windKmh: wind, gustKmh: maxWind, precipitationMm: rain, maxC, rainChance: null, outdoors: out }, sourceName: 'MET Norway (CC BY 4.0)', sourceUrl: 'https://api.met.no', freshnessDays: 1, trusted: true });
+  return 1;
+}
+
 /** An RSS or Atom feed of official notices: each item becomes a notice, verified because the source is trusted. */
 export async function runNoticeFeed(db: Queryable, fetcher: Fetcher, source: { key: string; name: string; url: string; trusted: boolean }, marketId: string): Promise<number> {
   const r = await fetcher(source.url, { headers: { accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml', 'user-agent': 'QuintaraQERA/1.0 (+https://quintaraapp.com)' }, signal: AbortSignal.timeout(15_000) });
@@ -282,7 +303,13 @@ export async function runCitySources(db: Db, fetcher: Fetcher = fetch, env: Reco
     let records = 0, configured = true;
     try {
       if (s.key === 'open-meteo') {
-        for (const m of markets) { const c = CENTRES[m.slug] ?? (m.slug.includes('cape') ? CENTRES['cape-town'] : null); if (c) records += await runOpenMeteo(db, fetcher, { id: m.id, lat: c[0], lng: c[1] }); }
+        // Open-Meteo first; when it refuses (it rate-limits shared cloud addresses), MET Norway's forecast instead.
+        for (const m of markets) {
+          const c = CENTRES[m.slug] ?? (m.slug.includes('cape') ? CENTRES['cape-town'] : null);
+          if (!c) continue;
+          try { records += await runOpenMeteo(db, fetcher, { id: m.id, lat: c[0], lng: c[1] }); }
+          catch (first) { try { records += await runMetNorway(db, fetcher, { id: m.id, lat: c[0], lng: c[1] }); } catch { throw first; } }
+        }
       } else if (s.key === 'eskomsepush') {
         const token = (env.ESP_API_TOKEN ?? '').trim();
         if (!token) configured = false;

@@ -15,6 +15,7 @@ const NEXT: Record<CheckoutStatus['purpose'], [href: string, label: string]> = {
   experience: ['/bookings', 'Your bookings'],
   boutique: ['/boutique', 'Your orders'],
   membership: ['/profile', 'Your membership'],
+  membership_pass: ['/membership/mine', 'Your membership'],
 };
 
 export default function PaymentReturnPage() {

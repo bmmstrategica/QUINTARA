@@ -11,6 +11,7 @@ import { HttpError } from './errors.ts';
 import { cancelBooking } from './experiences.ts';
 import type { PaymentProvider } from './payments.ts';
 import { erasePlatformData, exportPlatformData } from './platform.ts';
+import { eraseMembershipData, exportMembershipData } from './memberships.ts';
 
 /** Days between closing an account and erasing its personal data. Staff can reinstate within this time. */
 export const ERASURE_DELAY_DAYS = 30;
@@ -100,7 +101,7 @@ export async function exportMyData(db: Queryable, ctx: RequestContext): Promise<
     applications, bookings, payments, conciergeRequests: requests, conciergeMessages: deskMessages, connections, messagesSent: messages, notifications,
     consentHistory: consents, blockedMembers: blocks, reportsMade: reports, boutiqueOrders: orders, qeraConversation: assistant, relationshipManagerEnquiries: enquiries, serviceRequests: services, partnerBookings, qeraDocuments: documents, qeraMemory: memory, qeraReminders: reminders, calendar: calendar[0] ?? null, calendarEvents, whatsapp: whatsapp[0] ?? null,
     pushNotifications: { phones: pushDevices, settings: pushSettings[0] ?? null }, membershipRenewal: renewal[0] ?? null, savedCard: savedCard[0] ?? null, qeraFeedback, citiesOfInterest,
-    qeraProfileSettings: qeraSettings[0] ?? null, qeraRadar: qeraWatches, qeraAutopilot: qeraDelegations, qeraSplits, qeraActivity, qeraIntroductions, packageRequests, ...(await exportPlatformData(db, u)),
+    qeraProfileSettings: qeraSettings[0] ?? null, qeraRadar: qeraWatches, qeraAutopilot: qeraDelegations, qeraSplits, qeraActivity, qeraIntroductions, packageRequests, ...(await exportPlatformData(db, u)), ...(await exportMembershipData(db, u)),
   };
 }
 
@@ -167,6 +168,7 @@ export async function eraseAccount(db: Db, userId: string, actorUserId: string |
     await tx.query('DELETE FROM qera_reminders WHERE user_id = $1', [userId]);
     await tx.query('DELETE FROM qera_nudges WHERE user_id = $1', [userId]);
     await erasePlatformData(tx, userId);
+    await eraseMembershipData(tx, userId);
     for (const table of ['qera_watches', 'qera_delegations', 'qera_splits', 'qera_activity', 'qera_profile_settings']) await tx.query(`DELETE FROM ${table} WHERE user_id = $1`, [userId]);
     await tx.query('DELETE FROM qera_intros WHERE from_user = $1 OR to_user = $1', [userId]);
     await tx.query('DELETE FROM partner_portal_users WHERE user_id = $1', [userId]);

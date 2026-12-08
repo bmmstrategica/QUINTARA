@@ -8,7 +8,7 @@ import type { FeatureFlag, PassProduct } from '@quintara/domain';
 import { Icon } from '@/components/shell';
 import { Loaded, useAdmin, useLoad, useRun } from '@/lib/admin';
 
-const LABEL: Record<string, string> = { city_intel: 'City Intelligence', onboarding: 'Personas and onboarding', life_manager: 'Life Manager', daily: 'QÉRA Daily', journey: 'QÉRA Journey', landing: 'QÉRA Landing', work_anywhere: 'Work Anywhere', resolve: 'QÉRA Resolve', command: 'QÉRA Command', visitor_pass: 'Visitor Pass' };
+const LABEL: Record<string, string> = { city_intel: 'City Intelligence', onboarding: 'Personas and onboarding', life_manager: 'Life Manager', daily: 'QÉRA Daily', journey: 'QÉRA Journey', landing: 'QÉRA Landing', work_anywhere: 'Work Anywhere', resolve: 'QÉRA Resolve', command: 'QÉRA Command', visitor_pass: 'Visitor Pass', membership_catalogue: 'New membership pages', plus_sales: 'Sell Quintara Plus', passport_sales: 'Sell Quintara Passport', residency_sales: 'Private Residency payments', lifestyle_credits: 'Lifestyle credit wallet', affiliates: 'Distribution partners' };
 
 export default function PlatformPage() {
   const { api } = useAdmin();
@@ -17,7 +17,7 @@ export default function PlatformPage() {
   const { run, pending, error } = useRun();
   return (
     <>
-      <div className="ph"><div><p className="kick">Intelligence</p><h1>QÉRA releases</h1><p className="lede">Release each part on its own: to staff first, then members, then everyone. Safety information is always open to everyone and has no switch. Existing plans and prices are unchanged.</p></div></div>
+      <div className="ph"><div><p className="kick">Intelligence</p><h1>Releases and features</h1><p className="lede">Release each part on its own: to staff first, then members, then everyone. Safety information is always open to everyone and has no switch. Existing plans and prices are unchanged.</p></div></div>
       {error ? <p className="error" role="alert">{error}</p> : null}
       <section className="card">
         <div className="card-h"><span className="mark"><Icon name="key" /></span><h3>Features</h3></div>

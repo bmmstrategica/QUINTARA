@@ -73,6 +73,12 @@ export const NAV: [group: string, items: NavItem[]][] = [
     { href: '/members', label: 'Members', icon: 'users', perms: ['admin.members.manage'] },
     { href: '/questions', label: 'Application questions', icon: 'list', perms: ['admin.applications.review'] },
     { href: '/insights', label: 'Insights', icon: 'chart', perms: ['admin.insights.view'] },
+    { href: '/membership', label: 'Membership Centre', icon: 'chart', perms: ['admin.members.manage'] },
+    { href: '/membership/catalogue', label: 'Catalogue and prices', icon: 'card', perms: ['admin.members.manage'] },
+    { href: '/membership/people', label: 'Memberships and credits', icon: 'users', perms: ['admin.members.manage'] },
+    { href: '/membership/campaigns', label: 'Campaigns and affiliates', icon: 'edit', perms: ['admin.members.manage'] },
+    { href: '/membership/corporate', label: 'Corporate and partner offers', icon: 'building', perms: ['admin.members.manage'] },
+    { href: '/membership/simulator', label: 'Revenue simulator', icon: 'chart', perms: ['admin.members.manage'] },
   ]],
   ['Experiences & lifestyle', [
     { href: '/experiences', label: 'Experiences', icon: 'cal', perms: ['admin.experiences.manage', 'admin.bookings.manage'] },
@@ -124,7 +130,7 @@ export const NAV: [group: string, items: NavItem[]][] = [
     { href: '/qera/impact', label: 'QÉRA impact', icon: 'chart', perms: ['admin.qera.view'] },
     { href: '/qera/city', label: 'City Intelligence', icon: 'globe', perms: ['admin.qera.view', 'admin.content.manage'] },
     { href: '/qera/resolve', label: 'Resolve desk', icon: 'check', perms: ['admin.qera.view'] },
-    { href: '/qera/platform', label: 'QÉRA releases', icon: 'key', perms: ['admin.qera.view'] },
+    { href: '/qera/platform', label: 'Releases and features', icon: 'key', perms: ['admin.qera.view'] },
     { href: '/partners/intelligence', label: 'QÉRA for partners', icon: 'chart', perms: ['admin.providers.manage'] },
   ]],
   ['Organisation', [

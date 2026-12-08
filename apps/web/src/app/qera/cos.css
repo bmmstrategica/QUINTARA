@@ -494,3 +494,5 @@
 .persona-pick button[aria-pressed="true"], .persona-pick button:hover { border-color: var(--q-accent); }
 .persona-pick b { font-family: var(--display); font-size: 20px; font-weight: 400; }
 .emergency { border: 2px solid var(--q-critical); border-radius: 16px; padding: 18px; background: color-mix(in srgb, var(--q-critical) 8%, var(--q-surface)); }
+.pm-video { width: 100%; max-width: 360px; border-radius: 12px; background: #000; }
+.pm-ok { border-top: 1px solid var(--q-line); padding-top: 10px; margin-top: 10px; }

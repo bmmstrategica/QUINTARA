@@ -80,6 +80,26 @@ describe('the Cape Town Intelligence Engine', () => {
   });
 });
 
+describe('weather fallback', () => {
+  test('when Open-Meteo refuses, MET Norway supplies the weather, attributed to it', async () => {
+    const own = await startServer();
+    const fetcher = fakeFetch({
+      'api.open-meteo.com': () => new Response('Too many requests', { status: 429 }),
+      'api.met.no': () => Response.json({ properties: { timeseries: [
+        { time: new Date().toISOString(), data: { instant: { details: { air_temperature: 22.1, wind_speed: 4 } }, next_1_hours: { summary: { symbol_code: 'clearsky_day' }, details: { precipitation_amount: 0 } } } },
+        { time: new Date().toISOString(), data: { instant: { details: { air_temperature: 25, wind_speed: 6 } } } },
+      ] } }),
+    });
+    const out = await runCitySources(own.db, fetcher, {}, 'open-meteo');
+    assert.ok(out[0]?.ok, JSON.stringify(out));
+    const today = await own.client().call<CityToday>('GET', '/v1/city/today');
+    assert.match(today.weather!.source, /MET Norway/);
+    assert.equal(today.weather!.windKmh, 14);
+    assert.match(today.weather!.summary, /^Clearsky, 22°C \(high 25°C\)/);
+    await own.close();
+  });
+});
+
 describe('QÉRA in conversation', () => {
   test('an emergency is answered with the numbers at once, for anyone', async () => {
     const guest = server.client();

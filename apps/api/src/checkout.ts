@@ -20,6 +20,7 @@ import type { Db } from './db.ts';
 import { conflict, HttpError, notFound, unauthenticated, validation } from './errors.ts';
 import { prepareBookingPayment, settleBookingPayment } from './experiences.ts';
 import { prepareMembershipPayment, settleMembershipPayment } from './membership.ts';
+import { prepareMembershipPassPayment, settleMembershipPassPayment } from './memberships.ts';
 import { markPaymentFailed } from './payments.ts';
 import type { CheckoutState, PaymentProvider, PreparedPayment, Settlement } from './payments.ts';
 
@@ -28,7 +29,7 @@ export const CHECKOUT_HOLD_MINUTES = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const startInput = z.object({
-  purpose: z.enum(['experience', 'boutique', 'membership']),
+  purpose: z.enum(['experience', 'boutique', 'membership', 'membership_pass']),
   /** The booking or order. Not used for a membership fee, which is always the member's own current application. */
   id: z.string().max(80).optional(),
   /** Where the member comes back to. Must be one of the Quintara apps. */
@@ -36,8 +37,8 @@ const startInput = z.object({
 });
 
 
-type PaymentRow = { id: string; user_id: string; purpose: string; status: string; checkout_ref: string | null; booking_id: string | null; order_id: string | null; application_id: string | null; failure_reason: string | null };
-const SELECT_PAYMENT = 'SELECT id, user_id, purpose, status, checkout_ref, booking_id, order_id, application_id, failure_reason FROM payments';
+type PaymentRow = { id: string; user_id: string; purpose: string; status: string; checkout_ref: string | null; booking_id: string | null; order_id: string | null; application_id: string | null; membership_id: string | null; failure_reason: string | null };
+const SELECT_PAYMENT = 'SELECT id, user_id, purpose, status, checkout_ref, booking_id, order_id, application_id, membership_id, failure_reason FROM payments';
 
 export async function startCheckout(db: Db, ctx: RequestContext, provider: PaymentProvider, allowedOrigins: ReadonlySet<string>, body: unknown): Promise<{ paymentId: string; url: string }> {
   if (!ctx.userId) throw unauthenticated();
@@ -52,7 +53,11 @@ export async function startCheckout(db: Db, ctx: RequestContext, provider: Payme
   let prepared: PreparedPayment;
   if (purpose === 'experience') prepared = await prepareBookingPayment(db, ctx, provider, id!, CHECKOUT_HOLD_MINUTES);
   else if (purpose === 'boutique') prepared = await prepareOrderPayment(db, ctx, provider, id!);
-  else {
+  else if (purpose === 'membership_pass') {
+    const pass = await prepareMembershipPassPayment(db, ctx, provider, id!);
+    if (pass.alreadyPaid) throw conflict('This membership has already been paid.');
+    prepared = pass;
+  } else {
     const membership = await prepareMembershipPayment(db, ctx, provider);
     if (membership.alreadyPaid) throw conflict('This membership fee has already been paid.');
     prepared = membership;
@@ -82,14 +87,14 @@ export async function getCheckout(db: Db, ctx: RequestContext, provider: Payment
   if (!ctx.userId) throw unauthenticated();
   const load = async () => UUID.test(paymentId) ? (await db.query<PaymentRow>(`${SELECT_PAYMENT} WHERE id = $1 AND user_id = $2`, [paymentId, ctx.userId]))[0] : undefined;
   let payment = await load();
-  if (!payment || !['experience', 'boutique', 'membership'].includes(payment.purpose)) throw notFound('This payment is not available.');
+  if (!payment || !['experience', 'boutique', 'membership', 'membership_pass', 'membership_subscription'].includes(payment.purpose)) throw notFound('This payment is not available.');
   if (payment.status === 'pending' && payment.checkout_ref && provider.hosted) {
     await applyState(db, provider, payment.id, await provider.hosted.checkoutState(payment.checkout_ref));
     payment = (await load())!;
   }
   return {
-    paymentId: payment.id, status: payment.status as CheckoutStatus['status'], purpose: payment.purpose as CheckoutStatus['purpose'],
-    targetId: payment.booking_id ?? payment.order_id ?? payment.application_id, reason: payment.status === 'failed' ? payment.failure_reason : null,
+    paymentId: payment.id, status: payment.status as CheckoutStatus['status'], purpose: (payment.purpose === 'membership_subscription' ? 'membership_pass' : payment.purpose) as CheckoutStatus['purpose'],
+    targetId: payment.booking_id ?? payment.order_id ?? payment.application_id ?? payment.membership_id, reason: payment.status === 'failed' ? payment.failure_reason : null,
   };
 }
 
@@ -110,6 +115,7 @@ export async function applyState(db: Db, provider: PaymentProvider, paymentId: s
   if (purpose === 'experience') return settleBookingPayment(db, provider, paymentId, state.providerPaymentId);
   if (purpose === 'boutique') return settleOrderPayment(db, provider, paymentId, state.providerPaymentId);
   if (purpose === 'membership') return settleMembershipPayment(db, provider, paymentId, state.providerPaymentId);
+  if (purpose === 'membership_pass' || purpose === 'membership_subscription') return settleMembershipPassPayment(db, provider, paymentId, state.providerPaymentId);
   throw notFound('This payment is not available.');
 }
 

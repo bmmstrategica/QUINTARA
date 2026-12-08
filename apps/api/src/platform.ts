@@ -39,7 +39,15 @@ const log = (db: Queryable, userId: string, kind: string, text: string) => db.qu
 /* ---------- Plans: which QÉRA plan a person has (existing plans and prices unchanged) ---------- */
 
 export async function planOf(db: Queryable, ctx: RequestContext): Promise<PlanKey> {
-  if (!ctx.session) return 'essential';
+  // A guest's QÉRA plan follows the membership they hold now (Plus or Passport: Plus; Residency: Elite).
+  if (!ctx.session) {
+    if (!ctx.userId) return 'essential';
+    const held = (await db.query<{ category: string }>(`SELECT p.category FROM memberships m JOIN membership_products p ON p.id = m.product_id
+      LEFT JOIN membership_holders h ON h.membership_id = m.id LEFT JOIN users u ON lower(u.email) = lower(h.email)
+      WHERE (m.user_id = $1 OR u.id = $1) AND m.status IN ('active', 'complimentary', 'expiring') AND (m.ends_at IS NULL OR m.ends_at > now())`, [ctx.userId]));
+    const cats = new Set(held.map((h) => h.category));
+    return cats.has('private_residency') ? 'elite' : cats.has('corporate') ? 'enterprise' : cats.has('plus') || cats.has('passport') ? 'plus' : 'essential';
+  }
   const tier = (await db.query<{ name: string }>('SELECT t.name FROM members m JOIN membership_tiers t ON t.id = m.tier_id WHERE m.id = $1', [ctx.session.memberId]))[0]?.name ?? '';
   const t = tier.toLowerCase();
   if (/private|charter|international|resident|elite/.test(t)) return 'elite';

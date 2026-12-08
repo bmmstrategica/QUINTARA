@@ -28,6 +28,7 @@ import { runChiefOfStaff } from './chief.ts';
 import { runAutopilot, runRadar } from './qera-cos.ts';
 import { runCitySources } from './city.ts';
 import { runLifeReminders } from './platform.ts';
+import { ensureCatalogue, runMembershipLifecycle } from './memberships.ts';
 import { httpCalendarFetcher, syncDueCalendars } from './calendar.ts';
 import { seed } from './seed.ts';
 import { CloudApiWhatsAppProvider, MockWhatsAppProvider } from './whatsapp.ts';
@@ -191,6 +192,8 @@ await app.listen({ port: Number(process.env.PORT ?? 4000), host: process.env.HOS
 const retention = retentionFromEnv(process.env);
 let retentionAt = 0;
 let sweptAt = 0;
+// The membership catalogue for every city, as drafts (idempotent): nothing is on sale until approved.
+void ensureCatalogue(db).catch((error) => app.log.error(error));
 const housekeeping = setInterval(() => {
   if (Date.now() - retentionAt >= 3_600_000) {
     retentionAt = Date.now();
@@ -215,6 +218,8 @@ const housekeeping = setInterval(() => {
   // Life Manager reminders, once per due date.
   void runCitySources(db).then((r) => { const bad = r.filter((x) => !x.ok); if (bad.length) app.log.warn(bad, 'city sources'); }).catch((error) => app.log.error(error));
   void runLifeReminders(db).catch((error) => app.log.error(error));
+  // Memberships: start on their day, remind, renew what members authorised, expire back to Access; credits expire.
+  void runMembershipLifecycle(db, payments).catch((error) => app.log.error(error));
   // Members' calendars, read again every half hour for the daily brief.
   void syncDueCalendars(db, calendarConfig).catch((error) => app.log.error(error));
   // Membership renewals: reminders, charges that are due, and lapses. Not run in production while payments are the

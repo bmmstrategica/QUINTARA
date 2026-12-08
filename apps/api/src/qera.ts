@@ -4,7 +4,7 @@
  * See packages/domain/src/qera.ts for the rules that keep it safe.
  */
 import { BOOKING_STATUS_LABEL, can, leadTimeLabel, MEMORY_KIND_LABEL, packagePriceLabel, composeItinerary, CONCIERGE_SPECIALIST, formatDateTime, formatMoney, QERA_TOOLS, qeraMessageSchema, qeraTurn, RELATIONSHIP_MANAGER, FRESHNESS_LABEL, PROVIDER_CATEGORIES } from '@quintara/domain';
-import type { Permission, QeraAudience, QeraCityIntel, QeraExperience, QeraFact, QeraModel, QeraPartner, QeraService, QeraThread, QeraToolbox, QeraToolName, QeraUsage } from '@quintara/domain';
+import type { Permission, QeraAudience, QeraCityIntel, QeraMembershipInfo, QeraExperience, QeraFact, QeraModel, QeraPartner, QeraService, QeraThread, QeraToolbox, QeraToolName, QeraUsage } from '@quintara/domain';
 import { createRequest } from './concierge.ts';
 import { audit, requireMember } from './context.ts';
 import { chargeGuestUsage, GUEST_LIMIT_MESSAGE, guestUsage } from './guests.ts';
@@ -23,6 +23,7 @@ import { addMemory, bookPlan, createReminder, deleteMemory, getWeeklyBrief, memo
 import { marketNow, zonedInstant } from './time.ts';
 import { searchKnowledge } from './qera-control.ts';
 import { cityToday, searchCity } from './city.ts';
+import { entitlementsFor } from './memberships.ts';
 import type { WebSearch } from './web-search.ts';
 import { loadSettings } from './qera-gateway/model.ts';
 import type { GatewayQeraModel } from './qera-gateway/model.ts';
@@ -35,14 +36,27 @@ const NEEDS: Record<QeraToolName, Permission> = {
   book_experience: 'experiences.book', cancel_booking: 'experiences.book', create_concierge_request: 'concierge.request', request_connection: 'connections.request',
   about_quintara: 'qera.use', list_services: 'qera.use', recommend: 'qera.use', list_partner_bookings: 'privileges.use', create_itinerary: 'qera.use', book_partner: 'privileges.use', request_service: 'concierge.request',
   list_memory: 'qera.use', remember: 'profile.edit', forget: 'profile.edit', set_reminder: 'qera.use', weekly_brief: 'qera.use', book_plan: 'experiences.book',
-  search_knowledge: 'qera.use', search_web: 'qera.use', city_intel: 'qera.use',
+  search_knowledge: 'qera.use', search_web: 'qera.use', city_intel: 'qera.use', membership_info: 'qera.use',
 };
 
 /** What a guest may ask QÉRA to look up. No actions, no member data, and nothing a visitor could not see. */
-const GUEST_TOOLS: QeraToolName[] = ['about_quintara', 'list_services', 'list_experiences', 'recommend', 'search', 'search_knowledge', 'search_web', 'city_intel'];
+const GUEST_TOOLS: QeraToolName[] = ['about_quintara', 'list_services', 'list_experiences', 'recommend', 'search', 'search_knowledge', 'search_web', 'city_intel', 'membership_info'];
 
 /** How QÉRA reaches the internet. Set once when the app starts; without one, QÉRA keeps to Quintara. */
 let webSearch: WebSearch | null = null;
+
+/** The person's membership as QÉRA explains it: never more than they hold. */
+async function membershipInfoFor(db: Db, ctx: RequestContext): Promise<QeraMembershipInfo> {
+  if (!ctx.userId) return { name: 'Quintara Access', category: 'access', until: null, credits: null, includes: [], charter: false, options: [], scheduled: null };
+  const e = await entitlementsFor(db, ctx.userId, ctx.marketId);
+  const day = (s: string) => new Date(s).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' });
+  const scheduled = (await db.query<{ name: string; starts_at: string }>(`SELECT p.name, m.starts_at FROM memberships m JOIN membership_products p ON p.id = m.product_id WHERE m.user_id = $1 AND m.status = 'scheduled' ORDER BY m.starts_at LIMIT 1`, [ctx.userId]))[0];
+  return {
+    name: e.tierName, category: e.category, until: e.expiresAt ? day(e.expiresAt) : null, credits: e.creditsMinor ? `R ${(e.creditsMinor / 100).toLocaleString('en-ZA')}` : null,
+    includes: e.entitlements.filter((x) => !['qera_basic', 'city_intel', 'boutique', 'public_events'].includes(x.key)).map((x) => x.label), charter: e.charter,
+    options: e.upgrades.map((u) => ({ name: u.name, why: u.why })), scheduled: scheduled ? `${scheduled.name} begins on ${day(scheduled.starts_at)}.` : null,
+  };
+}
 
 /** The city as QÉRA hands it to a model: verified records, each saying where it came from and how fresh it is. */
 async function cityIntelFor(db: Db, ctx: RequestContext, query: string, topic: string): Promise<QeraCityIntel> {
@@ -202,6 +216,7 @@ function toolbox(db: Db, ctx: RequestContext, payments: PaymentProvider, marketI
     weekly_brief: { run: async () => ({ data: await getWeeklyBrief(db, ctx) }) },
     search_knowledge: { run: async ({ query }: { query: string }) => ({ data: await searchKnowledge(db, guest ? 'guest' : 'member', marketId, query) }) },
     // The Cape Town Intelligence Engine: verified records only, each with its source and freshness.
+    membership_info: { run: async () => ({ data: await membershipInfoFor(db, ctx) }) },
     city_intel: { run: async ({ query, topic }: { query: string; topic: string }) => ({ data: await cityIntelFor(db, ctx, query, topic) }) },
     // Beyond Quintara: information only. Nothing found here can be booked through QÉRA.
     search_web: { run: async ({ query }: { query: string }) => ({ data: webSearch ? await webSearch.search(query, { limit: 4 }) : [] }) },

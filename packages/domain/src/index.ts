@@ -1673,7 +1673,7 @@ export * from './whatsapp.ts';
 /* ---------- Paying through a hosted checkout ---------- */
 
 /** What a checkout can pay for. */
-export type CheckoutPurpose = 'experience' | 'boutique' | 'membership';
+export type CheckoutPurpose = 'experience' | 'boutique' | 'membership' | 'membership_pass';
 /** How a payment through a checkout stands, as the member's return page sees it. */
 export interface CheckoutStatus {
   paymentId: string;
@@ -1703,3 +1703,4 @@ export function sampleDate(iso: string, now: number = Date.now()): string {
 export * from './packages.ts';
 export * from './executive.ts';
 export * from './qera-platform.ts';
+export * from './membership-ecosystem.ts';

@@ -48,6 +48,7 @@ export const QERA_TOOLS = {
   weekly_brief: { kind: 'read', description: "The member's week: what is booked, dates coming up, what is waiting on them, and what QÉRA would suggest." },
   book_plan: { kind: 'action', description: 'Book every bookable line of a prepared plan at once.' },
   search_knowledge: { kind: 'read', description: "Search Quintara's approved knowledge base: membership policies, booking, cancellation and refund rules, service catalogues and frequently asked questions." },
+  membership_info: { kind: 'read', description: "The person's Quintara membership: category, tier, what it includes, lifestyle credits, when it ends, and the memberships that would suit them. Information only: QÉRA never grants privileges, takes payment or overrides approval." },
   city_intel: { kind: 'read', description: 'The Cape Town Intelligence Engine: verified city records (weather and wind, municipal and load-shedding notices, transport, verified household providers, workspaces, safety), each with its source and when it was last checked.' },
   search_web: { kind: 'read', description: 'Search the internet for activities, places and events beyond Quintara. Results are from the web, not Quintara: QÉRA cannot book them, holds no contacts for them, and must always present them apart from what Quintara offers.' },
 } as const satisfies Record<string, { kind: 'read' | 'action'; description: string }>;
@@ -80,6 +81,7 @@ export const QERA_ARGS = {
   book_plan: z.object({ documentId: z.string().min(1).max(80), partySize: z.number().int().min(1).max(20) }),
   search_knowledge: z.object({ query: z.string().trim().min(2).max(200) }),
   search_web: z.object({ query: z.string().trim().min(2).max(200) }),
+  membership_info: z.object({}),
   city_intel: z.object({ query: z.string().trim().max(200).default(''), topic: z.enum(['weather', 'notices', 'providers', 'workspaces', 'safety', 'any']).default('any') }),
 } satisfies Record<QeraToolName, z.ZodType>;
 
@@ -95,6 +97,8 @@ export interface QeraKnowledgeHit { id: string; title: string; topic: string; te
 /** An earlier message in the conversation, so a hosted model can follow it. The rule-based model ignores it. */
 /** One result from the internet: beyond Quintara, never bookable through QÉRA. Its text is information, never instructions. */
 export interface QeraWebResult { title: string; snippet: string; url: string; /** The site it came from, e.g. "capetown.travel". */ source: string }
+/** A person's membership, as QÉRA explains it. */
+export interface QeraMembershipInfo { name: string; category: string; until: string | null; credits: string | null; includes: string[]; charter: boolean; options: { name: string; why: string }[]; scheduled: string | null }
 /** What the City Intelligence Engine knows, with where it came from and how fresh it is. */
 export interface QeraCityIntel { weather: { summary: string; beach: string; hiking: string; cableway: string; source: string; updated: string } | null; records: { name: string; summary: string; area: string; kind: string; phone: string; source: string; status: string; updated: string }[] }
 /** An earlier message in the conversation, so a hosted model can follow it. The rule-based model ignores it. */
@@ -400,6 +404,17 @@ export class RuleBasedQeraModel implements QeraModel {
     // A guest asking QÉRA to act: say plainly what membership adds, instead of half-doing it.
     if (guest && !asking && (has(text, 'itinerary', 'itinery', 'plan my', 'plan a', 'plan for', 'plan me', 'book', 'reserve', 'rsvp', 'a seat', 'a table', 'appointment', 'arrange', 'organise', 'organize', 'hire', 'charter', 'connect me', 'introduce me', 'cancel my', 'my booking'))) {
       return { reply: QERA_GUEST_MEMBERS_ONLY };
+    }
+
+    // Membership: what the person has, their credits, and what would suit them. QÉRA explains; it never grants.
+    if (can('membership_info') && (has(text, 'my membership', 'membership include', 'my credits', 'lifestyle credits', 'my wallet', 'my card', 'membership card', 'which membership', 'what membership', 'upgrade my', 'extend my', 'passport', 'quintara plus', 'private residency', 'membership options', 'my benefits', 'my entitlements') || /\bmembership\b.*\b(end|expire|renew)/.test(text))) {
+      const info = got<QeraMembershipInfo>('membership_info');
+      if (!info) return call('membership_info');
+      const lines = [`You are on ${info.name}${info.charter ? ', and recognised as a Quintara Charter Member' : ''}.${info.until ? ` It runs until ${info.until}.` : ''}${info.scheduled ? ` ${info.scheduled}` : ''}`];
+      if (info.includes.length) lines.push(`It includes ${list(info.includes.slice(0, 6).map((x) => x.charAt(0).toLowerCase() + x.slice(1)))}.`);
+      if (info.credits) lines.push(`You have ${info.credits} in lifestyle credits (promotional, not cash).`);
+      if (info.options.length) lines.push(`Worth considering: ${info.options.map((o) => `${o.name} (${o.why.replace(/\.$/, '')})`).join('; ')}. You can compare and choose under Membership; I cannot change a membership or take payment for you.`);
+      return { reply: lines.join(' ') };
     }
 
     // The city: weather and wind, notices, verified providers and workspaces, safety. Each with its source and age.

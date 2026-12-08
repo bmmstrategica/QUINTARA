@@ -4,9 +4,12 @@ import Link from 'next/link';
 import { useSession } from '@quintara/app-core';
 import { Scene } from '@/components/scene';
 import { isEdited, useSection } from '@/components/section-copy';
+import { MembershipLanding } from '@/components/membership-landing';
+import { useCatalogue } from '@/components/membership-ecosystem';
 
 /** Membership, as the mockup: the three ways to be at Quintara side by side, then how members are chosen. */
-export default function MembershipPage() {
+/** The page as it was, shown until management releases the new membership catalogue. */
+function CurrentMembershipPage() {
   const { session, guest } = useSession();
   const membership = useSection('membership');
   const guestCopy = useSection('guest');
@@ -37,6 +40,7 @@ export default function MembershipPage() {
           {session ? <Link className="btn full" href="/account">Your membership</Link> : <Link className="btn full" href="/apply">Apply for membership</Link>}
         </div>
       </div>
+      {session || guest ? <p className="small"><Link href="/membership/mine">Your membership card, benefits and lifestyle credits</Link></p> : null}
       <section className="split-ed chosen" aria-labelledby="chosen-title">
         <div className="ph"><Scene name="lounge" sizes="(max-width: 760px) 100vw, 50vw" /></div>
         <div>
@@ -51,4 +55,11 @@ export default function MembershipPage() {
       </section>
     </div>
   );
+}
+
+/** Membership: the new ecosystem once released (to staff first, then everyone); until then, the page as it was. */
+export default function MembershipPage() {
+  const cat = useCatalogue();
+  if (cat.status === 'loading') return <div className="membership-page" />;
+  return cat.data?.live ? <MembershipLanding catalogue={cat.data} /> : <CurrentMembershipPage />;
 }
