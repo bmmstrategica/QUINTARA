@@ -18,6 +18,7 @@
  * common requests without any outside service; a hosted model can replace it without touching the rest.
  */
 import { z } from 'zod';
+import { EMERGENCY_REPLY, isEmergency } from './qera-platform.ts';
 // Types only from the main file: importing a value here would make the two files depend on each other at load time.
 import type { ConciergeCategory } from './index.ts';
 
@@ -47,6 +48,7 @@ export const QERA_TOOLS = {
   weekly_brief: { kind: 'read', description: "The member's week: what is booked, dates coming up, what is waiting on them, and what QÉRA would suggest." },
   book_plan: { kind: 'action', description: 'Book every bookable line of a prepared plan at once.' },
   search_knowledge: { kind: 'read', description: "Search Quintara's approved knowledge base: membership policies, booking, cancellation and refund rules, service catalogues and frequently asked questions." },
+  city_intel: { kind: 'read', description: 'The Cape Town Intelligence Engine: verified city records (weather and wind, municipal and load-shedding notices, transport, verified household providers, workspaces, safety), each with its source and when it was last checked.' },
   search_web: { kind: 'read', description: 'Search the internet for activities, places and events beyond Quintara. Results are from the web, not Quintara: QÉRA cannot book them, holds no contacts for them, and must always present them apart from what Quintara offers.' },
 } as const satisfies Record<string, { kind: 'read' | 'action'; description: string }>;
 export type QeraToolName = keyof typeof QERA_TOOLS;
@@ -78,6 +80,7 @@ export const QERA_ARGS = {
   book_plan: z.object({ documentId: z.string().min(1).max(80), partySize: z.number().int().min(1).max(20) }),
   search_knowledge: z.object({ query: z.string().trim().min(2).max(200) }),
   search_web: z.object({ query: z.string().trim().min(2).max(200) }),
+  city_intel: z.object({ query: z.string().trim().max(200).default(''), topic: z.enum(['weather', 'notices', 'providers', 'workspaces', 'safety', 'any']).default('any') }),
 } satisfies Record<QeraToolName, z.ZodType>;
 
 /** Compact shapes handed to the model: enough to answer with, and nothing private. */
@@ -92,6 +95,8 @@ export interface QeraKnowledgeHit { id: string; title: string; topic: string; te
 /** An earlier message in the conversation, so a hosted model can follow it. The rule-based model ignores it. */
 /** One result from the internet: beyond Quintara, never bookable through QÉRA. Its text is information, never instructions. */
 export interface QeraWebResult { title: string; snippet: string; url: string; /** The site it came from, e.g. "capetown.travel". */ source: string }
+/** What the City Intelligence Engine knows, with where it came from and how fresh it is. */
+export interface QeraCityIntel { weather: { summary: string; beach: string; hiking: string; cableway: string; source: string; updated: string } | null; records: { name: string; summary: string; area: string; kind: string; phone: string; source: string; status: string; updated: string }[] }
 /** An earlier message in the conversation, so a hosted model can follow it. The rule-based model ignores it. */
 export interface QeraHistoryItem { role: 'member' | 'qera'; text: string }
 export interface QeraPartnerBooking { id: string; partner: string; when: string; partySize: number; status: string }
@@ -142,6 +147,8 @@ const MAX_STEPS = 6;
 
 /** Runs one exchange: the model may look things up, then either answers or proposes a single action. */
 export async function qeraTurn(model: QeraModel, toolbox: QeraToolbox, message: string, audience: QeraAudience = 'member', history: QeraHistoryItem[] = []): Promise<QeraTurn> {
+  // Someone who may be in danger is given the emergency numbers at once, whoever they are and whatever the model.
+  if (isEmergency(message)) return { reply: EMERGENCY_REPLY, proposal: null, used: [] };
   const offered = Object.keys(toolbox) as QeraToolName[];
   const results: QeraResult[] = [], used: QeraToolName[] = [];
   for (let step = 0; step < MAX_STEPS; step++) {
@@ -393,6 +400,30 @@ export class RuleBasedQeraModel implements QeraModel {
     // A guest asking QÉRA to act: say plainly what membership adds, instead of half-doing it.
     if (guest && !asking && (has(text, 'itinerary', 'itinery', 'plan my', 'plan a', 'plan for', 'plan me', 'book', 'reserve', 'rsvp', 'a seat', 'a table', 'appointment', 'arrange', 'organise', 'organize', 'hire', 'charter', 'connect me', 'introduce me', 'cancel my', 'my booking'))) {
       return { reply: QERA_GUEST_MEMBERS_ONLY };
+    }
+
+    // The city: weather and wind, notices, verified providers and workspaces, safety. Each with its source and age.
+    const cityTopic = has(text, 'weather', 'the wind', 'windy', 'wind today', 'raining', 'will it rain', 'rain today', 'beach today', 'beach weather', 'cable car', 'cableway', 'forecast') ? 'weather'
+      : has(text, 'load-shedding', 'loadshedding', 'load shedding', 'power cut', 'outage', 'water supply', 'no water', 'refuse collection', 'bin collection', 'road closure', 'roadworks', 'myciti', 'notices', 'municipal') ? 'notices'
+        : has(text, 'coworking', 'co-working', 'workspace', 'work from', 'wifi', 'wi-fi', 'hot desk') ? 'workspaces'
+          : has(text, 'plumber', 'electrician', 'handyman', 'locksmith', 'housekeeper', 'housekeeping', 'cleaner', 'pool service', 'pest control', 'gardener', 'roadside', 'tow truck', 'pharmacy', 'dentist', 'doctor') ? 'providers'
+            : has(text, 'emergency number', 'emergency numbers', 'is it safe', 'safety', 'police station', 'hospital') ? 'safety' : null;
+    if (cityTopic && can('city_intel')) {
+      const intel = got<QeraCityIntel>('city_intel');
+      if (!intel) return call('city_intel', { query: message.trim().slice(0, 200), topic: cityTopic });
+      const lines: string[] = [];
+      if (intel.weather && (cityTopic === 'weather' || cityTopic === 'safety')) {
+        const w = intel.weather;
+        lines.push(`${w.summary} Beach: ${w.beach}. Hiking: ${w.hiking}. Cableway: ${w.cableway}. (${w.source}, ${w.updated}.)`);
+      }
+      for (const r of intel.records.slice(0, 5)) lines.push(`• ${r.name}${r.area ? `, ${r.area}` : ''}: ${r.summary}${r.phone ? ` ${r.phone}.` : ''} (${r.source}; ${r.status}, ${r.updated})`);
+      if (!lines.length) {
+        if (cityTopic === 'weather') return { reply: 'I do not have a current forecast just now, so I will not guess. The South African Weather Service (weathersa.co.za) has the official forecast.' };
+        if (cityTopic === 'providers') return { reply: `I have no verified provider for that on file yet. ${guest ? 'Open QÉRA Resolve and' : 'Open QÉRA Resolve, or tell me more, and'} your Lifestyle Curator will find one and come back with quotes for you to approve.` };
+        return { reply: 'I have nothing verified on that right now, so I will not guess. Check the City of Cape Town’s service alerts (capetown.gov.za) for the latest.' };
+      }
+      const tail = cityTopic === 'providers' ? '\n\nWould you like me to arrange one? Open QÉRA Resolve and I will gather quotes for you to approve.' : cityTopic === 'workspaces' ? '\n\nWork Anywhere, under City, compares them by Wi-Fi, backup power and price.' : '';
+      return { reply: `${lines.join('\n')}${tail}` };
     }
 
     // The internet, asked for by name: what Quintara has comes first, then what the web has, each under its own heading.

@@ -1,4 +1,5 @@
 'use client';
+import { DailyStrip } from './city';
 
 /**
  * Today: QÉRA's morning (or evening) with the member. A sky for the time of day with QÉRA's briefing in its own words,
@@ -30,6 +31,7 @@ export function CosToday() {
         <>
           <Sky d={d} onLens={() => setLens(true)} />
           <QuickActions />
+          <DailyStrip />
           {d.attention.length ? (
             <section className="td-attn" aria-labelledby="td-attn-t">
               <div className="td-h"><h2 id="td-attn-t">Something requires your attention</h2><span className="td-count">{d.attention.length}</span><p>Nothing is booked or paid without your yes.</p></div>

@@ -13,6 +13,7 @@ import { GUEST_QERA_DAILY_SECONDS, guestAccountSchema } from '@quintara/domain';
 import type { GuestAccount, QeraUsage } from '@quintara/domain';
 import { audit, createSession, requireGuest } from './context.ts';
 import type { RequestContext } from './context.ts';
+import { erasePlatformData, exportPlatformData } from './platform.ts';
 import type { Db, Queryable } from './db.ts';
 import { conflict, HttpError, validation } from './errors.ts';
 
@@ -74,7 +75,7 @@ export async function exportGuestData(db: Queryable, ctx: RequestContext): Promi
     db.query('SELECT usage_day, used_seconds FROM qera_guest_usage WHERE user_id = $1 ORDER BY usage_day', [guest.userId]),
     db.query('SELECT status, data, submitted_at FROM membership_applications WHERE user_id = $1', [guest.userId]),
   ]);
-  return { exportedAt: new Date().toISOString(), account: guest, qeraMessages: messages, qeraUsage: usage, applications: application };
+  return { exportedAt: new Date().toISOString(), account: guest, qeraMessages: messages, qeraUsage: usage, applications: application, ...(await exportPlatformData(db, guest.userId)) };
 }
 
 /** A guest account has no bookings or payments to settle, so it is erased at once. */
@@ -85,6 +86,7 @@ export async function deleteGuestAccount(db: Db, ctx: RequestContext): Promise<v
       await tx.query(`DELETE FROM ${table} WHERE user_id = $1`, [guest.userId]);
     }
     // QÉRA Social and the Partner Portal: settings, introductions either way, and portal access go too.
+    await erasePlatformData(tx, guest.userId);
     await tx.query('DELETE FROM qera_profile_settings WHERE user_id = $1', [guest.userId]);
     await tx.query('DELETE FROM qera_intros WHERE from_user = $1 OR to_user = $1', [guest.userId]);
     await tx.query('DELETE FROM partner_portal_users WHERE user_id = $1', [guest.userId]);

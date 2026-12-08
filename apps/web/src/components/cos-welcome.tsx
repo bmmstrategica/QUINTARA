@@ -1,4 +1,5 @@
 'use client';
+import { DailyStrip } from './city';
 
 /**
  * Welcome to Cape Town: QÉRA for guests and international visitors. Prices in their currency for reference (at a rate
@@ -36,6 +37,7 @@ export function CosWelcome() {
         <AskBar placeholder="Ask anything about Cape Town…" label="Ask" onVoice={openVoice} onLens={() => setLens(true)} />
         <ActionError error={save.error} />
       </section>
+      <DailyStrip />
 
       <section className="cos-grid two top">
         <div className="cos-card">

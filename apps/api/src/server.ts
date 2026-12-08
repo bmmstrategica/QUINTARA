@@ -26,6 +26,8 @@ import { checkDeployment } from './preflight.ts';
 import { purgeExpiredData, retentionFromEnv } from './retention.ts';
 import { runChiefOfStaff } from './chief.ts';
 import { runAutopilot, runRadar } from './qera-cos.ts';
+import { runCitySources } from './city.ts';
+import { runLifeReminders } from './platform.ts';
 import { httpCalendarFetcher, syncDueCalendars } from './calendar.ts';
 import { seed } from './seed.ts';
 import { CloudApiWhatsAppProvider, MockWhatsAppProvider } from './whatsapp.ts';
@@ -209,6 +211,10 @@ const housekeeping = setInterval(() => {
   // QÉRA Radar (what members asked QÉRA to watch) and Autopilot (what they delegated): checked each minute, each
   // watch at most every ten minutes, each delegation when it is due.
   void runRadar(db).then(() => runAutopilot(db)).catch((error) => app.log.error(error));
+  // The City Intelligence Engine: each trusted source when it is due (weather hourly; notices once configured).
+  // Life Manager reminders, once per due date.
+  void runCitySources(db).then((r) => { const bad = r.filter((x) => !x.ok); if (bad.length) app.log.warn(bad, 'city sources'); }).catch((error) => app.log.error(error));
+  void runLifeReminders(db).catch((error) => app.log.error(error));
   // Members' calendars, read again every half hour for the daily brief.
   void syncDueCalendars(db, calendarConfig).catch((error) => app.log.error(error));
   // Membership renewals: reminders, charges that are due, and lapses. Not run in production while payments are the

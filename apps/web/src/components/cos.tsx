@@ -37,6 +37,9 @@ const P: Record<string, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   pause: <path d="M9 5v14M15 5v14" />,
   chart: <path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3" />,
+  city: <><path d="M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7M3 20h18" /></>,
+  life: <><rect x="5" y="4" width="14" height="16" rx="2" /><path d="m8.5 9.5 1.5 1.5 3-3M8.5 15.5h7" /></>,
+  resolve: <path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" />,
   speaker: <><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>,
 };
 export function Ic({ name, size = 20 }: { name: keyof typeof P | string; size?: number }) {
@@ -217,9 +220,9 @@ export function LensSheet({ onClose }: { onClose: () => void }) {
 }
 
 /* ---------- The shell ---------- */
-const MEMBER_NAV: [string, string, string][] = [['/qera', 'Today', 'today'], ['/qera/ask', 'Ask QÉRA', 'chat'], ['/qera/plan', 'Plan', 'plan'], ['/qera/discover', 'Discover', 'compass'], ['/qera/radar', 'Radar & Autopilot', 'radar'], ['/qera/people', 'Find my people', 'users'], ['/qera/profile', 'Profile & privacy', 'user']];
+const MEMBER_NAV: [string, string, string][] = [['/qera', 'Today', 'today'], ['/qera/ask', 'Ask QÉRA', 'chat'], ['/qera/life', 'Life Manager', 'life'], ['/qera/resolve', 'Resolve', 'resolve'], ['/qera/city', 'City', 'city'], ['/qera/plan', 'Plan', 'plan'], ['/qera/discover', 'Discover', 'compass'], ['/qera/radar', 'Radar & Autopilot', 'radar'], ['/qera/people', 'Find my people', 'users'], ['/qera/profile', 'Profile & privacy', 'user']];
 const PARTNER_NAV: [string, string, string][] = [['/qera/partner', 'QÉRA for partners', 'chart']];
-const GUEST_NAV: [string, string, string][] = [['/qera', 'Welcome to Cape Town', 'globe'], ['/qera/ask', 'Ask QÉRA', 'chat'], ['/qera/plan', 'Plan', 'plan'], ['/qera/discover', 'Discover', 'compass'], ['/qera/people', 'Find my people', 'users'], ['/qera/profile', 'Profile & privacy', 'user']];
+const GUEST_NAV: [string, string, string][] = [['/qera', 'Welcome to Cape Town', 'globe'], ['/qera/ask', 'Ask QÉRA', 'chat'], ['/qera/life', 'Journey & Life', 'life'], ['/qera/resolve', 'Resolve', 'resolve'], ['/qera/city', 'City', 'city'], ['/qera/plan', 'Plan', 'plan'], ['/qera/discover', 'Discover', 'compass'], ['/qera/people', 'Find my people', 'users'], ['/qera/profile', 'Profile & privacy', 'user']];
 
 export function CosShell({ children }: { children: ReactNode }) {
   const { session, guest, status } = useSession();

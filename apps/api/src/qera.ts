@@ -3,8 +3,8 @@
  * every permission, visibility and capacity rule applies to QÉRA exactly as it does to the member's own taps.
  * See packages/domain/src/qera.ts for the rules that keep it safe.
  */
-import { BOOKING_STATUS_LABEL, can, leadTimeLabel, MEMORY_KIND_LABEL, packagePriceLabel, composeItinerary, CONCIERGE_SPECIALIST, formatDateTime, formatMoney, QERA_TOOLS, qeraMessageSchema, qeraTurn, RELATIONSHIP_MANAGER } from '@quintara/domain';
-import type { Permission, QeraAudience, QeraExperience, QeraFact, QeraModel, QeraPartner, QeraService, QeraThread, QeraToolbox, QeraToolName, QeraUsage } from '@quintara/domain';
+import { BOOKING_STATUS_LABEL, can, leadTimeLabel, MEMORY_KIND_LABEL, packagePriceLabel, composeItinerary, CONCIERGE_SPECIALIST, formatDateTime, formatMoney, QERA_TOOLS, qeraMessageSchema, qeraTurn, RELATIONSHIP_MANAGER, FRESHNESS_LABEL, PROVIDER_CATEGORIES } from '@quintara/domain';
+import type { Permission, QeraAudience, QeraCityIntel, QeraExperience, QeraFact, QeraModel, QeraPartner, QeraService, QeraThread, QeraToolbox, QeraToolName, QeraUsage } from '@quintara/domain';
 import { createRequest } from './concierge.ts';
 import { audit, requireMember } from './context.ts';
 import { chargeGuestUsage, GUEST_LIMIT_MESSAGE, guestUsage } from './guests.ts';
@@ -22,6 +22,7 @@ import { search } from './search.ts';
 import { addMemory, bookPlan, createReminder, deleteMemory, getWeeklyBrief, memoryItems, previewPlanBooking, reminderWhen } from './chief.ts';
 import { marketNow, zonedInstant } from './time.ts';
 import { searchKnowledge } from './qera-control.ts';
+import { cityToday, searchCity } from './city.ts';
 import type { WebSearch } from './web-search.ts';
 import { loadSettings } from './qera-gateway/model.ts';
 import type { GatewayQeraModel } from './qera-gateway/model.ts';
@@ -34,14 +35,30 @@ const NEEDS: Record<QeraToolName, Permission> = {
   book_experience: 'experiences.book', cancel_booking: 'experiences.book', create_concierge_request: 'concierge.request', request_connection: 'connections.request',
   about_quintara: 'qera.use', list_services: 'qera.use', recommend: 'qera.use', list_partner_bookings: 'privileges.use', create_itinerary: 'qera.use', book_partner: 'privileges.use', request_service: 'concierge.request',
   list_memory: 'qera.use', remember: 'profile.edit', forget: 'profile.edit', set_reminder: 'qera.use', weekly_brief: 'qera.use', book_plan: 'experiences.book',
-  search_knowledge: 'qera.use', search_web: 'qera.use',
+  search_knowledge: 'qera.use', search_web: 'qera.use', city_intel: 'qera.use',
 };
 
 /** What a guest may ask QÉRA to look up. No actions, no member data, and nothing a visitor could not see. */
-const GUEST_TOOLS: QeraToolName[] = ['about_quintara', 'list_services', 'list_experiences', 'recommend', 'search', 'search_knowledge', 'search_web'];
+const GUEST_TOOLS: QeraToolName[] = ['about_quintara', 'list_services', 'list_experiences', 'recommend', 'search', 'search_knowledge', 'search_web', 'city_intel'];
 
 /** How QÉRA reaches the internet. Set once when the app starts; without one, QÉRA keeps to Quintara. */
 let webSearch: WebSearch | null = null;
+
+/** The city as QÉRA hands it to a model: verified records, each saying where it came from and how fresh it is. */
+async function cityIntelFor(db: Db, ctx: RequestContext, query: string, topic: string): Promise<QeraCityIntel> {
+  const ago = (s: string) => { const m = Math.round((Date.now() - new Date(s).getTime()) / 60_000); return m < 90 ? `${Math.max(m, 1)} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+  const today = topic === 'weather' || topic === 'safety' || topic === 'any' ? await cityToday(db, ctx) : null;
+  const filter = topic === 'workspaces' ? { kind: 'workspace' } : topic === 'providers' ? { kind: 'provider' } : topic === 'notices' ? { kind: 'notice' } : topic === 'safety' ? { domain: 'safety' } : {};
+  const providerWord = topic === 'providers' ? PROVIDER_CATEGORIES.find((c) => query.toLowerCase().includes(c.replace('_', ' ').replace('housekeeping', 'housekeep'))) : undefined;
+  let records = topic === 'weather' ? [] : await searchCity(db, ctx, { ...filter, category: providerWord, q: topic === 'notices' || topic === 'safety' || providerWord ? '' : query, limit: 6 });
+  if (!records.length && topic === 'notices') records = (today ?? await cityToday(db, ctx)).notices;
+  const w = today?.weather;
+  const label = { good: 'good', fair: 'fair', poor: 'poor', likely_open: 'likely open', check: 'check before you go', likely_closed: 'likely closed' } as Record<string, string>;
+  return {
+    weather: w ? { summary: w.summary, beach: label[w.outdoors.beach]!, hiking: label[w.outdoors.hiking]!, cableway: label[w.outdoors.cableway]!, source: w.source, updated: ago(w.updatedAt) } : null,
+    records: records.map((r) => ({ name: r.name, summary: r.summary, area: r.area, kind: r.kind, phone: r.phone, source: r.source.name, status: FRESHNESS_LABEL[r.freshness], updated: ago(r.verifiedAt ?? r.updatedAt) })),
+  };
+}
 export function useWebSearch(provider: WebSearch | null) { webSearch = provider; }
 
 /** Who QÉRA is talking to: an active member, or a signed-in guest account. Anyone else is turned away. */
@@ -184,6 +201,8 @@ function toolbox(db: Db, ctx: RequestContext, payments: PaymentProvider, marketI
     },
     weekly_brief: { run: async () => ({ data: await getWeeklyBrief(db, ctx) }) },
     search_knowledge: { run: async ({ query }: { query: string }) => ({ data: await searchKnowledge(db, guest ? 'guest' : 'member', marketId, query) }) },
+    // The Cape Town Intelligence Engine: verified records only, each with its source and freshness.
+    city_intel: { run: async ({ query, topic }: { query: string; topic: string }) => ({ data: await cityIntelFor(db, ctx, query, topic) }) },
     // Beyond Quintara: information only. Nothing found here can be booked through QÉRA.
     search_web: { run: async ({ query }: { query: string }) => ({ data: webSearch ? await webSearch.search(query, { limit: 4 }) : [] }) },
     book_plan: {

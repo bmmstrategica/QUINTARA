@@ -474,3 +474,23 @@
 .cos-plan.tier-enterprise .eyebrow, .cos-plan.tier-enterprise ul, .cos-plan.tier-enterprise .muted { color: rgba(238, 242, 247, .75); }
 .cos-plan.cur { box-shadow: 0 0 0 2px var(--q-champagne, #C9AB72), 0 24px 50px -30px rgba(0, 0, 0, .55); }
 .cos-plan.tier-essential .cos-st { color: #2F6B4F; border-color: #2F6B4F; }
+
+/* QÉRA platform: City Intelligence, Life Manager, Resolve */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cos-chip[aria-pressed="true"] { background: var(--em); border-color: var(--em); color: #fff; }
+.city-prov { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
+.city-prov a { color: inherit; }
+.city-safety { border-color: color-mix(in srgb, var(--q-critical) 35%, var(--q-line)); }
+.city-safety .cos-ul a { color: var(--q-ink); text-decoration: none; }
+.city-work { margin: 12px 0; }
+.res-track { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 10px 0; }
+.res-track span { height: 4px; border-radius: 2px; background: var(--q-line-strong); }
+.res-track span.on { background: var(--em3); }
+.res-track-l { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; font-size: 11px; color: var(--q-muted); }
+.life-item { display: flex; gap: 12px; align-items: flex-start; }
+.life-item input[type=checkbox] { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--em3); }
+.persona-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.persona-pick button { text-align: left; padding: 18px; border-radius: 16px; border: 1px solid var(--q-line-strong); background: var(--q-surface); color: var(--q-ink); cursor: pointer; font: inherit; display: grid; gap: 4px; }
+.persona-pick button[aria-pressed="true"], .persona-pick button:hover { border-color: var(--q-accent); }
+.persona-pick b { font-family: var(--display); font-size: 20px; font-weight: 400; }
+.emergency { border: 2px solid var(--q-critical); border-radius: 16px; padding: 18px; background: color-mix(in srgb, var(--q-critical) 8%, var(--q-surface)); }
