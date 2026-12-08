@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useState } from 'react';
 import { payThrough, useAction, useResource, useSession } from '@quintara/app-core';
 import { follow, paymentReturnUrl } from '@/components/pay';
@@ -15,12 +16,23 @@ const STEP_TITLES: Record<ApplicationStepKey, string> = {
   referral: 'Referral or invitation', links: 'Where to find you', membership: 'Your membership', questions: 'A few more questions',
 };
 
+/** What the applicant chose on the membership page (?for=emerald|platinum|obsidian|private). */
+const CHOSEN: Record<string, string> = { private: 'Quintara Private', emerald: 'Quintara Emerald', platinum: 'Quintara Platinum', obsidian: 'Quintara Obsidian' };
+
 export default function ApplyPage() {
   const { session } = useSession();
+  const router = useRouter();
+  // Applying starts by choosing a membership: anyone who arrives here without one chosen (and without an application
+  // already under way) is taken to the membership page to choose.
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  useEffect(() => { setChosen(new URLSearchParams(window.location.search).get('for')); }, []);
   const resource = useResource(async (api) => {
     const [application, plans, questions] = await Promise.all([api.getApplication(), api.listMembershipPlans(), api.getApplicationQuestions()]);
     return { application, plans, questions };
   });
+  const fresh = resource.status === 'ready' && !resource.data.application && !session;
+  useEffect(() => { if (chosen === null && fresh) router.replace('/membership#choose'); }, [chosen, fresh, router]);
+  if (chosen === undefined || (chosen === null && fresh)) return <div className="state" aria-busy="true" />;
   return (
     <ResourceView resource={resource}>
       {({ application, plans, questions }) =>
@@ -29,7 +41,10 @@ export default function ApplyPage() {
           // A signed-in member has nothing to apply for: say so, rather than asking them to create an account.
           : session
             ? <div className="state"><h2>You are a member</h2><p className="lede">Signed in as {session.fullName}. Your membership is in your account.</p><div className="row"><Link className="btn" href="/account">Your account</Link><Link className="btn quiet" href="/">Home</Link></div></div>
-          : <ApplicationForm draft={application} plans={plans} questions={questions} onSubmitted={resource.reload} />
+          : <>
+            {chosen && CHOSEN[chosen] ? <p className="notice apply-chosen">You are applying for <b>{CHOSEN[chosen]}</b>. The membership committee confirms the tier with you on approval. <Link href="/membership#choose">Choose another membership</Link></p> : null}
+            <ApplicationForm draft={application} plans={plans} questions={questions} onSubmitted={resource.reload} />
+          </>
       }
     </ResourceView>
   );

@@ -14,12 +14,13 @@ const icons = {
   services: <Svg><path d="M4 17h16M6 17a6 6 0 0 1 12 0" /><path d="M12 8.5V7M10.5 7h3M3 20h18" /></Svg>,
   maison: <Svg><path d="M5.5 8h13l-1 12.5h-11z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></Svg>,
   tv: <Svg><rect x="3" y="5.5" width="18" height="12.5" rx="1.5" /><path d="M8.5 21h7M10.5 9.2v5.6l4.6-2.8z" /></Svg>,
+  membership: <Svg><rect x="3" y="6" width="18" height="12.5" rx="2" /><path d="M3 10h18" /><circle cx="8" cy="14.5" r="1.6" /><path d="M12 14.5h5" /></Svg>,
   qera: <Svg><path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-1.9z" /></Svg>,
 };
 
 /**
  * Explore, the phone's second tab, as the mockup's phone menu draws it: a grid of tiles, one for each part of the house
- * (Experiences, Partners, Services, Maison, Quintara TV and QÉRA). A tile someone cannot use yet leads to the way in, never to
+ * (Membership, Experiences, Partners, Services, Maison, Quintara TV and QÉRA). A tile someone cannot use yet leads to the way in, never to
  * private pages.
  */
 export default function ExplorePage() {
@@ -27,8 +28,9 @@ export default function ExplorePage() {
   const isMember = usePermission('directory.view');
   const account = Boolean(session || guest);
   const tiles: { key: keyof typeof icons; label: string; note: string; href: string; locked?: boolean; qera?: boolean }[] = [
+    { key: 'membership', label: 'Membership', note: isMember ? 'Your card, benefits and credits' : 'Plus, Passport, Residency and Private', href: isMember ? '/membership/mine' : '/membership' },
     { key: 'experiences', label: 'Experiences', note: 'Signature evenings, retreats and journeys', href: '/experiences' },
-    { key: 'partners', label: 'Partners', note: isMember ? 'Privileges at the places we trust' : 'Privileges for members', href: isMember ? '/lifestyle?show=partner' : '/apply', locked: !isMember },
+    { key: 'partners', label: 'Partners', note: isMember ? 'Privileges at the places we trust' : 'Privileges for members', href: isMember ? '/lifestyle?show=partner' : '/membership#choose', locked: !isMember },
     { key: 'services', label: 'Services', note: 'Chefs, drivers, stylists and more', href: '/lifestyle?show=service' },
     { key: 'maison', label: 'Maison', note: 'Maison Quintara, the house’s boutique', href: '/boutique' },
     { key: 'tv', label: 'Quintara TV', note: 'Films from inside the club', href: '/tv' },

@@ -281,7 +281,7 @@ async function applyAsVisitor(browser: Browser, name: string, stamp: string): Pr
   await elsewhere.context().close();
 
   // The application, step by step. Name and email come from the guest account.
-  await visitor.goto(`${WEB}/apply`);
+  await visitor.goto(`${WEB}/apply?for=private`);
   const form = visitor.locator('form');
   const step = (title: string | RegExp) => expect(form.locator('h3')).toHaveText(title);
   const next = (then: string | RegExp) => form.getByRole('button', { name: 'Continue' }).click().then(() => step(then));

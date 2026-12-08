@@ -39,7 +39,7 @@ export default function PassportPage() {
           </div> : null}
         </>;
       }}</ResourceView>
-      <p className="small muted">Staying longer, or interested in the private club? See <Link href="/membership/private#residency">Private Residency</Link>.</p>
+      <p className="small muted">Staying longer, or interested in the private club? See <Link href="/membership/residency">Private Residency</Link>.</p>
     </div>
   );
 }

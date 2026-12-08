@@ -124,7 +124,7 @@ export function Header() {
         <Link href="/explore" aria-current={at('/explore') ? 'page' : undefined}><Icon name="compass" size={22} />Explore</Link>
         <Link className="orbtab" href={account ? '/qera' : '/join'} aria-current={at('/qera') ? 'page' : undefined}
           onClick={(event) => { if (account && pathname !== '/qera' && openQeraMessenger()) event.preventDefault(); }}><span className="qtab" aria-hidden="true"><QeraMark size={46} /></span><span className="qtab-label">QÉRA</span></Link>
-        <Link href={isMember ? '/members' : '/apply'} aria-current={at('/members') ? 'page' : undefined}><Icon name="users" size={22} />Club</Link>
+        <Link href={isMember ? '/members' : '/membership'} aria-current={at('/members') || at('/membership') || at('/apply') ? 'page' : undefined}><Icon name="users" size={22} />Club</Link>
         <Link href={you} aria-current={(account ? inYou : at(you)) ? 'page' : undefined}><Icon name="user" size={22} />You</Link>
       </nav>
       <QeraMessenger />

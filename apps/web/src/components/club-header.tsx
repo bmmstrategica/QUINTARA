@@ -6,7 +6,7 @@ import { Icon } from '@/components/header';
 import { Scene } from '@/components/scene';
 import { useExecutiveAccess } from '@/components/menu';
 
-const TABS = [['members', 'Members', '/members'], ['meet', 'People to meet', '/members?view=meet'], ['business', 'Business', '/business'], ['messages', 'Messages', '/messages']] as const;
+const TABS = [['members', 'Members', '/members'], ['membership', 'Membership', '/membership'], ['meet', 'People to meet', '/members?view=meet'], ['business', 'Business', '/business'], ['messages', 'Messages', '/messages']] as const;
 
 export type ClubTab = (typeof TABS)[number][0] | 'executive';
 
@@ -32,6 +32,7 @@ export function ClubHeader({ active, children }: { active: ClubTab; children?: R
 }
 
 const LOCK: Record<ClubTab, [string, string]> = {
+  membership: ['Choose your membership', 'Plus, Passport, Private Residency and Quintara Private.'],
   members: ['The Club is for members', 'Browse the directory, request introductions, follow Business opportunities and message members once your membership is approved.'],
   meet: ['The Club is for members', 'QÉRA suggests people worth meeting once your membership is approved, with the reasons in plain words.'],
   business: ['Business is for members', 'Opportunities from Quintara and from members, introductions on request, and a relationship manager once your membership is approved.'],
@@ -54,7 +55,7 @@ export function ClubLock({ active }: { active: ClubTab }) {
           <p className="kick"><Icon name="lock" size={15} /> Members</p>
           <h2>{title}</h2>
           <p className="lede">{text}</p>
-          <div className="row"><Link className="btn" href="/apply">Apply for membership</Link>{session || guest ? null : <Link className="btn quiet" href="/sign-in">Sign in</Link>}</div>
+          <div className="row"><Link className="btn" href="/membership#choose">Choose your membership</Link>{session || guest ? null : <Link className="btn quiet" href="/sign-in">Sign in</Link>}</div>
         </div>
         <div className="pgrid lock-blur" aria-hidden="true">
           {[0, 1, 2, 3].map((n) => <div className="pcard" key={n}><div className={`portrait tone-${n + 1}`} /><div className="ghost-line" /><div className="ghost-line short" /></div>)}

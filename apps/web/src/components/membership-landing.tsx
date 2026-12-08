@@ -40,40 +40,64 @@ function Discovery({ catalogue }: { catalogue: Catalogue }) {
   );
 }
 
+const KINDS = [
+  { cls: 'plus', cat: 'plus', kicker: 'Quintara Plus', badge: 'Everyday · Monthly or annual', title: 'Elevate your everyday life.', line: 'For residents and professionals in the city.', points: ['Enhanced QÉRA, your Chief of Staff', 'Preferential partner benefits', 'Human concierge and priority reservations'], cta: 'Choose Plus', href: '/membership/plus' },
+  { cls: 'passport', cat: 'passport', kicker: 'Quintara Passport', badge: 'Visiting · 7 to 180 days', title: 'Belong wherever life takes you.', line: 'For visitors, digital nomads and expatriates.', points: ['Arrival help and airport transfers', 'Itineraries, reservations and coworking', 'Lifestyle credits included'], cta: 'Choose your Passport', href: '/membership/passport' },
+  { cls: 'residency', cat: 'private_residency', kicker: 'Quintara Private Residency', badge: 'Temporary stay · 14 to 180 days · By approval', title: 'Extraordinary living, for your stay.', line: 'Selected private privileges for executives and seasonal residents. Not the permanent club.', points: ['Personal concierge and advanced QÉRA', 'Executive hospitality', 'Selected Signature Experiences'], cta: 'Apply for Residency', href: '/membership/residency' },
+  { cls: 'private', cat: 'private', kicker: 'Quintara Private', badge: 'Permanent · Annual · The Club', title: 'Belong to something extraordinary.', line: 'The private members’ club: Emerald, Platinum and Obsidian.', points: ['The private members’ community', 'Signature Experiences and introductions', 'Advanced QÉRA and personal concierge'], cta: 'Apply to the Club', href: '/membership/private' },
+] as const;
+
 export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
   useEffect(() => { try { const ref = new URLSearchParams(window.location.search).get('ref'); if (ref) window.localStorage.setItem('q_ref', ref.slice(0, 30)); } catch { /* storage may be blocked */ } }, []);
   const of = (cat: string) => catalogue.products.filter((p) => p.category === cat);
   const from = (cat: string) => { const ps = of(cat).filter((p) => p.priceMinor !== null && p.billing !== 'free'); return ps.length ? `From ${price(ps.reduce((a, b) => (a.priceMinor! < b.priceMinor! ? a : b)))}` : 'Opening soon'; };
   const cols = ['access', 'plus-annual', 'passport-nomad', 'residency-monthly', 'private-emerald', 'private-platinum', 'private-obsidian'].map((k) => catalogue.products.find((p) => p.key === k)).filter((p): p is MembershipProduct => Boolean(p));
+  const colClass = (p: MembershipProduct) => (p.category === 'private_residency' ? 'c-residency' : p.category === 'private' ? 'c-private' : `c-${p.category}`);
+  const colName = (p: MembershipProduct) => (p.category === 'private_residency' ? 'Private Residency' : p.name.replace('Quintara ', '').replace(', annual', ''));
   return (
     <div className="membership-page mx-landing">
-      <p className="kick">Membership</p>
-      <h1>Your City. Your Lifestyle. Your World.</h1>
-      <p className="lede">Democratising access without compromising exclusivity. Begin with Quintara Access, complimentary, and choose how far you would like to go.</p>
-      <div className="mx-props">
-        <Link className="mx-prop plus" href="/membership/plus"><p className="kick">Quintara Plus</p><h2>Elevate your everyday life.</h2><p>For residents and professionals: enhanced QÉRA, partner benefits and human concierge.</p><span className="mx-from">{from('plus')}</span></Link>
-        <Link className="mx-prop passport" href="/membership/passport"><p className="kick">Quintara Passport</p><h2>Belong wherever life takes you.</h2><p>For visitors, digital nomads and expatriates: 7 to 180 days, prepaid, with lifestyle credits.</p><span className="mx-from">{from('passport')}</span></Link>
-        <Link className="mx-prop private" href="/membership/private"><p className="kick">Quintara Private</p><h2>Belong to something extraordinary.</h2><p>The private members’ club: Emerald, Platinum and Obsidian, by application and invitation.</p><span className="mx-from">By application</span></Link>
-      </div>
-      <div className="mx-access">
-        <div><p className="kick">Quintara Access · complimentary</p><h3>Discover the ecosystem.</h3><p className="muted">Discovery, public events, Maison Quintara, selected reservations, essential QÉRA and city intelligence. Safety information is always free.</p></div>
-        <Link className="btn quiet" href="/join">Create a free account</Link>
-      </div>
+      <header className="mx-hero">
+        <p className="kick">Membership</p>
+        <h1>Your City. Your Lifestyle. Your World.</h1>
+        <p className="lede">Democratising access without compromising exclusivity. Begin with Quintara Access, complimentary, and choose how far you would like to go.</p>
+        <a className="btn" href="#choose">Choose your membership</a>
+      </header>
+
+      <section id="choose" className="mx-choose" aria-labelledby="choose-t">
+        <h2 id="choose-t">Choose your membership</h2>
+        <p className="mx-choose-lede">Four ways to belong. Visiting for a season is Private Residency; belonging for good is Quintara Private.</p>
+        <div className="mx-kinds">{KINDS.map((k) => (
+          <article key={k.cls} className={`mx-kind ${k.cls}`}>
+            <span className="mx-badge">{k.badge}</span>
+            <p className="mx-kicker">{k.kicker}</p>
+            <h3>{k.title}</h3>
+            <p className="mx-line">{k.line}</p>
+            <ul>{k.points.map((x) => <li key={x}>{x}</li>)}</ul>
+            <p className="mx-from">{k.cat === 'private' ? 'From R 30 000 a year · by application' : k.cat === 'private_residency' ? `${from(k.cat)} · after approval` : from(k.cat)}</p>
+            <Link className="mx-cta" href={k.href}>{k.cta}</Link>
+          </article>
+        ))}</div>
+        <div className="mx-access">
+          <div><p className="mx-kicker">Quintara Access · complimentary</p><h3>Discover the ecosystem.</h3><p>Discovery, public events, Maison Quintara, selected reservations, essential QÉRA and city intelligence. Safety information is always free.</p></div>
+          <Link className="btn" href="/join">Create a free account</Link>
+        </div>
+        <p className="mx-corp">Bringing a team or visiting executives? <Link href="/membership/corporate">Quintara Corporate</Link></p>
+      </section>
+
       <Discovery catalogue={catalogue} />
+
       {cols.length > 1 ? (
         <section aria-labelledby="compare" className="mx-compare-wrap">
           <h2 id="compare">Compare</h2>
           <div className="mx-compare" role="region" aria-label="Membership comparison" tabIndex={0}>
             <table>
-              <thead><tr><th>Included</th>{cols.map((p) => <th key={p.id}>{p.name.replace('Quintara ', '').replace(', annual', '').replace('Private Residency, Monthly', 'Private Residency')}<small>{price(p)}</small></th>)}</tr></thead>
-              <tbody>{COMPARE.map((k) => <tr key={k}><td>{ENTITLEMENT_LABEL[k]}</td>{cols.map((p) => { const e = p.entitlements[k]; return <td key={p.id}>{e ? (e.type === 'allowance' ? `${e.limit} a ${e.period === 'term' ? 'stay' : 'month'}` : e.type === 'invitation' ? 'By invitation' : e.type === 'preferential' ? 'Preferential' : '✓') : '—'}</td>; })}</tr>)}</tbody>
+              <thead><tr><th>Included</th>{cols.map((p) => <th key={p.id} className={colClass(p)}>{colName(p)}<small>{price(p)}</small></th>)}</tr></thead>
+              <tbody>{COMPARE.map((k) => <tr key={k}><td>{ENTITLEMENT_LABEL[k]}</td>{cols.map((p) => { const e = p.entitlements[k]; return <td key={p.id} className={colClass(p)}>{e ? (e.type === 'allowance' ? `${e.limit} a ${e.period === 'term' ? 'stay' : 'month'}` : e.type === 'invitation' ? 'By invitation' : e.type === 'preferential' ? 'Preferential' : <span className="tick" aria-label="Included">✓</span>) : <span className="none" aria-label="Not included">—</span>}</td>; })}</tr>)}</tbody>
             </table>
           </div>
         </section>
       ) : null}
       <div className="mx-more">
-        <Link href="/membership/private#residency">Quintara Private Residency: extraordinary living during your stay</Link>
-        <Link href="/membership/corporate">Quintara Corporate: for companies and visiting executives</Link>
         <Link href="/membership/mine">Your membership, card and wallet</Link>
       </div>
     </div>

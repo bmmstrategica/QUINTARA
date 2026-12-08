@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
 const WEB = 'http://localhost:3100';
 const NOW = new Date('2026-11-09T08:00:00Z');
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } } as const;
-const VISITOR = ['/', '/experiences', '/sign-in', '/apply', '/boutique'];
+const VISITOR = ['/', '/experiences', '/sign-in', '/apply?for=private', '/boutique'];
 /** Pages checked for width only (no screenshot): their row of filters holds locked chips. */
 const WIDTH_ONLY = ['/lifestyle', '/members', '/tv', '/search', '/join'];
 const MEMBER = ['/', '/experiences', '/bookings', '/profile', '/concierge'];

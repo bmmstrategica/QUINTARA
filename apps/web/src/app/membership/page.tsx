@@ -37,7 +37,7 @@ function CurrentMembershipPage() {
           <h3>The whole house</h3>
           <ul className="ticks"><li>Members-only evenings, first access and member prices</li><li>The directory, introductions and Business</li><li>Concierge and your Lifestyle Curator</li><li>Partner privileges and codes</li><li>QÉRA as your Chief of Staff</li><li>Member prices at Maison Quintara</li></ul>
           <p className="small tier-note">The membership fee is shared with you on approval.</p>
-          {session ? <Link className="btn full" href="/account">Your membership</Link> : <Link className="btn full" href="/apply">Apply for membership</Link>}
+          {session ? <Link className="btn full" href="/account">Your membership</Link> : <Link className="btn full" href="/apply?for=private">Apply for membership</Link>}
         </div>
       </div>
       {session || guest ? <p className="small"><Link href="/membership/mine">Your membership card, benefits and lifestyle credits</Link></p> : null}

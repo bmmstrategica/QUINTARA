@@ -28,7 +28,7 @@ for (const theme of ['dark', 'light'] as const) {
 
     test('web app: visitor and member screens', async ({ page }) => {
       test.setTimeout(240_000);
-      for (const path of ['/', '/experiences', '/sign-in', '/apply', '/boutique', '/lifestyle', '/join', '/tv']) { await page.goto(WEB + path); await check(page, `web ${path}`); }
+      for (const path of ['/', '/experiences', '/sign-in', '/apply?for=private', '/boutique', '/lifestyle', '/join', '/tv']) { await page.goto(WEB + path); await check(page, `web ${path}`); }
       await page.goto(`${WEB}/sign-in`);
       await page.locator('input[type=email]').fill('thandi@example.com');
       await page.getByRole('button', { name: 'Sign in' }).click();
