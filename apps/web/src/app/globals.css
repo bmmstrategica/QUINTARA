@@ -1708,3 +1708,6 @@ hr { align-self: stretch; width: 100%; height: 0; margin: 1.2rem 0; border: 0; b
 :root .mx-res-hero .lede, :root[data-theme="light"] .mx-res-hero .lede { color: var(--mx-res-ink); opacity: 1; }
 .mx-tiers .mx-tier .ticks li::before { border-color: var(--mx-gold); }
 .mx-res-benefits .ticks li::before { border-color: var(--mx-res-edge); }
+/* The Residency column: a warm tint that keeps its ticks legible in both themes. */
+.mx-compare tbody td.c-residency { background: rgba(201, 164, 106, .14); }
+:root[data-theme="light"] .mx-compare tbody td.c-residency { background: #FBF3E3; }
