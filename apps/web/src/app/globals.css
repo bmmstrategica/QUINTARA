@@ -1572,3 +1572,17 @@ hr { align-self: stretch; width: 100%; height: 0; margin: 1.2rem 0; border: 0; b
 .mx-ledger li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--q-line); padding-bottom: 6px; }
 .mx-ledger .neg { color: var(--q-muted); }
 @media (max-width: 900px) { .mx-props, .mx-tiers, .mx-detail, .mx-grid, .mx-vs { grid-template-columns: 1fr; } .mx-access { flex-direction: column; align-items: flex-start; } .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+/* A Quintara document printed on its own (components/print-doc.tsx). */
+.print-doc { display: none; }
+.print-doc-body { margin-top: 2rem; }
+.print-doc-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 3rem; padding-top: .8rem; border-top: 1px solid #E5E2DB; font-size: .75rem; color: #5E5E5E; }
+.print-doc-foot em { font-family: var(--display); font-size: .95rem; color: #183C32; }
+@media print {
+  body[data-printing] * { visibility: hidden; }
+  body[data-printing] .print-doc, body[data-printing] .print-doc * { visibility: visible; }
+  body[data-printing] .print-doc { display: block; position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; box-shadow: none; border-radius: 0; background: #fff; padding: 2.5rem 3rem; }
+  .doc-eyebrow, .doc h1, .doc-day h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.recovery-print { columns: 2; gap: 2rem; font-size: 1.1rem; letter-spacing: .08em; }
+.recovery-print li { margin: .4rem 0; }

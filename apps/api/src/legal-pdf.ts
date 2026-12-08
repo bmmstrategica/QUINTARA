@@ -1,69 +1,67 @@
-/** A contract as a branded PDF: Quintara's header, the parties, the clauses, and the signature blocks. */
-import PDFDocument from 'pdfkit';
-
-const INK = '#17171A', GOLD = '#A8864B', MUTED = '#6B6B6B', RULE = '#D9D2C3';
+/** A contract as a Quintara document: the house head, the parties, the clauses, and the signature blocks. */
+import { BRAND, quintaraDocument } from './pdf-brand.ts';
 
 export interface ContractForPdf {
   number: string; title: string; status: string; body: string; company: string; counterparty: string;
   signatory: string; signatoryTitle: string; signedOn: string | null; signedByQuintara: string | null; signedByCounterparty: string | null;
 }
 
-export function contractPdf(c: ContractForPdf): Promise<Buffer> {
-  const doc = new PDFDocument({ size: 'A4', margins: { top: 70, bottom: 70, left: 64, right: 64 }, bufferPages: true, info: { Title: `${c.number} ${c.title}`, Author: c.company, Creator: 'Quintara Legal Affairs' } });
-  const chunks: Buffer[] = [];
-  doc.on('data', (b: Buffer) => chunks.push(b));
-  const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-  const W = doc.page.width, H = doc.page.height, L = 64, inner = W - 128;
+const STATUS: Record<string, [string, string]> = {
+  draft: ['DRAFT FOR REVIEW', '#B5651D'], in_review: ['IN REVIEW', '#B5651D'], approved: ['APPROVED', BRAND.emerald2], sent: ['SENT FOR SIGNATURE', '#3B6E8F'],
+  signed: ['SIGNED', BRAND.emerald], active: ['IN FORCE', BRAND.emerald], expired: ['EXPIRED', '#6B6B6B'], terminated: ['TERMINATED', '#8A2D2D'],
+};
 
-  doc.save().rect(0, 0, W, 96).fill(INK).restore();
-  doc.fillColor(GOLD).font('Times-Roman').fontSize(13).text('Q U I N T A R A', L, 30, { characterSpacing: 2, lineBreak: false });
-  doc.fillColor('#C9C2B2').font('Helvetica').fontSize(8).text(`${c.number}  |  ${c.status === 'draft' || c.status === 'in_review' ? 'DRAFT FOR REVIEW' : c.status.toUpperCase()}`, L, 56, { width: inner, lineBreak: false });
-  doc.fillColor(INK).font('Times-Roman').fontSize(20).text(c.title, L, 122, { width: inner });
-  doc.moveDown(0.4).font('Helvetica').fontSize(9).fillColor(MUTED).text(`Between ${c.company} and ${c.counterparty}`, { width: inner });
-  doc.moveDown(0.6).save().moveTo(L, doc.y).lineTo(W - L, doc.y).lineWidth(0.6).stroke(GOLD).restore();
-  doc.moveDown(1);
+export function contractPdf(c: ContractForPdf): Promise<Buffer> {
+  const draft = c.status === 'draft' || c.status === 'in_review';
+  const [label, colour] = STATUS[c.status] ?? [c.status.toUpperCase(), BRAND.emerald];
+  const q = quintaraDocument({
+    eyebrow: 'Legal Affairs · Agreement', title: c.title, subtitle: `Between ${c.company} and ${c.counterparty}`,
+    meta: [['Reference', c.number], ['Status', label.charAt(0) + label.slice(1).toLowerCase()], ...(c.signedOn ? [['Signed', c.signedOn] as [string, string]] : [])],
+    reference: c.number, classification: 'Confidential · Initials ______ / ______', watermark: draft ? 'DRAFT' : null, pill: { label, colour }, author: c.company,
+  });
+  const { doc, fonts, left, width } = q;
+  let y = q.y;
 
   for (const raw of c.body.split('\n')) {
     const line = raw.trimEnd();
-    if (!line.trim()) { doc.moveDown(0.5); continue; }
+    if (!line.trim()) { y += 5; continue; }
     if (/^\d+\.\s/.test(line) || /^Schedule [A-Z]/.test(line)) {
-      if (doc.y > H - 140) doc.addPage();
-      doc.moveDown(0.3).font('Helvetica-Bold').fontSize(10).fillColor(INK).text(line, L, doc.y, { width: inner });
-      doc.moveDown(0.2);
+      // A clause heading: the number in gold, the heading in emerald display type.
+      y = q.ensure(y + 6, 60);
+      const m = /^(\d+\.)\s*(.*)$/.exec(line);
+      if (m) {
+        doc.fillColor(BRAND.gold).font(fonts.display).fontSize(12.5).text(m[1]!, left, y, { width: 26, lineBreak: false });
+        doc.fillColor(BRAND.emerald).font(fonts.display).fontSize(12.5).text(m[2] || line, left + 26, y, { width: width - 26 });
+      } else {
+        // A schedule: its own heading, in emerald, with the letter in gold.
+        const s2 = /^(Schedule [A-Z])\s*[:.\-–]?\s*(.*)$/.exec(line);
+        doc.fillColor(BRAND.gold).font(fonts.display).fontSize(13).text(`${s2?.[1] ?? line}${s2?.[2] ? '  ' : ''}`, left, y, { continued: Boolean(s2?.[2]) });
+        if (s2?.[2]) doc.fillColor(BRAND.emerald).text(s2[2]);
+      }
+      y = doc.y + 4;
     } else if (/^- /.test(line)) {
-      doc.font('Helvetica').fontSize(9.5).fillColor(INK).text(`•  ${line.slice(2)}`, L + 12, doc.y, { width: inner - 12, align: 'left', lineGap: 1.5 });
+      y = q.ensure(y, 14);
+      doc.fillColor(BRAND.gold).font(fonts.bodyBold).fontSize(9.4).text('·', left + 14, y, { lineBreak: false });
+      doc.fillColor(BRAND.ink).font(fonts.body).fontSize(9.4).text(line.slice(2), left + 26, y, { width: width - 26, lineGap: 2 });
+      y = doc.y + 2;
     } else {
-      doc.font('Helvetica').fontSize(9.5).fillColor(INK).text(line, L, doc.y, { width: inner, align: 'justify', lineGap: 1.5 });
+      y = q.paragraph(line, y, { size: 9.4, align: 'justify', indent: 26 });
     }
   }
 
-  if (doc.y > H - 230) doc.addPage();
-  doc.moveDown(2).font('Helvetica-Bold').fontSize(10).fillColor(INK).text('Signed', L, doc.y);
-  const top = doc.y + 14, colW = (inner - 30) / 2;
+  // Signatures, each in an ivory panel.
+  y = q.ensure(y + 16, 170);
+  y = q.label('Signed', y);
+  const colW = (width - 24) / 2, top = y + 4, h = 118;
   const block = (x: number, party: string, name: string | null, title: string) => {
-    doc.font('Helvetica').fontSize(9).fillColor(MUTED).text(`For ${party}`, x, top, { width: colW });
-    doc.save().moveTo(x, top + 54).lineTo(x + colW, top + 54).lineWidth(0.5).stroke(RULE).restore();
-    doc.fillColor(INK).fontSize(9).text(name ?? 'Name', x, top + 60, { width: colW });
-    doc.fillColor(MUTED).fontSize(8).text(title || ' ', x, top + 73, { width: colW });
-    doc.text(`Date: ${c.signedOn ?? '________________'}`, x, top + 88, { width: colW });
+    doc.save().roundedRect(x, top, colW, h, 8).fillAndStroke(BRAND.ivory, BRAND.rule).restore();
+    doc.fillColor(BRAND.muted).font(fonts.bodyMedium).fontSize(7).text(`FOR ${party.toUpperCase()}`, x + 14, top + 12, { width: colW - 28, characterSpacing: 1 });
+    doc.save().moveTo(x + 14, top + 62).lineTo(x + colW - 14, top + 62).lineWidth(0.5).stroke(BRAND.emerald).restore();
+    doc.fillColor(BRAND.ink).font(fonts.display).fontSize(12).text(name ?? 'Name', x + 14, top + 68, { width: colW - 28 });
+    doc.fillColor(BRAND.muted).font(fonts.body).fontSize(8).text(title || ' ', x + 14, top + 84, { width: colW - 28 });
+    doc.text(`Date  ${c.signedOn ?? '____________________'}`, x + 14, top + 98, { width: colW - 28 });
   };
-  block(L, c.company, c.signedByQuintara ?? (c.signatory || null), c.signatoryTitle);
-  block(L + colW + 30, c.counterparty, c.signedByCounterparty, '');
-
-  const range = doc.bufferedPageRange();
-  for (let i = range.start; i < range.start + range.count; i++) {
-    doc.switchToPage(i);
-    const keep = doc.page.margins.bottom;
-    doc.page.margins.bottom = 0;
-    if (c.status === 'draft' || c.status === 'in_review') {
-      doc.save().rotate(-30, { origin: [W / 2, H / 2] }).fillColor('#B5651D').opacity(0.06).font('Helvetica-Bold').fontSize(90).text('DRAFT', -W / 2, H / 2 - 45, { width: W * 2, align: 'center', lineBreak: false }).restore();
-      doc.opacity(1);
-    }
-    doc.save().moveTo(L, H - 48).lineTo(W - L, H - 48).lineWidth(0.5).stroke(RULE).restore();
-    doc.fillColor(MUTED).font('Helvetica').fontSize(7).text(`${c.number}. Confidential. Initials: ______ / ______`, L, H - 40, { width: inner - 80, lineBreak: false });
-    doc.text(`Page ${i - range.start + 1} of ${range.count}`, W - L - 80, H - 40, { width: 80, align: 'right', lineBreak: false });
-    doc.page.margins.bottom = keep;
-  }
-  doc.end();
-  return done;
+  block(left, c.company, c.signedByQuintara ?? (c.signatory || null), c.signatoryTitle);
+  block(left + colW + 24, c.counterparty, c.signedByCounterparty, '');
+  return q.finish();
 }

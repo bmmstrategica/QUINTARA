@@ -4,6 +4,7 @@
  * Two-factor authentication in the web app: the second step of signing in, setting up an authenticator app,
  * recovery codes, and the settings on the profile and account pages.
  */
+import { PrintDoc, printQuintaraDoc } from '@/components/print-doc';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { toApiError } from '@quintara/api-client';
@@ -119,8 +120,11 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
       <div className="row">
         <button type="button" className="btn quiet small" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* the codes stay on screen to copy by hand */ } }}>{copied ? 'Copied' : 'Copy'}</button>
         <button type="button" className="btn quiet small" onClick={download}>Download</button>
-        <button type="button" className="btn quiet small" onClick={() => window.print()}>Print</button>
+        <button type="button" className="btn quiet small" onClick={() => printQuintaraDoc('recovery-codes-doc')}>Print</button>
       </div>
+      <PrintDoc id="recovery-codes-doc" eyebrow="Account security" title="Your recovery codes" subtitle="Each code lets you sign in once if you lose your phone. Keep this page somewhere safe and private." reference="Quintara · Strictly private">
+        <ol className="recovery-print">{codes.map((c) => <li key={c}><code>{c}</code></li>)}</ol>
+      </PrintDoc>
       <label className="check"><input type="checkbox" checked={kept} onChange={(event) => setKept(event.target.checked)} /> I have kept my recovery codes somewhere safe</label>
       <div><button className="btn" disabled={!kept} onClick={onDone}>Continue</button></div>
     </div>
