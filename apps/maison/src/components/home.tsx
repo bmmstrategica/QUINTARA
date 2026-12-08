@@ -17,7 +17,7 @@ export function Hero() {
   const shop = useShop();
   return (
     <section className="hero" aria-labelledby="maison-title">
-      <div className="hero-media"><Scenery scene="boutique-window" sizes="100vw" eager /></div>
+      <div className="hero-media"><Scenery scene="villa3" sizes="100vw" eager /></div>
       <div className="hero-veil" />
       <div className="hero-copy">
         <p className="kicker">Maison Quintara · The Art of Living</p>
