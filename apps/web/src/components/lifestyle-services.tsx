@@ -68,11 +68,12 @@ type Kind = '' | 'partner' | 'service';
 export function LifestyleDirectory({ isMember }: { isMember: boolean }) {
   const { session } = useSession();
   const services = useResource((api) => api.listLifestyleServices(), [Boolean(session)]);
-  const partners = useResource((api) => (isMember ? api.listPartners() : Promise.resolve([] as Partner[])), [isMember]);
+  // Partners are open to everyone; members also see and redeem their privileges.
+  const partners = useResource((api) => api.listPartners().catch(() => [] as Partner[]), [isMember]);
   const intro = useSection('partners');
   const privileges = useSection('privileges');
   // Kept in the address (?show=partner|service, ?category=…), so the menu's shortcuts land here. Partners are for members only.
-  const [kind, setKind] = useQueryFilter<Exclude<Kind, ''>>('show', isMember ? ['partner', 'service'] : ['service']);
+  const [kind, setKind] = useQueryFilter<Exclude<Kind, ''>>('show', ['partner', 'service']);
   const [category, setCategory] = useQueryFilter('category');
   const [version] = useState(0);
   const entries: DirectoryEntry[] = [
@@ -85,9 +86,9 @@ export function LifestyleDirectory({ isMember }: { isMember: boolean }) {
   return (
     <section className="lsdir" aria-labelledby="lsdir-title">
       <h2 id="lsdir-title">{own ? intro.title : 'Partners and services'}</h2>
-      <p className="muted lsdir-lede">{own ? intro.description : isMember ? 'Members see each partner’s benefit and codes.' : 'Services you can ask Quintara to arrange. Members also see our partners and their privileges.'}{isMember && isEdited(privileges, 'privileges') ? ` ${privileges.description}` : ''}</p>
+      <p className="muted lsdir-lede">{own ? intro.description : isMember ? 'Members see each partner’s benefit and codes.' : 'Our partners, and the services you can ask Quintara to arrange. Members also enjoy a privilege at each partner.'}{isMember && isEdited(privileges, 'privileges') ? ` ${privileges.description}` : ''}</p>
       <div className="filter-bar" role="group" aria-label="Filter partners and services">
-      {isMember ? <FilterSelect label="Partners or services" value={kind} onChange={setKind} options={[['', 'Everything'], ['partner', 'Partners'], ['service', 'Services']]} /> : null}
+      <FilterSelect label="Partners or services" value={kind} onChange={setKind} options={[['', 'Everything'], ['partner', 'Partners'], ['service', 'Services']]} />
       {entries.length ? <FilterSelect label="Category" value={category} onChange={setCategory} options={[['', 'Every category'], ...[...new Set(ofKind.map((e) => e.category))].sort().map((c) => [c, c, ofKind.filter((e) => e.category === c).length] as const)]} /> : null}
       </div>
       <ResourceView resource={services}>

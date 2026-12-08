@@ -88,6 +88,9 @@ export async function deleteGuestAccount(db: Db, ctx: RequestContext): Promise<v
     await tx.query('DELETE FROM qera_profile_settings WHERE user_id = $1', [guest.userId]);
     await tx.query('DELETE FROM qera_intros WHERE from_user = $1 OR to_user = $1', [guest.userId]);
     await tx.query('DELETE FROM partner_portal_users WHERE user_id = $1', [guest.userId]);
+    await tx.query('DELETE FROM package_requests WHERE user_id = $1', [guest.userId]);
+    await tx.query('DELETE FROM exec_chat_members WHERE user_id = $1', [guest.userId]);
+    await tx.query('UPDATE exec_chat_messages SET user_id = NULL WHERE user_id = $1', [guest.userId]);
     await tx.query(`DELETE FROM membership_applications WHERE user_id = $1 AND status = 'draft'`, [guest.userId]);
     await tx.query(`UPDATE membership_applications SET data = '{}'::jsonb, decision_note = NULL, updated_at = now() WHERE user_id = $1`, [guest.userId]);
     // Two-factor secrets and recovery codes go with the account.

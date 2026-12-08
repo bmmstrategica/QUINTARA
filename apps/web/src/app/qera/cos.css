@@ -456,3 +456,21 @@
 .cos-num { font-weight: 400; font-variant-numeric: lining-nums tabular-nums; }
 .cos-card.inset { background: var(--q-bg); }
 .cos-textarea { width: 100%; background: var(--q-surface); border: 1px solid var(--q-line-strong); border-radius: 10px; padding: 10px 12px; color: var(--q-ink); font: inherit; font-size: 14px; }
+
+/* QÉRA plans: each tier its own colour, from ivory (Essential) to obsidian and gold (Elite) */
+.cos-plan { position: relative; overflow: hidden; padding: 24px 22px 22px; gap: 10px; transition: transform .3s var(--ease, ease), box-shadow .3s var(--ease, ease); }
+.cos-plan:hover { transform: translateY(-3px); box-shadow: 0 24px 50px -30px rgba(0, 0, 0, .55); }
+.cos-plan .eyebrow { letter-spacing: .2em; }
+.cos-plan-mark { position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; border: 1px solid currentColor; opacity: .18; box-shadow: 0 0 0 22px rgba(255, 255, 255, .03), 0 0 0 46px rgba(255, 255, 255, .02); pointer-events: none; }
+.cos-plan .cos-st { justify-self: start; }
+.cos-plan.tier-essential { background: linear-gradient(160deg, #F7F3EA 0%, #EDE6D6 100%); color: #1c1a16; border-color: #e0d6c0; }
+.cos-plan.tier-essential .eyebrow, .cos-plan.tier-essential ul, .cos-plan.tier-essential .muted { color: #5d5648; }
+.cos-plan.tier-plus { background: radial-gradient(120% 140% at 100% 0%, #2f6b57 0%, #183C32 55%, #0f2a22 100%); color: #F4F0E6; border-color: #2f6b57; }
+.cos-plan.tier-plus .eyebrow, .cos-plan.tier-plus ul, .cos-plan.tier-plus .muted { color: rgba(244, 240, 230, .78); }
+.cos-plan.tier-elite { background: radial-gradient(120% 140% at 100% 0%, #2a2418 0%, #121110 55%, #0a0a0a 100%); color: #F4F0E6; border-color: #C9AB72; }
+.cos-plan.tier-elite .eyebrow { color: #d9c597; } .cos-plan.tier-elite ul, .cos-plan.tier-elite .muted { color: rgba(244, 240, 230, .75); }
+.cos-plan.tier-elite .amt { color: #e3cc95; }
+.cos-plan.tier-enterprise { background: radial-gradient(120% 140% at 100% 0%, #2d4566 0%, #172638 55%, #0e1825 100%); color: #EEF2F7; border-color: #3c5b82; }
+.cos-plan.tier-enterprise .eyebrow, .cos-plan.tier-enterprise ul, .cos-plan.tier-enterprise .muted { color: rgba(238, 242, 247, .75); }
+.cos-plan.cur { box-shadow: 0 0 0 2px var(--q-champagne, #C9AB72), 0 24px 50px -30px rgba(0, 0, 0, .55); }
+.cos-plan.tier-essential .cos-st { color: #2F6B4F; border-color: #2F6B4F; }

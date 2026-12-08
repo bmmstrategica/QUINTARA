@@ -24,7 +24,7 @@ type Item = { label: string; path: string; query?: Record<string, string>; hash?
 type FilterSet = { title: string; items: Item[] };
 export type Group = { title: string; summary: string; items: Item[]; filters: FilterSet[]; owns: string[] };
 
-function groups(experienceTypes: string[], productTypes: string[]): Group[] {
+function groups(experienceTypes: string[], productTypes: string[], executive = false): Group[] {
   return [
     {
       title: 'Discover', summary: 'Experiences, QÉRA and everything new',
@@ -40,11 +40,13 @@ function groups(experienceTypes: string[], productTypes: string[]): Group[] {
         { label: 'People to meet', path: '/members', query: { view: 'meet' }, access: 'member' },
         { label: 'Messages', path: '/messages', access: 'member' },
         { label: 'Business', path: '/business', access: 'member' },
+        // Only for those the Super Administrator has added; nobody else is told it exists.
+        ...(executive ? [{ label: 'Executive Group', path: '/executive', access: 'account' as const }] : []),
         { label: 'Notifications', path: '/notifications', access: 'member' },
         { label: 'Your profile', path: '/profile', access: 'member' },
       ],
       filters: [],
-      owns: ['/members', '/messages', '/business', '/notifications', '/profile', '/account', '/apply', '/membership'],
+      owns: ['/members', '/messages', '/business', '/executive', '/notifications', '/profile', '/account', '/apply', '/membership'],
     },
     {
       title: 'Lifestyle', summary: 'Partners, services and your Curator',
@@ -55,7 +57,7 @@ function groups(experienceTypes: string[], productTypes: string[]): Group[] {
         { label: 'Concierge', path: '/concierge', access: 'member' },
         { label: 'Bookings', path: '/bookings', access: 'member' },
       ],
-      filters: [{ title: 'Show', items: [{ label: 'Partners', path: '/lifestyle', query: { show: 'partner' }, access: 'member' }, { label: 'Services', path: '/lifestyle', query: { show: 'service' } }] }],
+      filters: [{ title: 'Show', items: [{ label: 'Partners', path: '/lifestyle', query: { show: 'partner' } }, { label: 'Services', path: '/lifestyle', query: { show: 'service' } }] }],
       owns: ['/lifestyle', '/concierge', '/bookings', '/partner-booking'],
     },
     {
@@ -153,7 +155,8 @@ export function useMenuGroups() {
   const products = useResource((api) => api.listProducts());
   const experiences = useResource((api) => api.listExperiences());
   const types = <T,>(list: T[] | undefined, of: (x: T) => string) => [...new Set((list ?? []).map(of))].sort();
-  const all = groups(types(experiences.data, (e) => e.category), types(products.data, (p) => p.category));
+  const executive = useExecutiveAccess();
+  const all = groups(types(experiences.data, (e) => e.category), types(products.data, (p) => p.category), executive.member);
   return { all, current: currentGroup(all, pathname), pathname };
 }
 
@@ -222,3 +225,11 @@ export function MenuSheet({ onClose, children }: { onClose: () => void; children
 
 /** Whether someone may open an item, for the phone's tab bar. */
 export { useAccess };
+
+/** Whether the signed-in person is in the Executive Group (the Super Administrator adds them in the console). */
+export function useExecutiveAccess(): { member: boolean; unread: number } {
+  const { session, guest } = useSession();
+  const signedIn = Boolean(session || guest);
+  const r = useResource((api) => (signedIn ? api.call<{ member: boolean; unread: number }>('GET', '/v1/executive/access') : Promise.resolve({ member: false, unread: 0 })), [signedIn]);
+  return r.status === 'ready' ? r.data : { member: false, unread: 0 };
+}

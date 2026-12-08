@@ -9,6 +9,13 @@ import { Photo } from '@/components/photo';
 
 /** The house photographs from the approved design, bundled with the app (Unsplash licence; see docs/PHOTO-CREDITS.md). */
 const SCENES: Partial<Record<SceneName, ImageSourcePropType>> = {
+  'atlantic-air': require('../../assets/photos/atlantic-air.jpg'),
+  'boutique': require('../../assets/photos/boutique.jpg'),
+  'boutique-window': require('../../assets/photos/boutique-window.jpg'),
+  'knitwear': require('../../assets/photos/knitwear.jpg'),
+  'ring': require('../../assets/photos/ring.jpg'),
+  'street-style': require('../../assets/photos/street-style.jpg'),
+  'tailoring': require('../../assets/photos/tailoring.jpg'),
   'aura': require('../../assets/photos/aura.jpg'),
   'aura2': require('../../assets/photos/aura2.jpg'),
   'breakfast': require('../../assets/photos/breakfast.jpg'),

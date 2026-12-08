@@ -86,7 +86,8 @@ export default function ProfilePage() {
               {p.plans.some((x) => x.status !== 'active') ? <div className="cos-banner"><Ic name="shield" size={18} /><span><b>Proposed pricing, subject to management approval.</b> Nothing is charged for QÉRA; for now it comes with your Quintara access.</span></div> : null}
               <div className="cos-grid">
                 {p.plans.map((x) => (
-                  <div key={x.key} className={`cos-plan${p.myPlan === x.key ? ' cur' : ''}`}>
+                  <div key={x.key} className={`cos-plan tier-${x.key}${p.myPlan === x.key ? ' cur' : ''}`}>
+                    <span className="cos-plan-mark" aria-hidden="true" />
                     <span className="eyebrow">{x.name}</span>
                     <span className="amt">{x.priceMinor === null ? 'Custom' : x.priceMinor === 0 ? 'Free' : formatMoney(x.priceMinor, 'ZAR')}</span>
                     <span className="cos-sm muted">{x.priceMinor === null ? 'for companies' : x.priceMinor === 0 ? 'for everyone' : `a ${x.period}`}{x.includedWith ? ` · with ${x.includedWith}` : ''}</span>

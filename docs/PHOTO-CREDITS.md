@@ -45,3 +45,10 @@ Note: the two candle photographs (`candle`, `candle-smoke`) show another maker's
 | cardcase | https://images.unsplash.com/photo-1628483211662-9bcc692c46dc |
 | fragrance | https://images.unsplash.com/photo-1760920250029-36af9369a0bb |
 | sunglasses | https://images.unsplash.com/photo-1760446031507-ed534e0f9605 |
+| atlantic-air | https://images.unsplash.com/photo-1576485290814-1c72aa4bbb8e |
+| boutique | https://images.unsplash.com/photo-1598808503746-f34c53b9323e |
+| boutique-window | https://images.unsplash.com/photo-1445205170230-053b83016050 |
+| knitwear | https://images.unsplash.com/photo-1558769132-cb1aea458c5e |
+| ring | https://images.unsplash.com/photo-1605100804763-247f67b3557e |
+| street-style | https://images.unsplash.com/photo-1485968579580-b6d095142e6e |
+| tailoring | https://images.unsplash.com/photo-1507679799987-c73779587ccf |

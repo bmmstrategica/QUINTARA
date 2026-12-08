@@ -274,7 +274,7 @@ async function applyAsVisitor(browser: Browser, name: string, stamp: string): Pr
   await elsewhere.getByLabel('Email').fill(`lerato.${stamp}@example.com`);
   await elsewhere.getByLabel('Password', { exact: true }).fill('not the password');
   await elsewhere.getByRole('button', { name: 'Sign in' }).click();
-  await expect(elsewhere.locator('#sign-in-error')).toContainText('do not match');
+  await expect(elsewhere.locator('#sign-in-error')).toContainText('is not correct');
   await elsewhere.getByLabel('Password', { exact: true }).fill(`Table by the vines ${stamp}`);
   await elsewhere.getByRole('button', { name: 'Sign in' }).click();
   await elsewhere.waitForURL((url) => !url.pathname.startsWith('/sign-in'));

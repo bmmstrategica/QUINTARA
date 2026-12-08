@@ -330,6 +330,12 @@ export async function storeMemberImage(store: MediaStore, ctx: RequestContext, b
   return store.put(await processPhoto(bytes, contentType, { maxEdge: 1200, quality: 90, crop: null }, MAX_AVATAR_BYTES), session.userId);
 }
 
+/** A photograph shared in a private room (the Executive Group Chat): stored for the account that sent it. */
+export async function storeUserImage(store: MediaStore, userId: string, body: unknown): Promise<string> {
+  const { contentType, bytes } = decodeJson(body, MAX_AVATAR_BYTES);
+  return store.put(await processPhoto(bytes, contentType, { maxEdge: 1600, quality: 88, crop: null }, MAX_AVATAR_BYTES), userId);
+}
+
 export interface UploadedPhoto { id: string; path: string; width: number; height: number; bytes: number }
 
 /** Photographs are added by whoever manages what they illustrate: content, Maison pieces, partners and services, experiences. */

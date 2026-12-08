@@ -182,6 +182,7 @@ export function createHttpApi(options: HttpApiOptions): QuintaraApi {
     cancelQeraProposal: (proposalId) => request('POST', `/v1/qera/proposals/${id(proposalId)}/cancel`),
     clearQeraThread: () => request('DELETE', '/v1/qera'),
     qera: (method, path, body) => request(method, `/v1/qera${path.startsWith('/') ? path : `/${path}`}`, body),
+    call: (method, path, body) => { if (!path.startsWith('/v1/')) throw new ApiError('validation', 'Only app routes'); return request(method, path, body); },
     listQeraDocuments: () => request('GET', '/v1/qera/documents'),
     getQeraDocument: (documentId) => request('GET', `/v1/qera/documents/${id(documentId)}`),
     deleteQeraDocument: (documentId) => request('DELETE', `/v1/qera/documents/${id(documentId)}`),

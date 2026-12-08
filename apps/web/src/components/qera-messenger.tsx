@@ -149,11 +149,9 @@ export function QeraMessenger() {
             <Link className="qmsg-t" href={isGuest ? "/qera/ask" : "/qera/ask"} onClick={() => setOpen(false)}>
               <b id="qmsg-title">QÉRA</b><small>{isGuest ? 'The Quintara Intelligence' : 'Your Chief of Staff'} · online</small>
             </Link>
-            {isGuest ? null : (
-              <Link className="qmsg-shield" href="/qera/memory" aria-label="What QÉRA remembers (opens the page)" title="What QÉRA remembers" onClick={() => setOpen(false)}>
-                <Svg size={20}><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z" /><path d="M9 12l2 2 4-4" /></Svg>
-              </Link>
-            )}
+            <Link className="qmsg-shield" href="/qera" aria-label="Open QÉRA, the full page" title="Open QÉRA" onClick={() => setOpen(false)}>
+              <Svg size={20}><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z" /><path d="M9 12l2 2 4-4" /></Svg>
+            </Link>
           </header>
 
           <div className="qmsg-b" role="log" aria-live="polite" aria-label="Conversation with QÉRA">

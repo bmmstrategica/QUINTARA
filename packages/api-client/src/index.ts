@@ -243,6 +243,8 @@ export interface QuintaraApi {
    * Bill and Lens. `path` is under /v1/qera (for example '/chief'); the shapes are in @quintara/domain (qera-cos.ts).
    */
   qera<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T>;
+  /** Any app route under /v1/ (packages, the Executive Group Chat): for features without a method of their own. */
+  call<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T>;
   /** Plans and itineraries QÉRA has prepared for the member. */
   listQeraDocuments(): Promise<QeraDocumentSummary[]>;
   getQeraDocument(id: string): Promise<QeraDocument>;

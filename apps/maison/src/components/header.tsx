@@ -39,7 +39,7 @@ export function Header({ onDepartment, hasOrders, solid }: { onDepartment: (labe
           <a className="navlink hide-sm" href="#art-of-living">The Art of Living</a>
           <a className="navlink hide-md" href="#private-client">Private client</a>
         </nav>
-        <a className="mark" href="#top" aria-label="Maison Quintara, the beginning"><Emblem /><span className="brandname">Maison <Wordmark className="word" /></span></a>
+        <a className="mark" href="#top" aria-label="Maison Quintara, the beginning"><Emblem /><span className="brandname"><span className="maison-word">Maison</span><Wordmark className="word" /></span></a>
         <nav className="bar-r" aria-label="Your Maison">
           <button type="button" className="iconbtn" onClick={() => shop.open({ kind: 'search' })} aria-label="Search the Maison"><Ic name="search" /></button>
           <button type="button" className="iconbtn qera-btn" onClick={() => shop.open({ kind: 'stylist' })} aria-label="QÉRA, your private stylist"><Ic name="star" /><span className="hide-md">QÉRA</span></button>
@@ -78,7 +78,7 @@ export function MobileMenu({ onDepartment, onClose, hasOrders }: { onDepartment:
   const go = (label: string, sub?: string) => { onClose(); onDepartment(label, sub); };
   return (
     <div className="sheet left" role="dialog" aria-modal="true" aria-label="Menu">
-      <div className="sheet-h"><span className="brandname small">Maison <Wordmark className="word" /></span><button type="button" className="iconbtn" onClick={onClose} aria-label="Close"><Ic name="close" /></button></div>
+      <div className="sheet-h"><span className="brandname small"><span className="maison-word">Maison</span><Wordmark className="word" /></span><button type="button" className="iconbtn" onClick={onClose} aria-label="Close"><Ic name="close" /></button></div>
       <ul className="accordion">
         <li><button type="button" onClick={() => go('')}>Everything</button></li>
         {MAISON_CATEGORIES.map((c) => (

@@ -11,7 +11,7 @@ const PUBLIC = new Set([
   'GET /v1/application/plans', 'GET /v1/application/questions', 'GET /v1/session', 'DELETE /v1/session', 'GET /v1/guest/account',
   'GET /admin/v1/session', 'DELETE /admin/v1/session',
   // Open shelves: what visitors may see, filtered to what they may see.
-  'GET /v1/experiences', 'GET /v1/boutique/products', 'GET /v1/boutique/delivery-options', 'GET /v1/home/slides', 'GET /v1/lifestyle/services', 'GET /v1/lifestyle/services/:id', 'GET /v1/payments/config', 'GET /v1/tv/series',
+  'GET /v1/experiences', 'GET /v1/boutique/products', 'GET /v1/boutique/delivery-options', 'GET /v1/home/slides', 'GET /v1/lifestyle/services', 'GET /v1/lifestyle/services/:id', 'GET /v1/payments/config', 'GET /v1/tv/series', 'GET /v1/packages', 'GET /v1/packages/:id', 'GET /v1/partners', 'GET /v1/partners/:id',
   // Empty for a visitor; a visitor's first save starts a draft application on this device.
   'GET /v1/boutique/orders', 'GET /v1/me/application', 'PUT /v1/me/application',
 ]);

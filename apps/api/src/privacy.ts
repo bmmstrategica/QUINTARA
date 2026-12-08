@@ -82,6 +82,7 @@ export async function exportMyData(db: Queryable, ctx: RequestContext): Promise<
     // Introductions with visitors: whether they asked or were asked, and the answer, never the other person's details.
     all(`SELECT CASE WHEN from_user = $1 THEN 'asked' ELSE 'was asked' END AS direction, status, created_at, decided_at FROM qera_intros WHERE from_user = $1 OR to_user = $1 ORDER BY created_at`, [u]),
   ]);
+  const packageRequests = await all('SELECT p.title AS package, r.start_date, r.guests, r.notes, r.quoted_minor, r.status, r.created_at FROM package_requests r JOIN experience_packages p ON p.id = r.package_id WHERE r.user_id = $1 ORDER BY r.created_at', [u]);
   const [pushDevices, pushSettings, savedCard, renewal, qeraFeedback, citiesOfInterest] = await Promise.all([
     all('SELECT platform, device_name, created_at, last_seen_at FROM push_devices WHERE user_id = $1 AND disabled_at IS NULL ORDER BY created_at', [u]),
     all('SELECT muted AS not_pushed, show_details AS details_on_lock_screen FROM push_settings WHERE user_id = $1', [u]),
@@ -98,7 +99,7 @@ export async function exportMyData(db: Queryable, ctx: RequestContext): Promise<
     applications, bookings, payments, conciergeRequests: requests, conciergeMessages: deskMessages, connections, messagesSent: messages, notifications,
     consentHistory: consents, blockedMembers: blocks, reportsMade: reports, boutiqueOrders: orders, qeraConversation: assistant, relationshipManagerEnquiries: enquiries, serviceRequests: services, partnerBookings, qeraDocuments: documents, qeraMemory: memory, qeraReminders: reminders, calendar: calendar[0] ?? null, calendarEvents, whatsapp: whatsapp[0] ?? null,
     pushNotifications: { phones: pushDevices, settings: pushSettings[0] ?? null }, membershipRenewal: renewal[0] ?? null, savedCard: savedCard[0] ?? null, qeraFeedback, citiesOfInterest,
-    qeraProfileSettings: qeraSettings[0] ?? null, qeraRadar: qeraWatches, qeraAutopilot: qeraDelegations, qeraSplits, qeraActivity, qeraIntroductions,
+    qeraProfileSettings: qeraSettings[0] ?? null, qeraRadar: qeraWatches, qeraAutopilot: qeraDelegations, qeraSplits, qeraActivity, qeraIntroductions, packageRequests,
   };
 }
 
@@ -167,6 +168,10 @@ export async function eraseAccount(db: Db, userId: string, actorUserId: string |
     for (const table of ['qera_watches', 'qera_delegations', 'qera_splits', 'qera_activity', 'qera_profile_settings']) await tx.query(`DELETE FROM ${table} WHERE user_id = $1`, [userId]);
     await tx.query('DELETE FROM qera_intros WHERE from_user = $1 OR to_user = $1', [userId]);
     await tx.query('DELETE FROM partner_portal_users WHERE user_id = $1', [userId]);
+    await tx.query('DELETE FROM package_requests WHERE user_id = $1', [userId]);
+    // The Executive Group: they leave the room; what they wrote stays as the company's record, without their name.
+    await tx.query('DELETE FROM exec_chat_members WHERE user_id = $1', [userId]);
+    await tx.query('UPDATE exec_chat_messages SET user_id = NULL WHERE user_id = $1', [userId]);
     await tx.query('DELETE FROM user_roles WHERE user_id = $1', [userId]);
     // Two-factor secrets and recovery codes go with the account.
     for (const table of ['user_mfa', 'user_mfa_pending', 'mfa_recovery_codes']) await tx.query(`DELETE FROM ${table} WHERE user_id = $1`, [userId]);

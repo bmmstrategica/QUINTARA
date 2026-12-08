@@ -76,6 +76,7 @@ export const NAV: [group: string, items: NavItem[]][] = [
   ]],
   ['Experiences & lifestyle', [
     { href: '/experiences', label: 'Experiences', icon: 'cal', perms: ['admin.experiences.manage', 'admin.bookings.manage'] },
+    { href: '/experiences/packages', label: 'Packages', icon: 'box', perms: ['admin.experiences.manage'] },
     { href: '/concierge', label: 'Concierge', icon: 'bell', perms: ['admin.concierge.manage'], badge: 'concierge' },
     { href: '/business', label: 'Business', icon: 'brief', perms: ['admin.business.manage'], badge: 'business' },
     { href: '/partners', label: 'Partners', icon: 'building', perms: ['admin.providers.manage'] },
@@ -125,6 +126,7 @@ export const NAV: [group: string, items: NavItem[]][] = [
   ['Organisation', [
     { href: '/cities', label: 'Cities', icon: 'globe', perms: ['admin.markets.manage'] },
     { href: '/staff', label: 'Staff accounts', icon: 'key', perms: ['admin.staff.manage'] },
+    { href: '/executive', label: 'Executive Group Chat', icon: 'lock', perms: ['admin.staff.manage'] },
     { href: '/audit', label: 'Audit log', icon: 'act', perms: [] },
     { href: '/security', label: 'Your security', icon: 'shield', perms: [] },
   ]],

@@ -40,7 +40,9 @@ export const ShopContext = createContext<Shop | null>(null);
 export const useShop = () => useContext(ShopContext)!;
 
 /** Photographs staff put in place of the house photography (the console's Photography section), by scene. */
-export const HouseContext = createContext<HousePhotos>({});
+/** Null while it is not yet known whether staff have replaced a scene: the frame then waits, rather than flashing the shipped photograph. */
+export const HouseContext = createContext<HousePhotos | null>({});
+const Waiting = () => <span className="picture scene-wait" aria-hidden="true" />;
 
 /**
  * The photograph of a piece, or the house photograph of a piece of the same kind, or the emblem on stone. The browser
@@ -54,7 +56,8 @@ export function Picture({ product, eager = false, sizes }: { product: Product | 
       : <img className="picture" src={photoUrl(API_URL, product.imagePath, 1440)} srcSet={photoSrcSet(API_URL, product.imagePath)} sizes={sizes} alt={product.title} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : undefined} />;
   }
   const scene = product ? pieceSceneMatch(product.title, product.category, product.id) : 'weekender';
-  const own = scene ? house[scene] : undefined;
+  if (scene && !house) return <Waiting />;
+  const own = scene && house ? house[scene] : undefined;
   if (own) return <img className="picture" src={photoUrl(API_URL, own.src, 1440)} srcSet={photoSrcSet(API_URL, own.src)} sizes={sizes} alt={product?.title ?? (own.alt || 'Maison Quintara')} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
   if (scene) return <img className="picture" src={scenePath(scene, 1600)} srcSet={sceneSrcSet(scene)} sizes={sizes} alt={product?.title ?? 'Maison Quintara'} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
   const tone = product ? [...product.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 5 : 0;
@@ -63,7 +66,9 @@ export function Picture({ product, eager = false, sizes }: { product: Product | 
 
 /** A photograph from the house photography, or staff's replacement for it. Decorative unless given `alt`. */
 export function Scenery({ scene, sizes, eager = false, alt = '' }: { scene: Scene; sizes: string; eager?: boolean; alt?: string }) {
-  const own = useContext(HouseContext)[scene];
+  const house = useContext(HouseContext);
+  if (!house) return <Waiting />;
+  const own = house[scene];
   if (own) return <img className="picture" src={photoUrl(API_URL, own.src, 1440)} srcSet={photoSrcSet(API_URL, own.src)} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : undefined} />;
   return <img className="picture" src={scenePath(scene, 1600)} srcSet={sceneSrcSet(scene)} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : undefined} />;
 }

@@ -17,7 +17,7 @@ export function Hero() {
   const shop = useShop();
   return (
     <section className="hero" aria-labelledby="maison-title">
-      <div className="hero-media"><Scenery scene="villa3" sizes="100vw" eager /></div>
+      <div className="hero-media"><Scenery scene="boutique-window" sizes="100vw" eager /></div>
       <div className="hero-veil" />
       <div className="hero-copy">
         <p className="kicker">Maison Quintara · The Art of Living</p>
@@ -94,7 +94,7 @@ export function Edits({ onDepartment }: { onDepartment: (label: string, sub?: st
     const live = shop.list.filter((p) => !(p.stock !== null && p.stock <= 0));
     const by = (test: (p: Product) => boolean) => live.filter(test).slice(0, 4);
     return [
-      { key: 'weekend', title: 'The Long Weekend', line: 'For the drive to the Winelands, and the slow days after.', scene: 'winelands' as Scene, pieces: by((p) => ['Leather goods', 'Accessories', 'Clothing'].includes(p.category)), dept: 'Leather goods' },
+      { key: 'weekend', title: 'The Long Weekend', line: 'For the drive to the Winelands, and the slow days after.', scene: 'street-style' as Scene, pieces: by((p) => ['Leather goods', 'Accessories', 'Clothing'].includes(p.category)), dept: 'Leather goods' },
       { key: 'home', title: 'At Home', line: 'Throws, candles and objects for the house, and the art on its walls.', scene: 'penthouse' as Scene, pieces: by((p) => ['Home and living', 'Art'].includes(p.category)), dept: 'Home and living' },
       { key: 'gifts', title: 'Gifts of Note', line: 'Chosen to be given, and remembered.', scene: 'candle' as Scene, pieces: by((p) => ['Gifts and sets', 'Fragrance and beauty', 'Books and stationery'].includes(p.category) || p.priceMinor <= 300000), dept: 'Gifts and sets' },
     ].filter((e) => e.pieces.length);
@@ -129,7 +129,7 @@ export function Edits({ onDepartment }: { onDepartment: (label: string, sub?: st
 /** The Art of Living: the house's story, in three chapters. */
 export function Story() {
   const chapters: [Scene, string, string, string][] = [
-    ['winelands', 'Made with intention', 'Each piece comes from a maker we know by name, in Cape Town and beyond. Fewer things, made properly, by people who take their time.'],
+    ['tailoring', 'Made with intention', 'Each piece comes from a maker we know by name, in Cape Town and beyond. Fewer things, made properly, by people who take their time.'],
     ['gallery', 'Collected, not consumed', 'Art, objects and editions chosen for the way they make a room feel. Some are kept for members first; some are made in small editions.'],
     ['cape-town2', 'Of Cape Town, for the world', 'The house began where the mountain meets two oceans. It carries that light, that ease and that care, wherever its pieces go.'],
   ].map((c) => c as [Scene, string, string, string]);
@@ -223,7 +223,7 @@ export function PrivateClient() {
   const shop = useShop();
   return (
     <section className="private" id="private-client" aria-labelledby="private-title">
-      <div className="private-media"><Scenery scene="lounge" sizes="(max-width: 900px) 100vw, 50vw" /></div>
+      <div className="private-media"><Scenery scene="boutique" sizes="(max-width: 900px) 100vw, 50vw" /></div>
       <Reveal className="private-body">
         <p className="eyebrow">Private client services</p>
         <h2 id="private-title">At your service, privately</h2>
@@ -242,7 +242,7 @@ export function Footer({ onDepartment }: { onDepartment: (label: string) => void
   return (
     <footer className="foot">
       <div className="foot-top">
-        <div className="foot-brand"><b className="lockup brandname" aria-label="Maison Quintara">Maison <Wordmark className="word" /></b><p className="motto">The Art of Living</p><p>Part of Quintara, the private membership for founders, investors, creatives and executives.</p></div>
+        <div className="foot-brand"><b className="lockup brandname" aria-label="Maison Quintara"><span className="maison-word">Maison</span><Wordmark className="word" /></b><p className="motto">The Art of Living</p><p>Part of Quintara, the private membership for founders, investors, creatives and executives.</p></div>
         <div><h3>The Maison</h3>{MAISON_CATEGORIES.slice(0, 6).map((c) => <p key={c.key}><a href={`?department=${encodeURIComponent(c.label)}#collection`} onClick={(e) => { e.preventDefault(); onDepartment(c.label); }}>{c.label}</a></p>)}</div>
         <div><h3>Client services</h3><p>Delivered by courier across South Africa.</p><p>Cancel for a full refund until your order is being prepared.</p><p>Card details are handled by the payment provider and never stored by Quintara.</p></div>
         <div><h3>Quintara</h3><p><a href={APP_URL}>The Quintara app</a></p><p><a href={`${APP_URL}/apply`}>Apply for membership</a></p><p><a href={WEBSITE} target="_blank" rel="noopener noreferrer">About Quintara</a></p></div>

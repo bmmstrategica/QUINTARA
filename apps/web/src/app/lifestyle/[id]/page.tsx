@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { useAction, useResource } from '@quintara/app-core';
+import { useAction, usePermission, useResource, useSession } from '@quintara/app-core';
 import type { Privilege, Redemption } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
 import { Gallery } from '@/components/media';
@@ -13,7 +13,9 @@ import { Story } from '@/components/story';
 
 export default function PartnerPage() {
   const { id } = useParams<{ id: string }>();
-  const partner = useResource((api) => api.getPartner(id), [id]);
+  const { session, guest } = useSession();
+  const isMember = usePermission('privileges.use');
+  const partner = useResource((api) => api.getPartner(id), [id, Boolean(session)]);
   return (
     <>
       <ResourceView resource={partner}>
@@ -42,14 +44,21 @@ export default function PartnerPage() {
                   {p.website ? <div><dt>Website</dt><dd><a href={p.website} target="_blank" rel="noopener noreferrer">{new URL(p.website).hostname}</a></dd></div> : null}
                 </dl>
                 <Gallery photos={p.photos} />
-                <Link className="qstrip" href={`/qera?ask=${encodeURIComponent(`I would like to book ${p.name}`)}#qera-chat`}><span className="orb" aria-hidden="true" /><p><b>QÉRA</b> · Tell me what you’d like from {p.name} and I’ll arrange it, then ask you before confirming.</p><span className="go">Ask</span></Link>
+                {session || guest ? <Link className="qstrip" href={`/qera?ask=${encodeURIComponent(`I would like to book ${p.name}`)}#qera-chat`}><span className="orb" aria-hidden="true" /><p><b>QÉRA</b> · Tell me what you’d like from {p.name} and I’ll arrange it, then ask you before confirming.</p><span className="go">Ask</span></Link> : null}
               </div>
               <aside className="bookcard benefit-card" aria-label="Member benefit">
                 <p className="kick">Member benefit{p.privileges.length > 1 ? 's' : ''}</p>
                 {p.privileges.length === 0 ? <p className="muted">Nothing on offer at the moment.</p> : null}
-                {p.privileges.map((privilege) => <PrivilegeItem key={privilege.id} privilege={privilege} partnerName={p.name} />)}
-                <Link className="btn full" href={`/qera?ask=${encodeURIComponent(`I would like to book ${p.name}`)}#qera-chat`}>Request a booking</Link>
-                <p className="muted small" style={{ marginTop: 12 }}>The partner replies through Quintara. Quintara shares nothing about you with a partner; the code is your proof of membership.</p>
+                {isMember ? <>
+                  {p.privileges.map((privilege) => <PrivilegeItem key={privilege.id} privilege={privilege} partnerName={p.name} />)}
+                  <Link className="btn full" href={`/qera?ask=${encodeURIComponent(`I would like to book ${p.name}`)}#qera-chat`}>Request a booking</Link>
+                  <p className="muted small" style={{ marginTop: 12 }}>The partner replies through Quintara. Quintara shares nothing about you with a partner; the code is your proof of membership.</p>
+                </> : <>
+                  {p.privileges.map((v) => <div className="benefit" key={v.id}><div><h3>{v.title}</h3><p>{v.details}</p><div className="facts muted">For Quintara members.</div></div></div>)}
+                  <p className="muted small">Members enjoy this privilege and book {p.name} through QÉRA or the Lifestyle Curator.</p>
+                  <Link className="btn full" href="/apply">Apply for membership</Link>
+                  {session || guest ? null : <Link className="btn quiet full" href="/sign-in" style={{ marginTop: 8 }}>Sign in</Link>}
+                </>}
               </aside>
             </div>
           </>

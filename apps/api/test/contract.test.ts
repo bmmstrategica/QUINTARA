@@ -242,7 +242,8 @@ function contract(name: string, fresh: () => Promise<QuintaraApi> | QuintaraApi)
 
     test('privileges: members see published partners, redeem within the limit, and an ended privilege is refused', async () => {
       const api = await fresh();
-      await assert.rejects(api.listPartners(), fails('unauthenticated'));
+      // The directory is public; privileges are for members, and contacts are never shown to visitors.
+      assert.ok((await api.listPartners()).every((p) => p.contactEmail === '' && p.privileges.every((v) => !v.available)));
       await api.signIn(MEMBER);
       const partners = await api.listPartners();
       assert.deepEqual(partners.map((p) => p.name), ['Atlantic Charter', 'Saffron House', 'The Silo Spa']);     // the draft partner is not shown
@@ -608,7 +609,7 @@ function contract(name: string, fresh: () => Promise<QuintaraApi> | QuintaraApi)
       assert.equal((await api.getGuestAccount())?.email, 'lerato.guest@example.com');
       assert.equal(await api.getSession(), null);
       await assert.rejects(api.listMembers(), fails('unauthenticated'));
-      await assert.rejects(api.listPartners(), fails('unauthenticated'));
+      assert.ok((await api.listPartners()).every((p) => p.privileges.every((v) => !v.available)), 'guests see partners, not their privileges');
       await assert.rejects(api.createGuestAccount({ fullName: 'Lerato Guest', email: 'other@example.com' }), fails('conflict'));
       assert.equal((await api.updateGuestAccount({ fullName: 'Lerato M.' })).fullName, 'Lerato M.');
       await api.signOut();

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSession } from '@quintara/app-core';
 import { ApiError } from '@quintara/app-core';
 import { Emblem, Wordmark } from '@/components/logo';
@@ -24,6 +24,9 @@ export default function SignInPage() {
   const [codeSent, setCodeSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // The same message, also as a notice that pops in at the top of the screen, so it cannot be missed.
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 7000); return () => window.clearTimeout(t); }, [toast]);
   const validEmail = () => { if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new ApiError('validation', 'Enter a valid email address.'); };
 
   async function submit(event: React.FormEvent) {
@@ -46,7 +49,11 @@ export default function SignInPage() {
       }
       router.push('/');
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Sign-in failed. Try again.');
+      const message = caught instanceof ApiError
+        ? (caught.code === 'unauthenticated' && !caught.message ? 'The email address or password is not correct, or there is no account with this email address.' : caught.message)
+        : 'Sign-in failed. Check your connection and try again.';
+      setError(message);
+      if (caught instanceof ApiError && (caught.code === 'unauthenticated' || /too many/i.test(caught.message))) setToast(message);
       setPending(false);
     }
   }
@@ -55,6 +62,13 @@ export default function SignInPage() {
 
   return (
     <div className="split centred">
+      {toast ? (
+        <div className="auth-toast" role="alert" aria-live="assertive">
+          <span className="auth-toast-mark" aria-hidden="true">!</span>
+          <div><b>We could not sign you in</b><p>{toast}</p><p className="auth-toast-help">No account yet? <Link href="/join">Create a guest account</Link> or <Link href="/apply">apply for membership</Link>.</p></div>
+          <button type="button" className="auth-toast-x" aria-label="Close" onClick={() => setToast(null)}>×</button>
+        </div>
+      ) : null}
       <div>
         <Emblem className="auth-mark" />
         <Wordmark className="auth-word" />
@@ -89,7 +103,7 @@ export default function SignInPage() {
             </label>
           </>
         ) : null}
-        {error ? <span className="field-error" id="sign-in-error" role="alert">{error}</span> : null}
+        {error ? <span className="field-error" id="sign-in-error">{error}</span> : null}
         <button className="btn full" disabled={pending || (codeSent && code.length !== 6)}>{pending ? 'One moment' : mode === 'code' && authMethod === 'code' && !codeSent ? 'Send me a code' : 'Sign in'}</button>
         {mode === 'password' ? <button type="button" className="link" onClick={() => switchTo('code')}>Forgotten your password? Use a code by email</button> : null}
         {codeSent ? <button type="button" className="btn quiet full" disabled={pending} onClick={() => { setCodeSent(false); setCode(''); setError(null); }}>Use another address</button> : null}

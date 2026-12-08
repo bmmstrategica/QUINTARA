@@ -539,6 +539,10 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
     }));
   }
 
+  function publicPartners(): Partner[] {
+    return partnersForMember().map((p) => ({ ...p, contactName: '', contactEmail: '', contactPhone: '', privileges: p.privileges.map((v) => ({ ...v, myUses: 0, available: false })) }));
+  }
+
   function findRequest(id: string): ConciergeRequest {
     const request = state.requests.find((candidate) => candidate.id === id);
     if (!request) throw new ApiError('not_found', 'This request is not available.');
@@ -601,7 +605,7 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
     disableTwoFactor: () => call(() => { state.twoFactorOn = null; }),
     // Passwords in the offline mock: kept in memory for the demo member; the real API stores only a hash.
     signInWithPassword: ({ email, password }) => call(() => {
-      if (!state.password || password !== state.password) throw new ApiError('unauthenticated', 'That email address and password do not match.');
+      if (!state.password || password !== state.password) throw new ApiError('unauthenticated', 'The email address or password is not correct, or there is no account with this email address.');
       const profile = state.myProfile;
       state.session = { userId: 'usr-thandi', memberId: profile.id, fullName: profile.fullName, email, roles: profile.roles, tierName: 'Founding member', memberNumber: 'Q-1001', memberSince: '2026-06-12', marketId: MARKET };
       return { session: state.session, guest: null };
@@ -1038,12 +1042,12 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
         state.watched[episodeId] = { positionSeconds: position, completed: Boolean(state.watched[episodeId]?.completed) || position >= episode.durationSeconds - 20 };
       }),
 
-    listPartners: () => call(() => { requireMember('privileges.use'); return partnersForMember(); }),
+    // The directory is public; privileges and contacts are for members only.
+    listPartners: () => call(() => (state.session ? (requireMember('privileges.use'), partnersForMember()) : publicPartners())),
 
     getPartner: (id) =>
       call(() => {
-        requireMember('privileges.use');
-        const partner = partnersForMember().find((candidate) => candidate.id === id);
+        const partner = (state.session ? (requireMember('privileges.use'), partnersForMember()) : publicPartners()).find((candidate) => candidate.id === id);
         if (!partner) throw new ApiError('not_found', 'This partner is not available.');
         return partner;
       }),
@@ -1455,6 +1459,7 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
 
     // The Chief of Staff features need the real API: offline, they say so.
     qera: () => call(() => { throw new ApiError('not_found', 'This part of QÉRA needs the Quintara service.'); }),
+    call: () => call(() => { throw new ApiError('not_found', 'This needs the Quintara service.'); }),
     clearQeraThread: () => call(() => { if (asGuest()) { state.guestQera = []; return; } requireMember('qera.use'); state.qera = { messages: [], pending: null }; }),
     listQeraDocuments: () => call(() => { requireMember('qera.use'); return state.documents.map(({ content: _content, ...summary }) => summary); }),
     getQeraDocument: (id) => call(() => { requireMember('qera.use'); const found = state.documents.find((d) => d.id === id); if (!found) throw new ApiError('not_found', 'This document is not available.'); return found; }),

@@ -2,6 +2,7 @@
  * Development and test data. The same placeholder content as the mock API,
  * so the apps look identical whichever one they talk to. Never run against production.
  */
+import { addDefaultPackage } from './packages.ts';
 import { sampleDate } from '@quintara/domain';
 import { addDefaultPlans } from './application-form.ts';
 import type { Db } from './db.ts';
@@ -21,6 +22,7 @@ export async function seed(db: Db, options: { history?: boolean } = {}): Promise
     const city = await one(`INSERT INTO cities (country_code, name, timezone) VALUES ('ZA', 'Cape Town', $1) RETURNING id`, [ZONE]);
     const market = await one(`INSERT INTO markets (city_id, slug, name, currency_code, opened_at) VALUES ($1, 'cape-town', 'Cape Town', 'ZAR', now()) RETURNING id`, [city]);
     await addDefaultPlans(tx, market, 'ZAR');
+    await addDefaultPackage(tx, market);
     // Staff accounts for development. They are not members.
     for (const [email, role, name, title] of [['admin@example.com', 'admin', 'Nomsa Admin', 'Head of operations'], ['desk@example.com', 'concierge', 'Palesa Makam', 'Lifestyle Curator'], ['content@example.com', 'content', 'Lerato Content', 'Content and Maison Quintara']] as const) {
       const id = await one(`INSERT INTO users (email, status) VALUES ($1, 'active') RETURNING id`, [email]);

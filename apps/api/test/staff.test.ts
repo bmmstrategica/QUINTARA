@@ -867,7 +867,7 @@ test('lifestyle desk: services, booking requests, the partner directory, home sl
     assert.equal((await desk('PATCH', `/admin/v1/partners/${saffron.id}`, { offer: 'Dinner, private dining and a chef\u2019s table.', contactName: 'Aisha Parker', contactEmail: 'bookings@saffronhouse.example', contactPhone: '+27 21 555 0142', address: '12 Wale Street, Bo-Kaap' })).status, 204);
     const seen = (await thandi.listPartners()).find((p) => p.name === 'Saffron House')!;
     assert.deepEqual([seen.contactName, seen.contactEmail, seen.contactPhone, seen.address], ['Aisha Parker', 'bookings@saffronhouse.example', '+27 21 555 0142', '12 Wale Street, Bo-Kaap']);
-    await assert.rejects(guest.listPartners(), fails('unauthenticated'));
+    assert.ok((await guest.listPartners()).every((p) => p.contactEmail === '' && p.privileges.every((v) => !v.available)), 'guests see the directory, not contacts or codes');
 
     // Home slides: a photograph that was uploaded, or a film by https link; visitors see the active ones in order.
     const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';

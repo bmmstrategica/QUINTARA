@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useApi, usePermission, useResource, useSession } from '@quintara/app-core';
-import type { Product } from '@quintara/domain';
+import type { HousePhotos, Product } from '@quintara/domain';
 import { Header, MobileMenu } from '@/components/header';
 import { Campaign, Collection, Departments, Edits, Footer, Hero, PrivateClient, Story } from '@/components/home';
 import { AccountSheet, BagSheet, DoneSheet, OrdersSheet, PieceSheet, SearchSheet, SecondStepSheet, SignInSheet, StylistSheet, WishlistSheet } from '@/components/sheets';
@@ -21,6 +21,12 @@ export default function MaisonPage() {
   const mine = useResource((api) => api.listOrders(), [session?.userId]);
   const hasOrders = Boolean(session) || (mine.data?.length ?? 0) > 0;
   const house = useResource((api) => api.getHousePhotos());
+  // Staff's replacements for the house photography: the last answer is kept in this browser, so the right photograph
+  // shows at once; until it is known, frames wait instead of flashing the shipped photograph (see Scenery).
+  const [cachedHouse, setCachedHouse] = useState<HousePhotos | null>(null);
+  useEffect(() => { try { const raw = window.localStorage.getItem('maison-house-photos'); if (raw) setCachedHouse(JSON.parse(raw) as HousePhotos); } catch { /* private mode */ } }, []);
+  useEffect(() => { if (house.status === 'ready') { try { window.localStorage.setItem('maison-house-photos', JSON.stringify(house.data)); } catch { /* private mode */ } } }, [house.status, house.data]);
+  const houseValue: HousePhotos | null = house.status === 'ready' ? house.data : house.status === 'error' ? (cachedHouse ?? {}) : cachedHouse;
   const api = useApi();
 
   // The department and subcategory, kept in the address (?department=Art&sub=Prints) so a link opens on them.
@@ -108,7 +114,7 @@ export default function MaisonPage() {
   const pieceOpen = sheet?.kind === 'piece';
   return (
     <ShopContext.Provider value={shop}>
-      <HouseContext.Provider value={house.data ?? {}}>
+      <HouseContext.Provider value={houseValue}>
         <Header onDepartment={choose} hasOrders={hasOrders} solid={false} />
         <main id="top">
           <Hero />

@@ -29,6 +29,8 @@ import * as members from './members.ts';
 import * as messaging from './messaging.ts';
 import { payMembershipFee } from './membership.ts';
 import * as qera from './qera.ts';
+import * as packages from './packages.ts';
+import * as executive from './executive.ts';
 import type { WebSearch } from './web-search.ts';
 import * as qeraControl from './qera-control.ts';
 import { GatewayQeraModel } from './qera-gateway/model.ts';
@@ -489,6 +491,37 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   // with the size, crop and quality in the query string. An image body is not a "simple" request, so browsers must
   // ask first (CORS preflight), which only the Quintara apps pass.
   app.post('/admin/v1/media', { bodyLimit: 15 * 1024 * 1024 }, (request) => media.uploadImage(db, mediaStore, request.ctx, request.body));
+
+  // Experience packages: public shelves; requests from signed-in guests and members; staff edit and answer.
+  app.get('/v1/packages', (request) => packages.listPackages(db, request.ctx));
+  app.get<{ Params: { id: string } }>('/v1/packages/:id', (request) => packages.getPackage(db, request.ctx, request.params.id));
+  app.post<{ Params: { id: string } }>('/v1/packages/:id/requests', (request) => packages.requestPackage(db, request.ctx, request.params.id, request.body));
+  app.get('/v1/me/package-requests', (request) => packages.listMyPackageRequests(db, request.ctx));
+  app.get('/admin/v1/packages', (request) => packages.listPackagesForStaff(db, request.ctx));
+  app.post('/admin/v1/packages', (request) => packages.createPackage(db, request.ctx, request.body));
+  app.get<{ Params: { id: string } }>('/admin/v1/packages/:id', (request) => packages.getPackageForStaff(db, request.ctx, request.params.id));
+  app.put<{ Params: { id: string } }>('/admin/v1/packages/:id', (request) => packages.updatePackage(db, request.ctx, request.params.id, request.body));
+  app.delete<{ Params: { id: string } }>('/admin/v1/packages/:id', async (request, reply) => { await packages.archivePackage(db, request.ctx, request.params.id); return reply.status(204).send(); });
+  app.get('/admin/v1/package-requests', (request) => packages.listPackageRequestsForStaff(db, request.ctx));
+  app.patch<{ Params: { id: string } }>('/admin/v1/package-requests/:id', async (request, reply) => { await packages.decidePackageRequest(db, request.ctx, request.params.id, request.body); return reply.status(204).send(); });
+
+  // The Executive Group Chat: only for those the Super Administrator adds; to anyone else it does not exist.
+  app.get('/v1/executive/access', (request) => executive.access(db, request.ctx));
+  app.get('/v1/executive', (request) => executive.getRoom(db, request.ctx));
+  app.post('/v1/executive/messages', async (request, reply) => { await executive.postMessage(db, request.ctx, request.body); return reply.status(204).send(); });
+  app.delete<{ Params: { id: string } }>('/v1/executive/messages/:id', async (request, reply) => { await executive.deleteMessage(db, request.ctx, request.params.id); return reply.status(204).send(); });
+  app.post('/v1/executive/photos', { bodyLimit: 15 * 1024 * 1024 }, (request) => executive.uploadPhoto(db, mediaStore, request.ctx, request.body));
+  app.get<{ Params: { id: string }; Querystring: { w?: string } }>('/v1/executive/media/:id', async (request, reply) => {
+    const image = await executive.readPhoto(db, mediaStore, request.ctx, request.params.id, request.query.w, request.headers.accept);
+    return reply.header('content-type', image.contentType).header('x-content-type-options', 'nosniff').header('content-security-policy', "default-src 'none'; sandbox")
+      .header('cache-control', 'private, max-age=3600').send(image.bytes);
+  });
+  app.post('/v1/executive/kpis', (request) => executive.createKpi(db, request.ctx, request.body));
+  app.patch<{ Params: { id: string } }>('/v1/executive/kpis/:id', (request) => executive.updateKpi(db, request.ctx, request.params.id, request.body));
+  app.delete<{ Params: { id: string } }>('/v1/executive/kpis/:id', async (request, reply) => { await executive.archiveKpi(db, request.ctx, request.params.id); return reply.status(204).send(); });
+  app.get('/admin/v1/executive/members', (request) => executive.listMembersForAdmin(db, request.ctx));
+  app.post('/admin/v1/executive/members', async (request, reply) => { await executive.addMember(db, request.ctx, request.body); return reply.status(204).send(); });
+  app.delete<{ Params: { userId: string } }>('/admin/v1/executive/members/:userId', async (request, reply) => { await executive.removeMember(db, request.ctx, request.params.userId); return reply.status(204).send(); });
   await app.register(async (scope) => {
     scope.addContentTypeParser([...media.UPLOAD_TYPES], { parseAs: 'buffer', bodyLimit: media.MAX_UPLOAD_BYTES }, (_request, body, done) => done(null, body));
     scope.post<{ Querystring: Record<string, string | undefined> }>('/admin/v1/photos', (request) => media.uploadPhoto(db, mediaStore, request.ctx, request.headers['content-type'], request.body, request.query));

@@ -22,7 +22,7 @@ export default function LifestylePage() {
           <div>
             <p className="kick">Lifestyle and Concierge{market ? ` · ${market.name}` : ''}</p>
             <h1 id="lifestyle-title">The city, arranged.</h1>
-            <p className="lede">{isEdited(life, 'lifestyle') ? life.description : isMember ? 'Partners and services chosen by the house, booked by QÉRA, and a Curator for everything else.' : 'Services you can ask Quintara to arrange. Members also have the partners in the directory, and their privileges.'}</p>
+            <p className="lede">{isEdited(life, 'lifestyle') ? life.description : isMember ? 'Partners and services chosen by the house, booked by QÉRA, and a Curator for everything else.' : 'The partners and services chosen by the house. Members also enjoy a privilege at each partner, and QÉRA to book them.'}</p>
             <div className="row" style={{ marginTop: 22 }}>
               {isMember ? <><Link className="btn champ" href="/qera">Ask QÉRA</Link><Link className="btn quiet" href="/concierge">Concierge requests</Link></> : <><Link className="btn champ" href="/apply">Apply for membership</Link><a className="btn quiet" href="#curator">Lifestyle Curator</a></>}
             </div>

@@ -11,6 +11,7 @@ export const SCENES = [
   'dinner', 'dinner2', 'dinner3', 'dinner4', 'penthouse', 'golf', 'yacht', 'yacht2', 'aura', 'aura2',
   'villa', 'villa2', 'villa3', 'safari', 'spa', 'spa2', 'lounge', 'gallery', 'chauffeur', 'tennis', 'breakfast',
   'weekender', 'scarf', 'candle', 'candle-smoke', 'print', 'throw', 'cardcase', 'fragrance', 'sunglasses',
+  'atlantic-air', 'boutique', 'boutique-window', 'knitwear', 'ring', 'street-style', 'tailoring',
 ] as const;
 export type Scene = (typeof SCENES)[number];
 
@@ -28,6 +29,7 @@ const THEMES: [RegExp, Scene[]][] = [
   [/penthouse|conversation|talk|salon|session|summit|forum|panel|business|invest/i, ['penthouse', 'lounge']],
   [/aura|gatsby|signature|gala|music|jazz|soir|night|evening|celebrat/i, ['aura', 'aura2']],
   [/gallery|art|culture|museum|photograph|exhibit|film|cinema/i, ['gallery']],
+  [/helicopter|scenic flight|from the air|aerial/i, ['atlantic-air']],
   [/chauffeur|car|drive|transfer|mobility|transport|jet|aviation/i, ['chauffeur']],
   [/club|network|lounge|member|social|mixer/i, ['lounge', 'penthouse']],
 ];
@@ -42,11 +44,14 @@ const PIECES: [RegExp, Scene[]][] = [
   [/card|wallet|case|accessor/i, ['cardcase']],
   [/fragrance|parfum|perfume|cologne/i, ['fragrance']],
   [/sunglass|eyewear|glasses|optic/i, ['sunglasses']],
+  [/ring|necklace|bracelet|earring|jewel|pendant/i, ['ring']],
+  [/knit|jumper|sweater|cardigan/i, ['knitwear']],
+  [/suit|blazer|jacket|tailor/i, ['tailoring']],
 ];
 
 /** The photograph for each Maison Quintara department, until it has a piece with a photograph of its own. */
 export const MAISON_CATEGORY_SCENE: Record<string, Scene> = {
-  Clothing: 'aura2', Accessories: 'sunglasses', 'Leather goods': 'weekender', 'Jewellery and watches': 'aura', Art: 'gallery',
+  Clothing: 'knitwear', Accessories: 'sunglasses', 'Leather goods': 'weekender', 'Jewellery and watches': 'ring', Art: 'gallery',
   'Home and living': 'throw', 'Fragrance and beauty': 'fragrance', 'Books and stationery': 'print', 'Gifts and sets': 'candle',
 };
 
@@ -124,8 +129,8 @@ export const sceneSrcSet = (scene: Scene) => `/photos/${scene}-800.webp 800w, /p
 export const SCENE_GROUPS: { title: string; note: string; scenes: Scene[] }[] = [
   { title: 'Cities', note: 'The home page and city pages, and the Discover menu', scenes: ['cape-town', 'cape-town2', 'johannesburg', 'johannesburg2', 'durban', 'durban2', 'winelands'] },
   { title: 'Page headers and menus', note: 'The Club, Lifestyle, TV, QÉRA and Concierge headers and menu panels', scenes: ['lounge', 'spa', 'aura', 'penthouse', 'chauffeur'] },
-  { title: 'Experiences, partners and services', note: 'Shown on an item until it has its own photographs, chosen by what it is', scenes: ['dinner', 'dinner2', 'dinner3', 'dinner4', 'golf', 'yacht', 'yacht2', 'aura2', 'villa', 'villa2', 'villa3', 'safari', 'spa2', 'gallery', 'tennis', 'breakfast'] },
-  { title: 'Maison Quintara', note: 'The shop and boutique headers, and pieces without their own photograph', scenes: ['weekender', 'scarf', 'candle', 'candle-smoke', 'print', 'throw', 'cardcase', 'fragrance', 'sunglasses'] },
+  { title: 'Experiences, partners and services', note: 'Shown on an item until it has its own photographs, chosen by what it is', scenes: ['dinner', 'dinner2', 'dinner3', 'dinner4', 'golf', 'yacht', 'yacht2', 'aura2', 'villa', 'villa2', 'villa3', 'safari', 'spa2', 'gallery', 'tennis', 'breakfast', 'atlantic-air'] },
+  { title: 'Maison Quintara', note: 'The shop and boutique headers, and pieces without their own photograph', scenes: ['weekender', 'scarf', 'candle', 'candle-smoke', 'print', 'throw', 'cardcase', 'fragrance', 'sunglasses', 'boutique', 'boutique-window', 'knitwear', 'ring', 'street-style', 'tailoring'] },
 ];
 
 /** A scene's name for people: "cape-town2" is "Cape Town 2". */

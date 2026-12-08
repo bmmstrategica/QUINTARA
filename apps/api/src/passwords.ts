@@ -27,7 +27,7 @@ const KEY_LENGTH = 32;
 const LOCK_AFTER = 10;
 const LOCK_MINUTES = 15;
 export const MIN_LENGTH = 10;
-export const WRONG_PASSWORD = 'That email address and password do not match.';
+export const WRONG_PASSWORD = 'The email address or password is not correct, or there is no account with this email address.';
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);

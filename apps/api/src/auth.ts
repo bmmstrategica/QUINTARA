@@ -84,4 +84,4 @@ export async function checkCode(db: Db, review: ReviewAccount | null | undefined
   });
 }
 
-export const WRONG_CODE = 'That code is not right, or it has expired. Ask for a new one.';
+export const WRONG_CODE = 'That code is not correct or has expired, or there is no account with this email address. Check the address, or ask for a new code.';

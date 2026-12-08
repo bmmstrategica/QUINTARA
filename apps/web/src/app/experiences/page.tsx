@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { usePermission, useResource, useSession } from '@quintara/app-core';
-import type { BookingStatus, Experience } from '@quintara/domain';
+import { formatMoney, PACKAGE_AUDIENCE_LABEL, PACKAGE_PRICE_LABEL } from '@quintara/domain';
+import type { BookingStatus, Experience, ExperiencePackage } from '@quintara/domain';
+import { Scene, sceneOf } from '@/components/scene';
+import { Photo } from '@/components/media';
 import { ExperienceCard } from '@/components/experience';
 import { EmptyState, ResourceView } from '@/components/states';
 import { isEdited, useSection } from '@/components/section-copy';
@@ -77,6 +80,7 @@ function Experiences() {
           </>
         );
       })() : null}
+      <PackagesBand />
       {session || guest ? (
         <Link className="qstrip" href="/qera"><span className="orb" aria-hidden="true" /><p><b>QÉRA</b> · Not sure? Tell QÉRA the mood and the date, and it will suggest what suits you.</p><span className="go">Ask</span></Link>
       ) : null}
@@ -99,3 +103,36 @@ function Experiences() {
   );
 }
 
+
+/**
+ * Packages for visitors to the city, set apart from the calendar: one card each, with the experiences inside it
+ * shown as a strip, the price and the number of days. Open to everyone, signed in or not.
+ */
+function PackagesBand() {
+  const packages = useResource((api) => api.call<ExperiencePackage[]>('GET', '/v1/packages'));
+  if (packages.status !== 'ready' || !packages.data.length) return null;
+  return (
+    <section className="pkg-band" aria-labelledby="pkg-band-title">
+      <div className="pkg-band-head">
+        <p className="eyebrow">Packages</p>
+        <h3 id="pkg-band-title">Cape Town, arranged for you</h3>
+        <p className="muted">For visitors to the city: our finest experiences brought together, at one price, by your Lifestyle Curator.</p>
+      </div>
+      {packages.data.map((p) => (
+        <Link key={p.id} href={`/experiences/packages/${p.id}`} className="pkg-card">
+          <div className="pkg-card-ph">{p.imageId ? <Photo path={`/v1/media/${p.imageId}`} sizes="(max-width: 900px) 100vw, 55vw" /> : <Scene name={sceneOf(p.scene)} sizes="(max-width: 900px) 100vw, 55vw" />}</div>
+          <div className="pkg-card-body">
+            <span className="tag">{PACKAGE_AUDIENCE_LABEL[p.audience]}</span>
+            <h4>{p.title}</h4>
+            <p className="muted">{p.summary}</p>
+            <ul className="pkg-chips">{p.items.map((i) => <li key={i.id}>{i.title}</li>)}</ul>
+            <div className="pkg-card-foot">
+              <span><span className="muted small">From</span> <b>{formatMoney(p.priceMinor, p.currency)}</b> <span className="muted small">{PACKAGE_PRICE_LABEL[p.priceBasis]} · {p.days} {p.days === 1 ? 'day' : 'days'}</span></span>
+              <span className="btn small">See the journey</span>
+            </div>
+          </div>
+        </Link>
+      ))}
+    </section>
+  );
+}

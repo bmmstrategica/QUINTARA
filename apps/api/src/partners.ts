@@ -37,10 +37,20 @@ function toPartner(row: Row, privileges: Privilege[]): Partner {
 /* ---------- Members ---------- */
 
 export async function listPartners(db: Queryable, ctx: RequestContext): Promise<Partner[]> {
+  // The directory is open to everyone; privileges are redeemed by members only, and the booking contact is never public.
+  if (!ctx.session) return publicPartners(db, ctx);
   const session = requireMember(ctx, 'privileges.use');
   const partners = await db.query(`SELECT * FROM partners WHERE status = 'published' AND market_id = $1 ORDER BY name`, [ctx.marketId]);
   const privileges = (await db.query(`${SELECT_PRIVILEGE} JOIN partners p ON p.id = v.partner_id WHERE v.status = 'published' AND p.status = 'published' AND p.market_id = $2 ORDER BY v.created_at`, [session.memberId, ctx.marketId])).map(toPrivilege);
   return partners.map((row) => toPartner(row, privileges.filter((v) => v.partnerId === row.id).map(forMember)));
+}
+
+/** What anyone may see of a partner: who they are, where, and what members enjoy there. No contacts, no codes. */
+async function publicPartners(db: Queryable, ctx: RequestContext): Promise<Partner[]> {
+  const partners = await db.query(`SELECT * FROM partners WHERE status = 'published' AND market_id = $1 ORDER BY name`, [ctx.marketId]);
+  const privileges = (await db.query(`${SELECT_PRIVILEGE} JOIN partners p ON p.id = v.partner_id WHERE v.status = 'published' AND p.status = 'published' AND p.market_id = $2 ORDER BY v.created_at`, [null, ctx.marketId]))
+    .map(toPrivilege).map((v) => ({ ...forMember(v), myUses: 0, available: false }));
+  return partners.map((row) => ({ ...toPartner(row, privileges.filter((v) => v.partnerId === row.id)), contactName: '', contactEmail: '', contactPhone: '' }));
 }
 
 export async function getPartner(db: Queryable, ctx: RequestContext, id: string): Promise<Partner> {
