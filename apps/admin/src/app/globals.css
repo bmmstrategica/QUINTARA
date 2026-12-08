@@ -846,3 +846,42 @@ a.who.plain:hover b { text-decoration: underline; text-underline-offset: 3px; }
 textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.55; }
 tr.r-muted td { color: var(--muted); }
 @media (max-width: 980px) { .recruit { grid-template-columns: 1fr; } }
+
+/* ---------- The Founding Operations Team ---------- */
+.ops-kick { display: block; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin: 0 0 6px; }
+.ops-personas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+.ops-persona { text-align: left; display: grid; gap: 6px; align-content: start; padding: 20px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; transition: border-color .2s, transform .2s; }
+.ops-persona:nth-child(odd) { background: linear-gradient(160deg, #183C32, #0F2A22); color: #F4F0E6; border-color: transparent; }
+.ops-persona:nth-child(odd) small, .ops-persona:nth-child(odd) .muted { color: rgba(244,240,230,.75); }
+.ops-persona:hover { border-color: var(--gold); transform: translateY(-2px); }
+.ops-persona b { font: 600 21px/1.2 var(--display); }
+.ops-qera { display: flex; gap: 12px; align-items: center; padding: 14px 20px; border-radius: 999px; background: var(--chip); margin-bottom: 18px; }
+.ops-qera .icon { color: var(--gold); width: 20px; height: 20px; flex: none; }
+.ops-org { display: grid; gap: 22px; margin-bottom: 14px; }
+.ops-org-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; position: relative; }
+.ops-org-row + .ops-org-row::before { content: ""; position: absolute; top: -18px; left: 50%; height: 14px; border-left: 1px solid var(--gold); }
+.ops-box { display: grid; gap: 3px; text-align: center; min-width: 190px; max-width: 240px; flex: 1; padding: 14px; border-radius: 16px; border: 1px solid var(--gold); background: var(--chip); color: var(--ink); cursor: pointer; font: inherit; }
+.ops-box b { font: 600 16px/1.25 var(--display); }
+.ops-box small { color: var(--muted); font-size: 12px; }
+.ops-box.exec { background: #183C32; color: #F4F0E6; border-color: #183C32; }
+.ops-box.exec small { color: rgba(244,240,230,.75); }
+.ops-box.team { background: var(--surface); border-color: var(--line); }
+.ops-brief { padding: 12px 14px; border-radius: 14px; background: var(--chip); margin-bottom: 10px; }
+.ops-brief ul, .drawer ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.ops-principle { font: italic 600 18px/1.4 var(--display); color: var(--gold); border-left: 2px solid var(--gold); padding-left: 14px; }
+.ops-draft { white-space: pre-wrap; font: 14px/1.6 inherit; background: var(--chip); padding: 14px; border-radius: 14px; margin: 0; }
+.ops-board { display: grid; grid-template-columns: repeat(7, minmax(160px, 1fr)); gap: 10px; overflow-x: auto; }
+.ops-col { display: grid; gap: 8px; align-content: start; background: var(--chip); border-radius: 16px; padding: 10px; min-height: 120px; }
+.ops-card { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+.ops-card small { font-size: 12px; color: var(--muted); }
+.ops-card small.neg { color: var(--bad); }
+.ops-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.ops-table { display: grid; gap: 4px; padding: 12px; border-radius: 50%/30%; border: 1px solid var(--gold); background: var(--chip); text-align: center; justify-items: center; }
+.ops-att th, .ops-att td { padding: 4px 3px; font-size: 12px; }
+.ops-att-b { border: 0; background: none; color: inherit; cursor: pointer; font: inherit; width: 100%; }
+.ops-att td.att-leave, .ops-att td.att-sick { color: var(--warn); }
+.ops-att td.att-absent { color: var(--bad); }
+.ops-att td.att-office, .ops-att td.att-remote, .ops-att td.att-event { color: var(--ok); }
+tr.tot td { border-top: 1px solid var(--gold); }
+@media (max-width: 1100px) { .ops-personas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ops-personas { grid-template-columns: 1fr; } .ops-board { grid-template-columns: repeat(7, 220px); } }

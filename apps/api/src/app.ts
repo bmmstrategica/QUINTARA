@@ -67,6 +67,7 @@ import type { PaymentProvider } from './payments.ts';
 import * as tv from './tv.ts';
 import { registerFinanceRoutes } from './finance/routes.ts';
 import { registerPeopleRoutes } from './people-routes.ts';
+import { registerOperationsRoutes } from './operations-routes.ts';
 import { registerQeraCosRoutes } from './qera-cos-routes.ts';
 import { registerPlatformRoutes } from './platform-routes.ts';
 import { registerMembershipRoutes } from './membership-routes.ts';
@@ -887,6 +888,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   registerFinanceRoutes(app, db, config.financeKey ?? 'development-only-finance-document-key-do-not-use');
   // Admin & Human Resources, Legal Affairs and the company data room.
   registerPeopleRoutes(app, db, config.financeKey ?? 'development-only-finance-document-key-do-not-use');
+  registerOperationsRoutes(app, db);
   registerQeraCosRoutes(app, db, config.llmProviders ?? {}, { email: config.email, webUrl: config.webUrl });
   registerPlatformRoutes(app, db);
   registerMembershipRoutes(app, db, config.payments, config.webUrl);

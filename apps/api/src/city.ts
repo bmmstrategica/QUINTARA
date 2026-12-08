@@ -9,7 +9,7 @@
  */
 import { cityEntityInputSchema, CITY_DOMAINS, CITY_KINDS, EMERGENCY_NUMBERS, freshnessOf, outdoorsFrom } from '@quintara/domain';
 import type { CityDomain, CityEntity, CityKind, CitySource, CityToday, Verification } from '@quintara/domain';
-import { audit, requireStaff } from './context.ts';
+import { audit, requireStaff, requireStaffAny } from './context.ts';
 import type { RequestContext } from './context.ts';
 import type { Db, Queryable, Row } from './db.ts';
 import { HttpError, notFound, validation } from './errors.ts';
@@ -139,8 +139,11 @@ export async function cityToday(db: Queryable, ctx: RequestContext, area = ''): 
 const PERM = 'admin.content.manage' as const;
 const canCity = (ctx: RequestContext) => { if (ctx.staffRoles.includes('admin') || ctx.staffRoles.includes('concierge') || ctx.staffRoles.includes('content') || ctx.staffRoles.includes('executive_admin')) return ctx.userId!; return requireStaff(ctx, PERM); };
 
+// Reading the city's knowledge is for whoever the console shows City Intelligence to; changing it stays with canCity.
+const readCity = (ctx: RequestContext) => requireStaffAny(ctx, ['admin.qera.view', 'admin.content.manage']);
+
 export async function listForStaff(db: Queryable, ctx: RequestContext, query: CityQuery & { state?: string }) {
-  canCity(ctx);
+  readCity(ctx);
   const list = await searchCity(db, ctx, { ...query, includeUnverified: true, limit: 100 });
   const state = query.state;
   return state ? list.filter((e) => (state === 'stale' ? e.freshness === 'stale' : state === 'unverified' ? e.freshness === 'unverified' : e.freshness === 'current')) : list;
@@ -192,7 +195,7 @@ export async function relate(db: Db, ctx: RequestContext, body: unknown): Promis
 
 const toSource = (r: Row): CitySource => ({ key: r.key as string, name: r.name as string, kind: r.kind as CitySource['kind'], url: r.url as string, trusted: Boolean(r.trusted), status: r.status as CitySource['status'], everyMinutes: Number(r.every_minutes), lastRunAt: iso(r.last_run_at), lastOkAt: iso(r.last_ok_at), lastError: r.last_error as string, records: Number(r.records), notes: r.notes as string });
 export async function listSources(db: Queryable, ctx: RequestContext): Promise<CitySource[]> {
-  canCity(ctx);
+  readCity(ctx);
   return (await db.query('SELECT * FROM city_sources ORDER BY (status = \'active\') DESC, name')).map(toSource);
 }
 export async function updateSource(db: Db, ctx: RequestContext, key: string, body: unknown): Promise<CitySource> {

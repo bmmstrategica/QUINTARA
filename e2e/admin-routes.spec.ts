@@ -14,6 +14,7 @@ const ROLES: [role: string, email: string][] = [
   ['board', 'board.crawl@example.com'], ['ceo', 'ceo.crawl@example.com'], ['cfo', 'cfo.crawl@example.com'], ['accountant', 'accountant.crawl@example.com'],
   ['auditor', 'auditor.crawl@example.com'], ['shareholder', 'shareholder.crawl@example.com'],
   ['hr', 'hr.crawl@example.com'], ['legal', 'legal.crawl@example.com'],
+  ['operations', 'operations.crawl@example.com'], ['partnerships', 'partnerships.crawl@example.com'], ['member_experiences', 'experiences-mgr.crawl@example.com'], ['technology', 'technology.crawl@example.com'],
 ];
 const LIMIT = 60, PER_KIND = 2;
 const kind = (path: string) => path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id');

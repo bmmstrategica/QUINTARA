@@ -14,6 +14,8 @@ import { isApprover, redeemCredits, verifyCredential } from './memberships.ts';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
 const staffOnly = (ctx: RequestContext) => requireStaff(ctx, 'admin.members.manage');
+// Corporate accounts are also the Head of Partnerships' to win and manage.
+const corporateStaff = (ctx: RequestContext) => requireStaffAny(ctx, ['admin.members.manage', 'admin.commercial.manage']);
 
 /* ---------- Campaigns ---------- */
 
@@ -115,7 +117,7 @@ export async function corporateEnquiry(db: Db, ctx: RequestContext, body: unknow
   return { received: true };
 }
 export async function listCorporate(db: Queryable, ctx: RequestContext): Promise<CorporateAccount[]> {
-  staffOnly(ctx);
+  corporateStaff(ctx);
   const rows = await db.query(`SELECT a.*, p.name AS product_name, (SELECT count(*) FROM corporate_seats s WHERE s.account_id = a.id) AS used FROM corporate_accounts a LEFT JOIN membership_products p ON p.id = a.product_id WHERE a.market_id = $1 ORDER BY a.created_at DESC`, [ctx.marketId]);
   const out: CorporateAccount[] = [];
   for (const r of rows) {
@@ -127,7 +129,7 @@ export async function listCorporate(db: Queryable, ctx: RequestContext): Promise
   return out;
 }
 export async function updateCorporate(db: Db, ctx: RequestContext, id: string, body: unknown) {
-  const staffId = staffOnly(ctx);
+  const staffId = corporateStaff(ctx);
   const b = (body ?? {}) as { status?: string; productId?: string | null; seats?: number; priceMinor?: number | null; notes?: string };
   if (b.status === 'active' && !isApprover(ctx)) throw forbidden('Only management activates a corporate agreement.');
   const row = UUID.test(id) ? (await db.query(`UPDATE corporate_accounts SET status = coalesce($2, status), product_id = coalesce($3, product_id), seats = coalesce($4, seats), price_minor = CASE WHEN $5::boolean THEN $6 ELSE price_minor END, notes = coalesce($7, notes) WHERE id = $1 RETURNING id`,

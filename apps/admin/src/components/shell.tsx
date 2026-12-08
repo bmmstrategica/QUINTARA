@@ -112,6 +112,16 @@ export const NAV: [group: string, items: NavItem[]][] = [
     { href: '/payments', label: 'Payments', icon: 'card', perms: ['admin.finance.manage'] },
     { href: '/renewals', label: 'Renewals', icon: 'refresh', perms: ['admin.finance.manage'], badge: 'renewals' },
   ]],
+  ['Operations Team', [
+    { href: '/me', label: 'My workspace', icon: 'home', perms: [] },
+    { href: '/ops', label: 'The team and organigram', icon: 'users', perms: ['admin.ops.view', 'admin.hr.view'] },
+    { href: '/ops/operations', label: 'Operations', icon: 'chart', perms: ['admin.ops.manage', 'admin.ops.approve'] },
+    { href: '/ops/commercial', label: 'Partnerships pipeline', icon: 'brief', perms: ['admin.commercial.manage', 'admin.ops.approve'] },
+    { href: '/ops/experiences', label: 'Membership & Experiences', icon: 'cal', perms: ['admin.events.plan', 'admin.ops.approve'] },
+    { href: '/ops/technology', label: 'Technology & Product', icon: 'spark', perms: ['admin.tech.manage', 'admin.ops.approve'] },
+    { href: '/ops/payroll', label: 'Payroll', icon: 'card', perms: ['admin.payroll.prepare', 'admin.payroll.authorise'] },
+    { href: '/ops/workforce', label: 'Leave and appraisals', icon: 'check', perms: [] },
+  ]],
   ['Admin & HR', [
     { href: '/hr', label: 'HR dashboard', icon: 'chart', perms: ['admin.hr.view', 'admin.hr.manage'] },
     { href: '/hr/people', label: 'People', icon: 'users', perms: ['admin.hr.view', 'admin.hr.manage'] },

@@ -725,6 +725,17 @@ export async function createPayroll(db: Db, ctx: RequestContext, body: unknown) 
   const me = post(ctx);
   const b = parse(z.object({ period, payDate: date, headcount: z.number().int().min(0).max(100000), gross: cents.min(1), paye: cents.default(0), uifEmployee: cents.default(0), uifEmployer: cents.default(0),
     sdl: cents.default(0), other: cents.default(0), division: division.default('corporate'), entityId: uuid.optional() }), body);
+  return recordPayrollRun(db, me, b);
+}
+
+export interface PayrollRunInput { period: string; payDate: string; headcount: number; gross: number; paye: number; uifEmployee: number; uifEmployer: number; sdl: number; other: number; division: (typeof DIVISIONS)[number]; entityId?: string; note?: string }
+
+/**
+ * Records a month's payroll in the books: the run, and its journal submitted for approval (gross salaries and the
+ * employer's UIF and SDL as expenses; PAYE, UIF and SDL due to SARS, other deductions and net pay as liabilities).
+ * Used by the Finance Centre directly and by an authorised payroll from Admin & HR.
+ */
+export async function recordPayrollRun(db: Db, me: string, b: PayrollRunInput) {
   const e = await entityFor(db, b.entityId);
   const net = b.gross - b.paye - b.uifEmployee - b.other;
   if (net < 0) throw new HttpError(400, 'Deductions are more than gross pay.');
@@ -734,7 +745,7 @@ export async function createPayroll(db: Db, ctx: RequestContext, body: unknown) 
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`, [e.id, b.period, b.payDate, b.headcount, b.gross, b.paye, b.uifEmployee, b.uifEmployer, b.sdl, b.other, b.division, me]))[0]!.id;
   } catch (error) { if (/unique/i.test(String(error))) throw conflict(`Payroll for ${b.period} is already recorded.`); throw error; }
   const jid = await writeJournal(db, {
-    entityId: e.id, date: lastDay(b.period) < b.payDate ? lastDay(b.period) : b.payDate, description: `Payroll ${b.period} (${b.headcount} people)`, source: 'payroll', sourceRef: `payroll:${id}`, sourceKey: id, createdBy: me, status: 'submitted',
+    entityId: e.id, date: lastDay(b.period) < b.payDate ? lastDay(b.period) : b.payDate, description: b.note ?? `Payroll ${b.period} (${b.headcount} people)`, source: 'payroll', sourceRef: `payroll:${id}`, sourceKey: id, createdBy: me, status: 'submitted',
     lines: [
       { account: '6000', division: b.division, debit: b.gross, description: 'Gross salaries' },
       { account: '6010', division: b.division, debit: b.uifEmployer + b.sdl, description: 'Employer UIF and SDL' },

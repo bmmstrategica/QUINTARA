@@ -24,7 +24,7 @@ const uuid = z.uuid();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date as YYYY-MM-DD.');
 const department = z.enum(COMPANY_DEPARTMENTS);
 const employmentType = z.enum(['permanent', 'fixed_term', 'part_time', 'contractor', 'intern']);
-const lines = z.array(z.string().trim().min(1).max(300)).max(20);
+const lines = z.array(z.string().trim().min(1).max(400)).max(80);
 
 const view = (ctx: RequestContext) => requireStaffAny(ctx, ['admin.hr.view', 'admin.hr.manage']);
 const manage = (ctx: RequestContext) => requireStaff(ctx, 'admin.hr.manage');
