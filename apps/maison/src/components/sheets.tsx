@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, payThrough, useAction, useResource, useSecondStep, useSession } from '@quintara/app-core';
-import { deliveryFee, formatMoney, MAISON_CATEGORIES, ORDER_STAGE_LABEL, ORDER_STAGES, orderInputSchema, orderStageIndex } from '@quintara/domain';
+import { chargeText, deliveryFee, formatMoney, MAISON_CATEGORIES, ORDER_STAGE_LABEL, ORDER_STAGES, orderInputSchema, orderStageIndex } from '@quintara/domain';
 import type { Order, Product, TwoFactorSetup } from '@quintara/domain';
 import { Emblem } from './logo';
 import { APP_URL, completeTheLook, Ic, keepBag, optionKind, Picture, useShop } from '@/lib/shop';
@@ -106,7 +106,7 @@ export function BagSheet({ lines, isMember, onChange, onClose, onOrdered }: { li
     if (!parsed.success) { setProblem(parsed.error.issues[0]?.message ?? 'Check your order'); return; }
     if (!isMember && (guest.fullName.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(guest.email))) { setProblem('Enter your name and email address'); return; }
     setProblem('');
-    if (!window.confirm(`Place this order and pay ${formatMoney(total, currency)}?`)) return;
+    if (!window.confirm(`Place this order and pay ${chargeText(total, currency)}?`)) return;
     const created = await create.run(input);
     if (!created) return;
     const outcome = await pay.run(created.id);
@@ -163,7 +163,7 @@ export function BagSheet({ lines, isMember, onChange, onClose, onOrdered }: { li
           </dl>
           {problem ? <p className="error" role="alert">{problem}</p> : null}
           {create.error ?? pay.error ? <p className="error" role="alert">{(create.error ?? pay.error)!.message}</p> : null}
-          <button type="button" className="btn wide" disabled={create.pending || pay.pending} onClick={order}>{create.pending || pay.pending ? 'Placing your order' : `Order and pay ${formatMoney(total, currency)}`}</button>
+          <button type="button" className="btn wide" disabled={create.pending || pay.pending} onClick={order}>{create.pending || pay.pending ? 'Placing your order' : `Order and pay ${chargeText(total, currency)}`}</button>
           <p className="note assure"><Ic name="shield" size={16} /> You can cancel for a full refund until your order is being prepared. Card details are handled by the payment provider and never stored by Quintara.</p>
         </>
       )}

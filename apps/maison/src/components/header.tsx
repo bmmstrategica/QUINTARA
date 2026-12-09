@@ -11,6 +11,23 @@ import { MAISON_CATEGORY_SCENE } from '@quintara/design-tokens';
 import type { Scene } from '@quintara/design-tokens';
 import { Emblem, Wordmark } from './logo';
 import { Ic, Scenery, useShop } from '@/lib/shop';
+import { useCurrency } from '@quintara/app-core';
+import { CURRENCY_INFO } from '@quintara/domain';
+import type { PlatformCurrency } from '@quintara/domain';
+
+/** Rand, dollar or euro. Converted prices are approximate (≈); the bag is charged in its own currency. */
+function CurrencySwitch() {
+  const { currency, currencies, choose, rates } = useCurrency();
+  return (
+    <label className="ccy" title={`Show prices in rand, dollars or euros${rates?.asOf ? ` (reference rates ${rates.asOf})` : ''}. Orders are charged in rand.`}>
+      <span className="vh">Show prices in</span>
+      <select value={currency ?? ''} onChange={(e) => choose(e.target.value || null)} aria-label="Show prices in">
+        <option value="">ZAR</option>
+        {currencies.filter((c) => c !== 'ZAR').map((c) => <option key={c} value={c}>{CURRENCY_INFO[c as PlatformCurrency]?.symbol ?? ''} {c}</option>)}
+      </select>
+    </label>
+  );
+}
 
 export function Header({ onDepartment, hasOrders, solid }: { onDepartment: (label: string, sub?: string) => void; hasOrders: boolean; solid: boolean }) {
   const shop = useShop();
@@ -41,6 +58,7 @@ export function Header({ onDepartment, hasOrders, solid }: { onDepartment: (labe
         </nav>
         <a className="mark" href="#top" aria-label="Maison Quintara, the beginning"><Emblem /><span className="brandname"><span className="maison-word">Maison</span><Wordmark className="word" /></span></a>
         <nav className="bar-r" aria-label="Your Maison">
+          <CurrencySwitch />
           <button type="button" className="iconbtn" onClick={() => shop.open({ kind: 'search' })} aria-label="Search the Maison"><Ic name="search" /></button>
           <button type="button" className="iconbtn qera-btn" onClick={() => shop.open({ kind: 'stylist' })} aria-label="QÉRA, your private stylist"><Ic name="star" /><span className="hide-md">QÉRA</span></button>
           {hasOrders ? <button type="button" className="navlink hide-sm" onClick={() => shop.open({ kind: 'orders' })}>Your orders</button> : null}
