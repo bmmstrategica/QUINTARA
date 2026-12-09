@@ -41,6 +41,7 @@ function ChiefPanels({ version }: { version: number }) {
           </>
         ) : <Muted>No reminders. Tell QÉRA “remind me to … on Friday at 10am”.</Muted>}
       </ResourceView>
+      <Row title="Social Studio" detail="Prepare, approve and publish your social media" onPress={() => router.push('/social')} />
       <Row title="What QÉRA remembers" detail="See, change or remove it" onPress={() => router.push('/memory')} />
       <Row title="QÉRA on WhatsApp" detail="Ask, plan and book from WhatsApp" onPress={() => router.push('/whatsapp')} />
       <Divider />

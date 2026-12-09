@@ -1988,3 +1988,11 @@ img.q-fade.is-in { opacity: 1; }
 .piece-card .piece-buy select { flex: 0 1 auto; min-width: 0; max-width: 46%; min-height: 40px; padding: 6px 10px; border-radius: 0; font-size: .85rem; }
 .piece-card .piece-more { margin-top: 6px; }
 
+
+/* The currency the prices are shown in: a quiet pill beside the theme switch. */
+.currency-pick { display: inline-flex; align-items: center; }
+.currency-pick select { appearance: none; -webkit-appearance: none; background: transparent; color: inherit; border: 1px solid var(--q-line-strong); border-radius: 999px; padding: 6px 12px; font: 500 12.5px/1 var(--sans, inherit); letter-spacing: .04em; cursor: pointer; min-height: 34px; }
+.currency-pick select:focus-visible { outline: 2px solid var(--q-accent, #C9AB72); outline-offset: 2px; }
+.currency-pick select option { color: #111; }
+.bar > .currency-pick { margin-left: 6px; }
+@media (max-width: 900px) { .bar > .currency-pick.hide-phone { display: none; } }

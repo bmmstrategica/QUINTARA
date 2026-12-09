@@ -9,6 +9,7 @@ import { QeraMark } from './qera-lodestar';
 import { CityPicker } from './city-picker';
 import { Menu, MenuSheet } from './menu';
 import { ThemeToggle } from './theme-toggle';
+import { CurrencyPicker } from './currency-picker';
 import { Emblem, Wordmark } from '@/components/logo';
 
 const icon = {
@@ -103,6 +104,7 @@ export function Header() {
           <button type="button" className="icon-link menu-open" aria-label="Menu" aria-expanded={sheet} onClick={() => setSheet(true)}><Icon name="menu" /></button>
         </div>
         <Menu />
+        <CurrencyPicker className="hide-phone" />
         <ThemeToggle />
       </header>
       {sheet ? (
@@ -114,7 +116,7 @@ export function Header() {
           <MenuSheet onClose={() => setSheet(false)}>
             <div className="menu-sheet-foot">
               {visitor ? <div className="row"><Link className="btn small" href="/apply">Apply</Link><Link className="btn quiet small" href="/sign-in">Sign in</Link></div> : <Link className="btn quiet small" href={you}>{isMember ? 'Your profile' : 'Your account'}</Link>}
-              <ThemeToggle />
+              <div className="row"><CurrencyPicker /><ThemeToggle /></div>
             </div>
           </MenuSheet>
         </div>

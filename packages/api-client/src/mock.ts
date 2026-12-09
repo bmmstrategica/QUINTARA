@@ -1459,6 +1459,8 @@ export function createMockApi(options: MockApiOptions = {}): QuintaraApi {
 
     // The Chief of Staff features need the real API: offline, they say so.
     qera: () => call(() => { throw new ApiError('not_found', 'This part of QÉRA needs the Quintara service.'); }),
+    currencies: () => call(() => ({ currencies: ['ZAR', 'USD', 'EUR'], rates: { zarPer: { USD: 18.5, EUR: 19.4 }, asOf: null, source: 'Sample rates' }, preferred: null })),
+    setDisplayCurrency: () => call(() => undefined),
     call: () => call(() => { throw new ApiError('not_found', 'This needs the Quintara service.'); }),
     clearQeraThread: () => call(() => { if (asGuest()) { state.guestQera = []; return; } requireMember('qera.use'); state.qera = { messages: [], pending: null }; }),
     listQeraDocuments: () => call(() => { requireMember('qera.use'); return state.documents.map(({ content: _content, ...summary }) => summary); }),

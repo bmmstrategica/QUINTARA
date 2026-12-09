@@ -261,7 +261,7 @@ function OrderItem({ order: o, onChanged }: { order: Order; onChanged: () => voi
       </div>
       <div className="row">
         {step < 0 || o.status === 'awaiting_payment' ? <span className={`tag ${o.status === 'awaiting_payment' ? 'accent' : ''}`}>{ORDER_STATUS_LABEL[o.status]}</span> : null}
-        {o.status === 'awaiting_payment' ? <button className="btn small" disabled={pay.pending} onClick={async () => { if (window.confirm(`Pay ${formatMoney(o.totalMinor, o.currency)}?`) && follow(await pay.run())) onChanged(); }}>Pay</button> : null}
+        {o.status === 'awaiting_payment' ? <button className="btn small" disabled={pay.pending} onClick={async () => { if (window.confirm(`Pay ${formatMoney(o.totalMinor, o.currency, 'en-ZA', { exact: true })}?`) && follow(await pay.run())) onChanged(); }}>Pay</button> : null}
         {o.status === 'awaiting_payment' || o.status === 'paid' ? <button className="btn quiet small" disabled={cancel.pending} onClick={async () => { if (window.confirm(`Cancel order ${o.orderNumber}?`) && (await cancel.run())) onChanged(); }}>Cancel</button> : null}
       </div>
     </div>

@@ -18,7 +18,7 @@ const TILES: [MomentKey | 'split' | 'people', string, string, Scene][] = [
   ['dress', 'Dress Me', 'What to wear, from Maison Quintara', 'scarf'], ['split', 'Split the Bill', 'Group plans, each guest’s share', 'dinner2'],
   ['wrapped', 'Lifestyle Wrapped', 'Your year with Quintara', 'cape-town'], ['people', 'Find My People', 'Meet members who share your interests', 'tennis'],
 ];
-const DIVISIONS: [MomentKey, string][] = [['culture', 'Culture'], ['balance', 'Balance'], ['mobility', 'Mobility'], ['residence', 'Residence'], ['sourcing', 'Sourcing'], ['access', 'Access'], ['executive', 'Executive'], ['travel', 'Travel']];
+const DIVISIONS: [MomentKey, string][] = [['culture', 'Culture'], ['balance', 'Wellness'], ['mobility', 'Mobility'], ['residence', 'Residence'], ['sourcing', 'Sourcing'], ['access', 'Access'], ['executive', 'Business'], ['travel', 'Travel']];
 
 export default function DiscoverPage() {
   const { session } = useSession();
@@ -29,7 +29,7 @@ export default function DiscoverPage() {
   return (
     <div className="cos-page">
       <Sh kick="QÉRA Pulse" title={`What’s happening in ${pulse.data?.city ?? 'Cape Town'}.`}><p>From Quintara’s partners and experiences{pulse.data ? ` · checked ${new Date(pulse.data.checkedAt).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Johannesburg' })}` : ''}</p></Sh>
-      <div className="cos-chips" role="group" aria-label="QÉRA divisions">{DIVISIONS.map(([k, label]) => <button key={k} type="button" className="cos-chip" aria-pressed={open === k} onClick={() => choose(k)}>QÉRA {label}</button>)}</div>
+      <div className="cos-chips" role="group" aria-label="QÉRA divisions">{DIVISIONS.map(([k, label]) => <button key={k} type="button" className="cos-chip" aria-pressed={open === k} onClick={() => choose(k)}>{label}</button>)}</div>
       {open ? <Detail k={open} member={Boolean(session)} onClose={() => choose(null)} /> : null}
       <ResourceView resource={pulse}>{(p) => (
         <div className="cos-grid three">

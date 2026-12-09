@@ -19,7 +19,7 @@ export function follow<T>(outcome: PayOutcome<T> | undefined): outcome is { kind
 export function PayBooking({ booking, onPaid }: { booking: Booking; onPaid: () => void }) {
   const pay = useAction((api) => payThrough(api, { purpose: 'experience', id: booking.id, returnUrl: paymentReturnUrl() }, (a) => a.payBooking(booking.id)));
   if (booking.status !== 'awaiting_payment') return null;
-  const amount = formatMoney(booking.amountDueMinor, booking.currency);
+  const amount = formatMoney(booking.amountDueMinor, booking.currency, 'en-ZA', { exact: true });
   const until = booking.paymentDueAt
     ? new Intl.DateTimeFormat('en-ZA', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(booking.paymentDueAt))
     : null;

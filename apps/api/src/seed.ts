@@ -19,7 +19,7 @@ export async function seed(db: Db, options: { history?: boolean } = {}): Promise
   await db.tx(async (tx) => {
     const one = async (sql: string, params: unknown[] = []) => (await tx.query<{ id: string }>(sql, params))[0]!.id;
 
-    await tx.query(`INSERT INTO currencies (code, name) VALUES ('ZAR', 'South African rand'), ('USD', 'US dollar')`);
+    await tx.query(`INSERT INTO currencies (code, name) VALUES ('ZAR', 'South African rand'), ('USD', 'US dollar'), ('EUR', 'Euro') ON CONFLICT (code) DO NOTHING`);
     await tx.query(`INSERT INTO countries (code, name) VALUES ('ZA', 'South Africa')`);
     const city = await one(`INSERT INTO cities (country_code, name, timezone) VALUES ('ZA', 'Cape Town', $1) RETURNING id`, [ZONE]);
     const market = await one(`INSERT INTO markets (city_id, slug, name, currency_code, opened_at) VALUES ($1, 'cape-town', 'Cape Town', 'ZAR', now()) RETURNING id`, [city]);

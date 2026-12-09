@@ -4,7 +4,7 @@ import { Photo } from '@/components/photo';
 import { TwoFactorSettings } from '@/components/two-factor';
 import { AppLockSettings } from '@/components/app-lock';
 import { useSignOutWithPush } from '@/components/push';
-import { useResource, useSession } from '@quintara/app-core';
+import { useCurrency, useResource, useSession } from '@quintara/app-core';
 import { Body, Button, confirmThen, Divider, EmptyState, Heading, Loading, Muted, ResourceView, Row, Screen } from '@/components/ui';
 import { openApply } from '@/web-link';
 import { useTheme, useThemeChoice } from '@/theme';
@@ -24,6 +24,24 @@ function Appearance() {
           style={{ paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: name === option ? color.accent : color.line, backgroundColor: name === option ? color.inverseBg : 'transparent' }}
         >
           <Text style={{ color: name === option ? color.inverseInk : color.muted }}>{option === 'dark' ? 'Dark' : 'Light'}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Rand, dollar or euro: prices converted at reference rates, marked "≈". Charges stay in each price's own currency. */
+function Currency() {
+  const { color, space, radius } = useTheme();
+  const { currency, currencies, choose } = useCurrency();
+  const options: (string | null)[] = [null, ...currencies];
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Show prices in" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
+      <Muted>Prices in</Muted>
+      {options.map((option) => (
+        <Pressable key={option ?? 'own'} accessibilityRole="radio" accessibilityState={{ selected: currency === option }} onPress={() => choose(option)}
+          style={{ paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: currency === option ? color.accent : color.line, backgroundColor: currency === option ? color.inverseBg : 'transparent' }}>
+          <Text style={{ color: currency === option ? color.inverseInk : color.muted }}>{option ?? 'Own'}</Text>
         </Pressable>
       ))}
     </View>
@@ -53,6 +71,7 @@ export default function ProfileScreen() {
         </View>
         <Row title="Notification settings" detail="Notifications on this phone" onPress={() => router.push('/notification-settings')} />
         <Appearance />
+        <Currency />
         <TwoFactorSettings />
         <AppLockSettings />
         <Button quiet label="Sign out" onPress={() => { void signOut(); }} />
@@ -68,6 +87,7 @@ export default function ProfileScreen() {
           <Button quiet label="Create a guest account" onPress={() => router.push('/join')} />
         </EmptyState>
         <Appearance />
+        <Currency />
       </Screen>
     );
   }
@@ -121,6 +141,7 @@ export default function ProfileScreen() {
       <TwoFactorSettings />
       <AppLockSettings />
       <Appearance />
+        <Currency />
       <Button quiet label="Sign out" onPress={() => { void signOut(); }} />
     </Screen>
   );

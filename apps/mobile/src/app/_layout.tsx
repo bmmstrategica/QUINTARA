@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createHttpApi, createMockApi } from '@quintara/api-client';
 import type { QuintaraApi } from '@quintara/api-client';
-import { QuintaraProvider, setVisibilitySource } from '@quintara/app-core';
+import { CurrencyProvider, QuintaraProvider, setVisibilitySource } from '@quintara/app-core';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HousePhotosProvider } from '@/components/scene';
 import { AppState } from 'react-native';
 
@@ -36,6 +37,9 @@ function LapsedGate({ children }: { children: ReactNode }) {
   return lapsed ? <LapsedScreen /> : <>{children}</>;
 }
 
+/** The currency prices are shown in, kept on this phone (and on the account when signed in). */
+const CURRENCY_STORE = { get: () => AsyncStorage.getItem('quintara.currency').catch(() => null), set: (v: string | null) => (v ? AsyncStorage.setItem('quintara.currency', v) : AsyncStorage.removeItem('quintara.currency')).catch(() => {}) };
+
 export default function RootLayout() {
   return (
     <ThemeProvider>
@@ -51,6 +55,7 @@ function Shell() {
     <SafeAreaProvider>
       <QuintaraProvider api={api} onMarketChange={saveMarket}>
         <RestoreMarket />
+        <CurrencyProvider storage={CURRENCY_STORE}>
         <HousePhotosProvider>
         <StatusBar style={name === 'light' ? 'dark' : 'light'} />
         <SecondStepGate>
@@ -76,6 +81,7 @@ function Shell() {
           <Stack.Screen name="qera" options={{ title: 'QÉRA' }} />
           <Stack.Screen name="document/[id]" options={{ title: 'Document' }} />
           <Stack.Screen name="memory" options={{ title: 'What QÉRA remembers' }} />
+          <Stack.Screen name="social" options={{ title: 'Social Studio' }} />
           <Stack.Screen name="calendar" options={{ title: 'Your calendar' }} />
           <Stack.Screen name="whatsapp" options={{ title: 'QÉRA on WhatsApp' }} />
           <Stack.Screen name="today" options={{ title: 'Your day' }} />
@@ -99,6 +105,7 @@ function Shell() {
         </PushBridge>
         </SecondStepGate>
         </HousePhotosProvider>
+        </CurrencyProvider>
       </QuintaraProvider>
     </SafeAreaProvider>
   );

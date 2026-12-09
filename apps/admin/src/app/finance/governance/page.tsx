@@ -84,7 +84,7 @@ function Company() {
           </section>
         ))}
         <section className="card">
-          <div className="card-h"><h3>Exchange rates</h3><span className="tag plain">Rand per unit, as published</span></div>
+          <div className="card-h"><h3>Exchange rates</h3><span className="tag plain">Rand per unit, as published</span>{access.post ? <button className="btn ghost sm" disabled={act.pending} onClick={() => void act.run(() => api.finance('POST', '/rates/ecb'), state.reload)}>Refresh USD and EUR from the ECB</button> : null}</div>
           <p className="muted small">Payments in other currencies, and QÉRA’s model costs (in US dollars), post at the latest rate on or before their date. A cost waits until a rate exists.</p>
           {s.rates.length ? <div className="tblw" tabIndex={0}><table><thead><tr><th scope="col">Currency</th><th scope="col">Date</th><th className="num" scope="col">Rate</th><th scope="col">Source</th></tr></thead><tbody>{s.rates.map((r) => <tr key={`${r.currency}${r.date}`}><td>{r.currency}</td><td>{r.date}</td><td className="num">{r.rate.toFixed(4)}</td><td>{r.source ?? ''}</td></tr>)}</tbody></table></div> : null}
           {access.post ? (

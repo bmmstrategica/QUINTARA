@@ -243,6 +243,9 @@ export interface QuintaraApi {
    * Bill and Lens. `path` is under /v1/qera (for example '/chief'); the shapes are in @quintara/domain (qera-cos.ts).
    */
   qera<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T>;
+  /** Rand, dollar and euro with reference rates, and the person's chosen display currency. */
+  currencies(): Promise<{ currencies: string[]; rates: import('@quintara/domain').CurrencyRates; preferred: string | null }>;
+  setDisplayCurrency(currency: string | null): Promise<void>;
   /** Any app route under /v1/ (packages, the Executive Group Chat): for features without a method of their own. */
   call<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T>;
   /** Plans and itineraries QÉRA has prepared for the member. */

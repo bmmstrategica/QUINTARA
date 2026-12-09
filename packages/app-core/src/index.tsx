@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import { ApiError, toApiError } from '@quintara/api-client';
 import type { QuintaraApi } from '@quintara/api-client';
-import { can } from '@quintara/domain';
+import { can, setDisplayCurrency } from '@quintara/domain';
 import type { CheckoutPurpose, GuestAccount, GuestAccountInput, Market, MembershipStatus, Permission, SecondStep, Session, TwoFactorSetup } from '@quintara/domain';
 
 /* ---------- API and session ---------- */
@@ -345,3 +345,49 @@ export async function payThrough<T>(api: QuintaraApi, input: { purpose: Checkout
   if (config.checkout === 'hosted') return { kind: 'checkout', url: (await api.startCheckout(input)).url };
   return { kind: 'paid', result: await direct(api) };
 }
+
+/* ---------- Currency: rand, dollar or euro ---------- */
+
+interface CurrencyValue { currency: string | null; currencies: string[]; rates: import('@quintara/domain').CurrencyRates | null; choose(currency: string | null): void }
+const CurrencyContext = createContext<CurrencyValue>({ currency: null, currencies: ['ZAR', 'USD', 'EUR'], rates: null, choose: () => {} });
+export interface CurrencyStorage { get(): Promise<string | null> | string | null; set(value: string | null): Promise<void> | void }
+
+/**
+ * The currency a person sees prices in. Every price formatted with formatMoney follows it (converted at reference
+ * rates and marked "≈"); what is charged stays in the price's own currency. Signed-in people keep it on their account;
+ * everyone else on the device.
+ */
+export function CurrencyProvider({ children, storage }: { children: ReactNode; storage?: CurrencyStorage }) {
+  const api = useApi();
+  const { session, guest } = useSession();
+  const signedIn = Boolean(session || guest);
+  const [state, setState] = useState<{ currency: string | null; currencies: string[]; rates: import('@quintara/domain').CurrencyRates | null; version: number }>({ currency: null, currencies: ['ZAR', 'USD', 'EUR'], rates: null, version: 0 });
+  const apply = useCallback((currency: string | null, rates: import('@quintara/domain').CurrencyRates | null) => {
+    setDisplayCurrency(currency && rates ? { currency, zarPer: rates.zarPer } : null);
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const r = await api.currencies();
+        const local = storage ? await storage.get() : null;
+        const currency = r.preferred ?? local ?? null;
+        if (cancelled) return;
+        apply(currency, r.rates);
+        setState((s) => ({ currency, currencies: r.currencies, rates: r.rates, version: currency ? s.version + 1 : s.version }));
+      } catch { /* prices stay in their own currency */ }
+    })();
+    return () => { cancelled = true; };
+  }, [api, signedIn, storage, apply]);
+  const choose = useCallback((currency: string | null) => {
+    apply(currency, state.rates);
+    setState((s) => ({ ...s, currency, version: s.version + 1 }));
+    void storage?.set(currency);
+    if (signedIn) void api.setDisplayCurrency(currency).catch(() => {});
+  }, [api, signedIn, storage, state.rates, apply]);
+  const value = useMemo(() => ({ currency: state.currency, currencies: state.currencies, rates: state.rates, choose }), [state, choose]);
+  // Re-render every price when the choice changes.
+  return <CurrencyContext.Provider value={value}><CurrencyRerender key={state.version}>{children}</CurrencyRerender></CurrencyContext.Provider>;
+}
+function CurrencyRerender({ children }: { children: ReactNode }) { return <>{children}</>; }
+export const useCurrency = () => useContext(CurrencyContext);

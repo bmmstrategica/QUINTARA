@@ -36,6 +36,10 @@ const P: Record<string, ReactNode> = {
   close: <path d="M6 6l12 12M18 6 6 18" />,
   arrow: <path d="M5 12h13m-5-5 5 5-5 5" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  social: <><circle cx="6" cy="12" r="2.4" /><circle cx="18" cy="6" r="2.4" /><circle cx="18" cy="18" r="2.4" /><path d="m8.2 10.9 7.6-3.8M8.2 13.1l7.6 3.8" /></>,
+  upload: <><path d="M12 15V4m-4.5 4.5L12 4l4.5 4.5" /><path d="M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15" /></>,
+  link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>,
+  board: <><rect x="4" y="4" width="7" height="9" rx="1.5" /><rect x="13" y="4" width="7" height="5" rx="1.5" /><rect x="13" y="11" width="7" height="9" rx="1.5" /><rect x="4" y="15" width="7" height="5" rx="1.5" /></>,
   pause: <path d="M9 5v14M15 5v14" />,
   chart: <path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3" />,
   city: <><path d="M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7M3 20h18" /></>,
@@ -173,14 +177,16 @@ export function VoiceOverlay({ onClose }: { onClose: () => void }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const again = () => { setHeard('I am listening.'); setState('listening'); try { rec.current?.start(); } catch { /* busy */ } };
   return (
-    <div className="cos-ov voice" role="dialog" aria-modal="true" aria-label="QÉRA Voice">
-      <button type="button" className="cos-x light" onClick={onClose} aria-label="Stop and close"><Ic name="close" size={26} /></button>
-      <div className={`cos-orb ${state}`}><QeraMark size={120} /></div>
+    <div className="cos-ov voice-wrap" role="dialog" aria-modal="true" aria-label="QÉRA Voice" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="cos-voice">
+      <button type="button" className="cos-x light" onClick={onClose} aria-label="Stop and close"><Ic name="close" size={22} /></button>
+      <div className={`cos-orb ${state}`}><QeraMark size={84} /></div>
       <p className="kick" style={{ color: '#d9c597' }}>QÉRA Voice</p>
       <p className="cos-heard" aria-live="polite">{state === 'unsupported' ? 'Voice needs a browser that supports speech recognition, such as Chrome or Safari, and permission to use the microphone.' : heard}</p>
       <p className="cos-sm" style={{ color: 'rgba(244,240,230,.72)' }}>{state === 'listening' ? 'Listening only while this is open' : state === 'thinking' ? 'One moment' : state === 'speaking' ? 'Speaking' : 'Nothing is recorded or kept'}</p>
       {state === 'idle' ? <button type="button" className="btn small" onClick={again}><Ic name="mic" size={16} /> Speak again</button> : null}
       {send.error ? <p role="alert" className="cos-sm">{send.error.message}</p> : null}
+      </div>
     </div>
   );
 }

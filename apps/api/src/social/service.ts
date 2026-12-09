@@ -270,6 +270,11 @@ export async function startConnect(db: Db, ctx: RequestContext, deps: SocialDeps
   const { userId, flags } = await requireSocial(db, ctx, `social_${p}`);
   const b = parse(z.object({ brandId: uuid.nullable().default(null), sandbox: z.boolean().default(false), returnTo: z.string().regex(/^\/[\w\-/?=&]*$/).default('/qera/social?tab=accounts') }), body);
   if (b.brandId) await brandFor(db, userId, b.brandId, 'edit');
+  else {
+    // With a single brand there is no choice to make: the account joins it.
+    const own = await db.query<{ id: string }>(`SELECT id FROM social_brands WHERE user_id = $1 AND NOT archived LIMIT 2`, [userId]);
+    if (own.length === 1) b.brandId = own[0]!.id;
+  }
   const { limits } = await socialLimits(db, ctx);
   if ((await usage(db, userId)).accounts >= limits.accounts) throw overLimit(`${limits.accounts} connected accounts`, limits.accounts);
   if (!deps.config) throw new HttpError(503, 'Social Studio is not configured on this server yet.');

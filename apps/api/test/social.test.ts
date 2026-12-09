@@ -90,7 +90,7 @@ test('Social Studio: connect, approve, publish once, retry, pause, separate bran
     const p1 = (await me('POST', '/v1/qera/social/posts', { brandId: personal, title: 'Leadership note', body: 'Three lessons on leading with care.', accountIds: [li.id, ig.id], mediaIds: [up.body.id], date: '2027-01-15', time: '09:00' })).body.ids[0];
     assert.equal((await me('POST', '/v1/qera/social/approve', { postIds: [p1] })).body.approved, 2);
     await runSocialJobs(s.db, deps);
-    let vs = await s.db.query<{ status: string }>('SELECT status FROM social_variants WHERE post_id = $1', [p1]);
+    let vs = await s.db.query<{ status: string; external_id: string; sandbox: boolean }>('SELECT status, external_id, sandbox FROM social_variants WHERE post_id = $1', [p1]);
     assert.ok(vs.every((v) => v.status === 'awaiting_user'), 'assisted mode waits for the person');
     assert.equal((await me('POST', `/v1/qera/social/posts/${p1}/publish`)).body.queued, 2);
     await runSocialJobs(s.db, deps);

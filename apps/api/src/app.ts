@@ -3,6 +3,7 @@
  * Routes stay thin: they build the request context, call a module function, and shape the reply.
  */
 import cookie from '@fastify/cookie';
+import * as currency from './currency.ts';
 import { setSocialConfigForTools } from './qera.ts';
 import { registerSocialRoutes } from './social/routes.ts';
 import { runSocialJobs } from './social/publisher.ts';
@@ -16,7 +17,7 @@ import * as boutique from './boutique.ts';
 import * as business from './business.ts';
 import * as relationship from './relationship.ts';
 import * as concierge from './concierge.ts';
-import { audit, hashToken, loadContext, loadGuest, loadMembership, loadStaffRoles, revokeAllSessions, revokeSession, SESSION_COOKIE, STAFF_COOKIE, STAFF_SESSION_HOURS } from './context.ts';
+import { audit, hashToken, loadContext, loadGuest, loadMembership, loadStaffRoles, revokeAllSessions, revokeSession, SESSION_COOKIE, STAFF_COOKIE, STAFF_SESSION_HOURS, requireStaff } from './context.ts';
 import type { SessionKind } from './context.ts';
 import * as twoFactor from './two-factor.ts';
 import * as passwords from './passwords.ts';
@@ -912,6 +913,12 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
     const socialDeps: SocialDeps = { config: config.social ?? null, objects: config.objects ?? null, providers: config.llmProviders ?? {} };
     if (config.socialAutoPublish !== false) socialDeps.kick = () => { setTimeout(() => { void runSocialJobs(db, socialDeps).catch((error) => app.log.error(error)); }, 50); };
     registerSocialRoutes(app, db, socialDeps);
+  }
+  // Currencies: rand, dollar and euro, with reference rates; a person's display currency.
+  {
+    app.get('/v1/currencies', (request) => currency.currencies(db, request.ctx));
+    app.put('/v1/me/currency', (request) => currency.setMyCurrency(db, request.ctx, request.body));
+    app.post('/admin/v1/finance/rates/ecb', async (request) => { const me = requireStaff(request.ctx, 'admin.finance.post'); const r = await currency.refreshEcbRates(db, undefined, me); if (!r) throw new HttpError(502, 'The European Central Bank’s rates could not be read just now.'); return r; });
     setSocialConfigForTools(config.social ?? null);
   }
   registerPartnershipRoutes(app, db, { key: config.financeKey ?? 'development-only-finance-document-key-do-not-use', providers: config.llmProviders ?? {} });

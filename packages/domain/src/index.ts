@@ -1645,9 +1645,46 @@ export interface ConversationThread {
 
 /* ---------- Formatting helpers shared by web and mobile ---------- */
 
-export function formatMoney(minor: number, currency: string, locale = 'en-ZA'): string {
+/* ---------- Currencies: rand, US dollar and euro ---------- */
+
+/** The platform's currencies. Prices are set, charged and booked in their own currency; any can be shown in another. */
+export const PLATFORM_CURRENCIES = ['ZAR', 'USD', 'EUR'] as const;
+export type PlatformCurrency = (typeof PLATFORM_CURRENCIES)[number];
+export const CURRENCY_INFO: Record<PlatformCurrency, { name: string; symbol: string; locale: string }> = {
+  ZAR: { name: 'South African rand', symbol: 'R', locale: 'en-ZA' },
+  USD: { name: 'US dollar', symbol: '$', locale: 'en-US' },
+  EUR: { name: 'Euro', symbol: '€', locale: 'en-IE' },
+};
+/** Rand per unit of each currency (ZAR is 1), with when and where the rate came from. */
+export interface CurrencyRates { zarPer: Partial<Record<string, number>>; asOf: string | null; source: string | null }
+
+/** An amount in another currency at reference rates, or null without a rate for both. */
+export function convertMinor(minor: number, from: string, to: string, zarPer: Partial<Record<string, number>>): number | null {
+  if (from === to) return minor;
+  const f = from === 'ZAR' ? 1 : zarPer[from], t = to === 'ZAR' ? 1 : zarPer[to];
+  if (!f || !t) return null;
+  return Math.round((minor * f) / t);
+}
+
+let display: { currency: string; zarPer: Partial<Record<string, number>> } | null = null;
+/**
+ * The currency a person chose to see prices in (set once by the apps). Amounts in another currency are shown
+ * converted at reference rates and marked "≈"; what is charged is always the price in its own currency.
+ */
+export function setDisplayCurrency(d: { currency: string; zarPer: Partial<Record<string, number>> } | null) { display = d; }
+export const displayCurrency = () => display?.currency ?? null;
+
+const fmt = (minor: number, currency: string, locale?: string) =>
+  new Intl.NumberFormat(locale ?? CURRENCY_INFO[currency as PlatformCurrency]?.locale ?? 'en-ZA', { style: 'currency', currency, maximumFractionDigits: 0 }).format(minor / 100);
+
+/** A price. Shown in the person's chosen currency when they chose one (approximate, marked "≈"), unless `exact`. */
+export function formatMoney(minor: number, currency: string, locale = 'en-ZA', opts: { exact?: boolean } = {}): string {
   if (minor === 0) return 'Complimentary';
-  return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(minor / 100);
+  if (!opts.exact && display && display.currency !== currency) {
+    const c = convertMinor(minor, currency, display.currency, display.zarPer);
+    if (c !== null) return `≈ ${fmt(c, display.currency)}`;
+  }
+  return fmt(minor, currency, currency === 'ZAR' ? locale : undefined);
 }
 
 /** Formats an instant in the time zone of the place it happens, not the viewer's. */

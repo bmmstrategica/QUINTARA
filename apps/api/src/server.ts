@@ -4,6 +4,7 @@
  *   DATABASE_URL unset -> an in-memory database, migrated and filled with sample data on start
  */
 import { webSearchFromEnv } from './web-search.ts';
+import { dueEcbRates } from './currency.ts';
 import { socialConfigFromEnv } from './social/connectors.ts';
 import { runSocialJobs } from './social/publisher.ts';
 import { buildApp } from './app.ts';
@@ -223,6 +224,8 @@ const housekeeping = setInterval(() => {
   if (objects) void purgeDeletedMedia(db, objects).then((n) => { if (n) app.log.info(`Removed the files of ${n} deleted photograph(s).`); }).catch((error) => app.log.error(error));
   // QÉRA as Chief of Staff: due reminders, the Monday brief, dates coming up and tomorrow's bookings.
   void runChiefOfStaff(db).catch((error) => app.log.error(error));
+  // Reference exchange rates (USD and EUR to rand) from the European Central Bank, every six hours.
+  void dueEcbRates(db).catch((error) => app.log.warn(error));
   // QÉRA Social Studio: the publishing queue, platform confirmations, account health, metrics, proactive help and Level 3.
   void runSocialJobs(db, { config: socialConfig, objects: objects ?? null, providers: llmProviders }).catch((error) => app.log.error(error));
   // QÉRA Radar (what members asked QÉRA to watch) and Autopilot (what they delegated): checked each minute, each
