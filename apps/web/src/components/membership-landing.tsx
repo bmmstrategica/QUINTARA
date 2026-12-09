@@ -12,8 +12,9 @@ import type { EntitlementKey, MembershipProduct } from '@quintara/domain';
 import { price } from './membership-ecosystem';
 import type { Catalogue } from './membership-ecosystem';
 import { ActionError } from './states';
+import { ApplyBar, CineHero, Closing, Ticker, useReveal } from './membership-immersive';
 
-const COMPARE: EntitlementKey[] = ['qera_basic', 'qera_enhanced', 'qera_advanced', 'partner_preferential', 'priority_reservations', 'concierge_human', 'arrival_assistance', 'airport_transfers', 'coworking', 'lifestyle_credits', 'private_community', 'signature_experiences', 'founder_introductions', 'concierge_dedicated'];
+const COMPARE: EntitlementKey[] = ['qera_basic', 'qera_enhanced', 'qera_advanced', 'partner_preferential', 'priority_reservations', 'concierge_human', 'arrival_assistance', 'airport_transfers', 'coworking', 'lifestyle_credits', 'private_community', 'signature_experiences', 'founder_introductions'];
 
 function Discovery({ catalogue }: { catalogue: Catalogue }) {
   const [a, setA] = useState({ living: 'visiting', days: 14, purpose: 'leisure', companions: 'alone', concierge: 'regular', budget: 'comfortable', privateInterest: false });
@@ -22,7 +23,7 @@ function Discovery({ catalogue }: { catalogue: Catalogue }) {
   const name = (k: string) => catalogue.products.find((p) => p.key === k)?.name ?? k.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
   const href = (k: string) => (k.startsWith('passport') ? '/membership/passport' : k.startsWith('plus') ? '/membership/plus' : k.startsWith('residency') || k.startsWith('private') ? '/membership/private' : '/join');
   return (
-    <section className="mx-discover" aria-labelledby="discover">
+    <section className="mx-discover" aria-labelledby="discover" data-reveal>
       <p className="kick">Find your membership</p>
       <h2 id="discover">A few questions, and we will suggest one.</h2>
       <form className="mx-q" onSubmit={(e) => { e.preventDefault(); void rec.run(); }}>
@@ -48,6 +49,7 @@ const KINDS = [
 ] as const;
 
 export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
+  const reveal = useReveal();
   useEffect(() => { try { const ref = new URLSearchParams(window.location.search).get('ref'); if (ref) window.localStorage.setItem('q_ref', ref.slice(0, 30)); } catch { /* storage may be blocked */ } }, []);
   const of = (cat: string) => catalogue.products.filter((p) => p.category === cat);
   const from = (cat: string) => { const ps = of(cat).filter((p) => p.priceMinor !== null && p.billing !== 'free'); return ps.length ? `From ${price(ps.reduce((a, b) => (a.priceMinor! < b.priceMinor! ? a : b)))}` : 'Opening soon'; };
@@ -55,16 +57,13 @@ export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
   const colClass = (p: MembershipProduct) => (p.category === 'private_residency' ? 'c-residency' : p.category === 'private' ? 'c-private' : `c-${p.category}`);
   const colName = (p: MembershipProduct) => (p.category === 'private_residency' ? 'Private Residency' : p.name.replace('Quintara ', '').replace(', annual', ''));
   return (
-    <div className="membership-page mx-landing">
-      <header className="mx-hero">
-        <p className="kick">Membership</p>
-        <h1>Your City. Your Lifestyle. Your World.</h1>
-        <p className="lede">Democratising access without compromising exclusivity. Begin with Quintara Access, complimentary, and choose how far you would like to go.</p>
-        <a className="btn" href="#choose">Choose your membership</a>
-      </header>
-
+    <div ref={reveal} className="membership-page mx-landing mx-immersive">
+      <CineHero scene="cape-town" eyebrow={['Membership', 'Quintara · Cape Town · Johannesburg · Durban']} title="Your City. Your Lifestyle. Your World."
+        lede="Democratising access without compromising exclusivity. Begin with Quintara Access, complimentary, and choose how far you would like to go."
+        primary={{ label: 'Choose your membership', href: '#choose' }} secondary={{ label: 'Create a free account', href: '/join' }} next="#choose" />
+      <Ticker items={['Signature Experiences', 'QÉRA, Your Chief of Staff', 'A human concierge', 'Preferential partner privileges', 'Priority reservations', 'Arrival and airport transfers', 'Founder and executive introductions', 'Maison Quintara']} />
       <section id="choose" className="mx-choose mxi" aria-labelledby="choose-t">
-        <header className="mxi-head">
+        <header className="mxi-head" data-reveal>
           <p className="mxi-eyebrow"><span>Membership</span><span>04 ways to belong</span></p>
           <h2 id="choose-t">Choose your membership</h2>
           <p className="mxi-lede">Visiting for a season is Private Residency. Belonging for good is Quintara Private.</p>
@@ -72,7 +71,7 @@ export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
         <div className="mxi-grid">{KINDS.map((k, i) => {
           const [amount, ...terms] = (k.cat === 'private' ? `${from(k.cat)} · 3, 6 or 12 months · by application` : k.cat === 'private_residency' ? `${from(k.cat)} · after approval` : from(k.cat)).split(' · ');
           return (
-            <article key={k.cls} className={`mxi-card ${k.cls}`}>
+            <article key={k.cls} className={`mxi-card ${k.cls}`} data-reveal style={{ ['--i' as string]: i }}>
               <div className="mxi-top"><span className="mxi-no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><span className="mxi-meta">{k.badge.split(' · ').map((m) => <span key={m}>{m}</span>)}</span></div>
               <p className="mxi-name">{k.kicker}</p>
               <h3>{k.title}</h3>
@@ -85,7 +84,7 @@ export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
             </article>
           );
         })}</div>
-        <div className="mxi-access">
+        <div className="mxi-access" data-reveal>
           <span className="mxi-no" aria-hidden="true">00</span>
           <div><p className="mxi-name">Quintara Access · complimentary</p><h3>Discover the ecosystem.</h3><p>Discovery, public events, Maison Quintara, selected reservations, essential QÉRA and city intelligence. Safety information is always free.</p></div>
           <Link className="mxi-cta" href="/join"><span>Create a free account</span><span className="mxi-arrow" aria-hidden="true">→</span></Link>
@@ -96,7 +95,7 @@ export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
       <Discovery catalogue={catalogue} />
 
       {cols.length > 1 ? (
-        <section aria-labelledby="compare" className="mx-compare-wrap">
+        <section aria-labelledby="compare" className="mx-compare-wrap" data-reveal>
           <h2 id="compare">Compare</h2>
           <div className="mx-compare" role="region" aria-label="Membership comparison" tabIndex={0}>
             <table>
@@ -106,6 +105,10 @@ export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
           </div>
         </section>
       ) : null}
+      <Closing scene="dinner2" kicker="Quintara Access · complimentary" title="Your city, at its finest. Starting tonight." cta={{ label: 'Create your free account', href: '/join' }}>
+        <p>Discovery, public events, Maison Quintara, selected reservations and QÉRA, free. Upgrade whenever you are ready.</p>
+      </Closing>
+      <ApplyBar label="Begin with Quintara Access" detail="Complimentary · ready in a minute" href="/join" hideWhen="#choose" />
       <div className="mx-more">
         <Link href="/membership/mine">Your membership, card and wallet</Link>
       </div>

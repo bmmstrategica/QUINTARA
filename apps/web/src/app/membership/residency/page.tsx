@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useAction, useSession } from '@quintara/app-core';
 import { formatMoney } from '@quintara/domain';
 import { useCatalogue } from '@/components/membership-ecosystem';
+import { ApplyBar, CineHero, Closing, Ticker, useReveal } from '@/components/membership-immersive';
 import { ActionError, ResourceView } from '@/components/states';
 
 const COMPARE: [string, string, string][] = [
@@ -20,24 +21,20 @@ const COMPARE: [string, string, string][] = [
 ];
 
 export default function ResidencyPage() {
+  const reveal = useReveal();
   const cat = useCatalogue();
   const { session, guest } = useSession();
   const [pid, setPid] = useState(''), [arr, setArr] = useState(''), [dep, setDep] = useState(''), [purpose, setPurpose] = useState(''), [done, setDone] = useState(false);
   const apply = useAction(async (api) => { await api.call('POST', '/v1/memberships/residency-application', { productId: pid, arrivalDate: arr, departureDate: dep, purpose }); setDone(true); return true; });
   return (
-    <div className="membership-page mxi mxp">
-      <header className="mxp-hero">
-        <p className="mxi-eyebrow"><span>Quintara Private Residency</span><span>Temporary stay · 14 to 180 days · By approval</span></p>
-        <h1>Extraordinary living, for the length of your stay.</h1>
-        <div className="mxp-hero-foot">
-          <p className="mxp-lede">Selected private privileges while you are in the city. You apply first; once approved, you complete your membership.</p>
-          <a className="mxi-cta" href="#stay"><span>Choose your stay</span><span className="mxi-arrow" aria-hidden="true">↓</span></a>
-        </div>
-      </header>
-
+    <div ref={reveal} className="membership-page mxi mxp mx-immersive">
+      <CineHero scene="villa" eyebrow={['Quintara Private Residency', 'Temporary stay · 14 to 180 days · By approval']} title="Extraordinary living, for the length of your stay."
+        lede="Selected private privileges while you are in the city, for executives, entrepreneurs, seasonal residents and discerning nomads. You apply first; once approved, you complete your membership."
+        primary={{ label: 'Choose your stay', href: '#stay' }} secondary={{ label: 'Residency or the Club', href: '#compare-t' }} next="#compare-t" />
+      <Ticker items={['Personalised concierge', 'Advanced QÉRA', 'Executive hospitality', 'Selected Signature Experiences', 'Private networking', 'Travel and lifestyle coordination', 'Guest privileges']} />
       <section className="mxp-compare-wrap" aria-labelledby="compare-t">
-        <header className="mxp-section-head"><p className="mxi-name">Residency or the Club</p><h2 id="compare-t">A season, or for good.</h2></header>
-        <div className="mxp-compare" role="table" aria-label="Private Residency compared with Quintara Private">
+        <header className="mxp-section-head" data-reveal><p className="mxi-name">Residency or the Club</p><h2 id="compare-t">A season, or for good.</h2></header>
+        <div className="mxp-compare" data-reveal role="table" aria-label="Private Residency compared with Quintara Private">
           <div className="mxp-crow head" role="row"><span role="columnheader" /><span role="columnheader">Private Residency</span><span role="columnheader">Quintara Private</span></div>
           {COMPARE.map(([k, a, b]) => <div key={k} className="mxp-crow" role="row"><span role="rowheader">{k}</span><span role="cell">{a}</span><span role="cell">{b}</span></div>)}
         </div>
@@ -51,8 +48,8 @@ export default function ResidencyPage() {
         const shown = pick ?? res[0]!;
         return (
           <section id="stay" className="mxp-terms-wrap" aria-labelledby="stay-t">
-            <header className="mxp-section-head"><p className="mxi-name">Choose your stay</p><h2 id="stay-t">How long will you be with us?</h2></header>
-            <div className="mxp-stays" role="radiogroup" aria-label="Length of stay">{res.map((p) => (
+            <header className="mxp-section-head" data-reveal><p className="mxi-name">Choose your stay</p><h2 id="stay-t">How long will you be with us?</h2></header>
+            <div className="mxp-stays" data-reveal role="radiogroup" aria-label="Length of stay">{res.map((p) => (
               <button key={p.id} type="button" role="radio" aria-checked={pid === p.id} className="mxp-stay" onClick={() => setPid(p.id)}>
                 <span className="mxp-months"><b>{p.durationDays}</b><span>days</span></span>
                 <span className="mxi-name">{p.name.replace('Quintara ', '').replace('Private Residency, ', '')}</span>
@@ -60,7 +57,7 @@ export default function ResidencyPage() {
               </button>
             ))}</div>
 
-            <div className="mxp-split mxp-apply">
+            <div className="mxp-split mxp-apply" data-reveal>
               <div>
                 <p className="mxi-name">What Residency includes</p>
                 <ol className="mxp-list">{shown.benefits.map((b, i) => <li key={b}><span>{String(i + 1).padStart(2, '0')}</span>{b}</li>)}</ol>
@@ -85,6 +82,10 @@ export default function ResidencyPage() {
           </section>
         );
       }}</ResourceView>
+      <Closing scene="yacht" kicker="Quintara Private Residency" title="Make this season unforgettable." cta={{ label: 'Choose your stay', href: '#stay' }}>
+        <p>Apply before you arrive. Once approved, your privileges begin the day you land.</p>
+      </Closing>
+      <ApplyBar label="Private Residency" detail="14 to 180 days · by approval" href="#stay" hideWhen="#stay" />
     </div>
   );
 }
