@@ -26,7 +26,7 @@ const FALLBACK: Record<keyof typeof FILES, string> = { display: 'Times-Bold', di
 export type FontRole = keyof typeof FILES;
 
 /** Registers the brand fonts on a document; returns the name to use for each role. */
-function registerFonts(doc: PDFKit.PDFDocument): Record<FontRole, string> {
+export function registerFonts(doc: PDFKit.PDFDocument): Record<FontRole, string> {
   const out = {} as Record<FontRole, string>;
   for (const [role, file] of Object.entries(FILES) as [FontRole, string][]) {
     const path = FONT_DIR + file;
