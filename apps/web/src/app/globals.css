@@ -1944,3 +1944,22 @@ hr { align-self: stretch; width: 100%; height: 0; margin: 1.2rem 0; border: 0; b
 .mx-immersive .mx-compare thead th.c-private { color: #C9A25F !important; }
 .mx-immersive .mx-compare .tick { color: var(--q-ink); }
 .mx-immersive .mx-compare .none { color: var(--q-line-strong); }
+
+/* Plus and Passport: choices, dates, the comparison and the purchase form in the index language. */
+.mxp-stays.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mxp-dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px 18px; align-items: end; margin-bottom: 22px; }
+.mxp-dates input { border-radius: 0; background: transparent; }
+.mxp-dates p { margin: 0 0 12px; color: var(--q-muted); }
+.mxp-dates b { color: var(--q-ink); font-weight: 600; }
+.mxp-duo { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 72px); }
+.mxp-duo .mxi-name { margin-bottom: 12px; }
+.mxp-gold { color: #C9A25F !important; }
+.mxp-form .mx-buy { padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none; }
+.mxp-form .mx-buy input, .mxp-form .mx-buy select { border-radius: 0; background: transparent; }
+.mxp-form .mx-buy .btn { border-radius: 0; min-height: 52px; text-transform: uppercase; letter-spacing: .14em; font-size: .76rem; }
+.mxp-form .mx-buy .seg { border-radius: 0; }
+.mxp-form .mx-buy .seg button { border-radius: 0; }
+.mxp-form .mx-quote { border-top: 1px solid var(--q-ink); padding-top: 12px; }
+.mxp-form > p.muted, .mxp-form .mx-buy + p { margin: 0; }
+@media (max-width: 900px) { .mxp-dates { grid-template-columns: 1fr 1fr; } .mxp-dates p { grid-column: 1 / -1; } .mxp-duo { grid-template-columns: 1fr; } }
+@media (max-width: 680px) { .mxp-stays.two { grid-template-columns: 1fr; } }
