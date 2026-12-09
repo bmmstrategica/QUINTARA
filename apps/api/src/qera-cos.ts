@@ -165,7 +165,7 @@ export async function setItemInUse(db: Db, ctx: RequestContext, id: string, body
 
 /* ---------- Plans and rates ---------- */
 
-const toPlan = (r: Row): QeraPlan => ({ key: r.key as QeraPlan['key'], name: r.name as string, priceMinor: r.price_minor === null ? null : Number(r.price_minor), period: r.period as string, features: r.features as string[], includedWith: r.included_with as string, status: r.status as QeraPlan['status'], approvedAt: r.approved_at ? iso(r.approved_at) : null });
+const toPlan = (r: Row): QeraPlan => ({ key: r.key as QeraPlan['key'], name: r.name as string, priceMinor: r.price_minor === null ? null : Number(r.price_minor), period: r.period as string, features: r.features as string[], includedWith: r.included_with as string, status: r.status as QeraPlan['status'], approvedAt: r.approved_at ? iso(r.approved_at) : null, limits: (typeof r.limits === 'string' ? JSON.parse(r.limits) : r.limits) ?? {} });
 const PLAN_ORDER = ['essential', 'plus', 'elite', 'enterprise'];
 export async function listPlans(db: Queryable): Promise<QeraPlan[]> {
   return (await db.query('SELECT * FROM qera_plans')).map(toPlan).sort((a, b) => PLAN_ORDER.indexOf(a.key) - PLAN_ORDER.indexOf(b.key));
@@ -929,7 +929,7 @@ export async function lens(db: Db, ctx: RequestContext, providers: Partial<Recor
 
 export async function updatePlan(db: Db, ctx: RequestContext, key: string, body: unknown): Promise<QeraPlan> {
   requireStaff(ctx, 'admin.qera.manage');
-  const b = (body ?? {}) as { priceMinor?: unknown; features?: unknown; status?: unknown; includedWith?: unknown };
+  const b = (body ?? {}) as { priceMinor?: unknown; features?: unknown; status?: unknown; includedWith?: unknown; name?: unknown; limits?: unknown };
   const row = (await db.query('SELECT * FROM qera_plans WHERE key = $1', [key]))[0];
   if (!row) throw notFound('There is no such plan.');
   const price = b.priceMinor === undefined ? row.price_minor : b.priceMinor === null ? null : Number(b.priceMinor);
@@ -942,8 +942,17 @@ export async function updatePlan(db: Db, ctx: RequestContext, key: string, body:
   if (deciding && !ctx.staffRoles.some((r) => ['admin', 'ceo', 'executive_admin'].includes(r))) throw new HttpError(403, 'Only the CEO, an executive administrator or an administrator can approve or activate QÉRA pricing.');
   const out = (await db.query(`UPDATE qera_plans SET price_minor = $2, features = $3, status = $4, included_with = $5, approved_by = CASE WHEN $6 THEN $7::uuid ELSE approved_by END, approved_at = CASE WHEN $6 THEN now() ELSE approved_at END, updated_at = now() WHERE key = $1 RETURNING *`,
     [key, price, features, status, typeof b.includedWith === 'string' ? b.includedWith.slice(0, 120) : row.included_with, deciding, ctx.userId]))[0]!;
-  await audit(db, ctx.userId, 'qera.plan_updated', 'qera_plan', null, { key, status, priceMinor: price });
-  return toPlan(out);
+  // The plan's name and limits (asks a day, memory items, connected accounts, voice, days of email) are configurable too.
+  if (typeof b.name === 'string' && b.name.trim().length >= 3) await db.query('UPDATE qera_plans SET name = $2 WHERE key = $1', [key, b.name.trim().slice(0, 60)]);
+  if (b.limits && typeof b.limits === 'object') {
+    const l = b.limits as Record<string, unknown>;
+    const clean: Record<string, number | boolean> = {};
+    for (const k of ['asksPerDay', 'memoryItems', 'connectedAccounts', 'emailDays']) if (Number.isInteger(l[k]) && Number(l[k]) >= 0 && Number(l[k]) <= 100000) clean[k] = Number(l[k]);
+    if (typeof l.voice === 'boolean') clean.voice = l.voice;
+    await db.query(`UPDATE qera_plans SET limits = limits || $2::jsonb WHERE key = $1`, [key, JSON.stringify(clean)]);
+  }
+  await audit(db, ctx.userId, 'qera.plan_updated', 'qera_plan', null, { key, status, priceMinor: price, name: b.name, limits: b.limits });
+  return toPlan((await db.query('SELECT * FROM qera_plans WHERE key = $1', [key]))[0]!);
 }
 export async function setRate(db: Db, ctx: RequestContext, body: unknown): Promise<FxRate[]> {
   requireStaff(ctx, 'admin.qera.manage');

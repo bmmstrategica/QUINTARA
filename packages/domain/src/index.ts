@@ -1735,3 +1735,4 @@ export * from './executive.ts';
 export * from './qera-platform.ts';
 export * from './membership-ecosystem.ts';
 export * from './operations-team.ts';
+export * from './qera-launch.ts';

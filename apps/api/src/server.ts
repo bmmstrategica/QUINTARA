@@ -28,6 +28,7 @@ import { runChiefOfStaff } from './chief.ts';
 import { runAutopilot, runRadar } from './qera-cos.ts';
 import { runCitySources } from './city.ts';
 import { runLifeReminders } from './platform.ts';
+import { anyoneHas } from './features.ts';
 import { ensureCatalogue, runMembershipLifecycle } from './memberships.ts';
 import { httpCalendarFetcher, syncDueCalendars } from './calendar.ts';
 import { seed } from './seed.ts';
@@ -172,6 +173,10 @@ const app = await buildApp(db, {
   webUrl,
   // Encrypts the calendar addresses members give QÉRA. Without it, only the sample calendar can be connected.
   whatsapp,
+  google: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.CALENDAR_SECRET && process.env.CALENDAR_SECRET.length >= 32
+    ? { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, secret: process.env.CALENDAR_SECRET,
+      redirectUri: `${(process.env.API_URL ?? 'http://localhost:4000').replace(/\/$/, '')}/v1/qera/google/callback`, webUrl: (process.env.WEB_URL ?? 'http://localhost:3000').replace(/\/$/, '') }
+    : null,
   calendar: { secret: process.env.CALENDAR_SECRET && process.env.CALENDAR_SECRET.length >= 32 ? process.env.CALENDAR_SECRET : production ? null : 'development-only-calendar-secret-do-not-use' },
   // Supporting documents in the Finance Centre are encrypted with FINANCE_DOCUMENT_KEY, or a key derived from the two-factor key.
   financeKey: env0('FINANCE_DOCUMENT_KEY').length >= 32 ? env0('FINANCE_DOCUMENT_KEY') : `finance|${mfaKey}`,
@@ -213,7 +218,11 @@ const housekeeping = setInterval(() => {
   void runChiefOfStaff(db).catch((error) => app.log.error(error));
   // QÉRA Radar (what members asked QÉRA to watch) and Autopilot (what they delegated): checked each minute, each
   // watch at most every ten minutes, each delegation when it is due.
-  void runRadar(db).then(() => runAutopilot(db)).catch((error) => app.log.error(error));
+  // Paused capabilities cost nothing: their background work runs only while they are on for someone.
+  void (async () => {
+    if (await anyoneHas(db, 'radar')) await runRadar(db);
+    if (await anyoneHas(db, 'autopilot')) await runAutopilot(db);
+  })().catch((error) => app.log.error(error));
   // The City Intelligence Engine: each trusted source when it is due (weather hourly; notices once configured).
   // Life Manager reminders, once per due date.
   void runCitySources(db).then((r) => { const bad = r.filter((x) => !x.ok); if (bad.length) app.log.warn(bad, 'city sources'); }).catch((error) => app.log.error(error));

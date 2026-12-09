@@ -20,7 +20,7 @@ export const QERA_BRAND = {
   positioning: 'Personal Agentic AI',
   slogan: 'Everyone deserves a Chief of Staff.',
   signature: 'Consider it arranged.',
-  pillars: 'Intelligence. Initiative. Execution.',
+  pillars: 'QÉRA KNOWS. QÉRA MANAGES. QÉRA DELIVERS.',
   endorsement: 'Powered by Quintara.',
   ask: 'What would you like me to handle?',
   proceed: 'Shall I proceed?',
@@ -245,7 +245,7 @@ export const splitInputSchema = z.object({
 export interface Split { id: string; title: string; totalMinor: number; currency: string; guests: { name: string; shareMinor: number; paid: boolean }[]; createdAt: string }
 
 /* ---------- Plans and rates ---------- */
-export interface QeraPlan { key: 'essential' | 'plus' | 'elite' | 'enterprise'; name: string; priceMinor: number | null; period: string; features: string[]; includedWith: string; status: 'proposed' | 'approved' | 'active' | 'retired'; approvedAt: string | null }
+export interface QeraPlan { key: 'essential' | 'plus' | 'elite' | 'enterprise'; name: string; priceMinor: number | null; period: string; features: string[]; includedWith: string; status: 'proposed' | 'approved' | 'active' | 'retired'; approvedAt: string | null; limits?: Record<string, number | boolean> }
 export interface FxRate { currency: string; zarPerUnit: number; asOf: string }
 
 /* ---------- Lens ---------- */

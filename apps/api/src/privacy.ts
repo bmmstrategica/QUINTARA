@@ -123,6 +123,10 @@ export async function closeMyAccount(db: Db, ctx: RequestContext, payments: Paym
     await tx.query('DELETE FROM whatsapp_links WHERE user_id = $1', [session.userId]);
     await tx.query('DELETE FROM calendar_events WHERE user_id = $1', [session.userId]);
     await tx.query('DELETE FROM calendar_connections WHERE user_id = $1', [session.userId]);
+    // And stops reading their Gmail and Google Calendar (the tokens are deleted; Google keeps nothing of QÉRA's).
+    await tx.query('DELETE FROM qera_google_accounts WHERE user_id = $1', [session.userId]);
+    await tx.query('DELETE FROM qera_email_items WHERE user_id = $1', [session.userId]);
+    await tx.query('DELETE FROM qera_email_drafts WHERE user_id = $1', [session.userId]);
     // Nothing more is pushed to their phones, and no renewal is charged: the card is forgotten here and at the provider.
     await tx.query('DELETE FROM push_devices WHERE user_id = $1', [session.userId]);
     await tx.query('UPDATE members SET auto_renew = false WHERE id = $1', [session.memberId]);
@@ -159,6 +163,11 @@ export async function eraseAccount(db: Db, userId: string, actorUserId: string |
     await tx.query('DELETE FROM whatsapp_links WHERE user_id = $1', [userId]);
     await tx.query('DELETE FROM calendar_events WHERE user_id = $1', [userId]);
     await tx.query('DELETE FROM calendar_connections WHERE user_id = $1', [userId]);
+    await tx.query('DELETE FROM qera_google_accounts WHERE user_id = $1', [userId]);
+    await tx.query('DELETE FROM qera_email_items WHERE user_id = $1', [userId]);
+    await tx.query('DELETE FROM qera_email_drafts WHERE user_id = $1', [userId]);
+    await tx.query('DELETE FROM qera_agenda_requests WHERE user_id = $1', [userId]);
+    await tx.query('DELETE FROM qera_subscriptions WHERE user_id = $1', [userId]);
     await tx.query('DELETE FROM push_devices WHERE user_id = $1', [userId]);
     await tx.query('DELETE FROM push_settings WHERE user_id = $1', [userId]);
     await tx.query('DELETE FROM payment_methods WHERE user_id = $1', [userId]);

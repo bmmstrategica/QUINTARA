@@ -196,7 +196,7 @@ async function sync(db: Db, cfg: CalendarConfig, userId: string, row: { provider
     events = readIcs(await cfg.fetcher(url), from, to, zone);
   }
   await db.tx(async (tx) => {
-    await tx.query('DELETE FROM calendar_events WHERE user_id = $1', [userId]);
+    await tx.query(`DELETE FROM calendar_events WHERE user_id = $1 AND uid NOT LIKE 'google:%'`, [userId]);
     for (const e of events) {
       // With titles off, only the busy time is kept: nothing about what the meeting is or where.
       await tx.query('INSERT INTO calendar_events (user_id, uid, starts_at, ends_at, all_day, title, location) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING',
@@ -268,7 +268,7 @@ export async function disconnectCalendar(db: Db, ctx: RequestContext): Promise<v
   const session = requireMember(ctx, 'qera.use');
   await db.tx(async (tx) => {
     const gone = await tx.query('DELETE FROM calendar_connections WHERE user_id = $1 RETURNING user_id', [session.userId]);
-    await tx.query('DELETE FROM calendar_events WHERE user_id = $1', [session.userId]);
+    await tx.query(`DELETE FROM calendar_events WHERE user_id = $1 AND uid NOT LIKE 'google:%'`, [session.userId]);
     if (gone[0]) {
       await tx.query(`INSERT INTO consent_events (user_id, consent_key, granted) VALUES ($1, 'calendar', false)`, [session.userId]);
       await audit(tx, session.userId, 'calendar.disconnected', 'user', session.userId);

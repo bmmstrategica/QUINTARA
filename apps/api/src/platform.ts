@@ -18,6 +18,7 @@ import type { RequestContext } from './context.ts';
 import type { Db, Queryable, Row } from './db.ts';
 import { forbidden, HttpError, notFound, validation } from './errors.ts';
 import { matchProviders } from './city.ts';
+import { featureMap, hasFeature, planFor, updateControl } from './features.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
@@ -39,55 +40,30 @@ const log = (db: Queryable, userId: string, kind: string, text: string) => db.qu
 /* ---------- Plans: which QÉRA plan a person has (existing plans and prices unchanged) ---------- */
 
 export async function planOf(db: Queryable, ctx: RequestContext): Promise<PlanKey> {
-  // A guest's QÉRA plan follows the membership they hold now (Plus or Passport: Plus; Residency: Elite).
-  if (!ctx.session) {
-    if (!ctx.userId) return 'essential';
-    const held = (await db.query<{ category: string }>(`SELECT p.category FROM memberships m JOIN membership_products p ON p.id = m.product_id
-      LEFT JOIN membership_holders h ON h.membership_id = m.id LEFT JOIN users u ON lower(u.email) = lower(h.email)
-      WHERE (m.user_id = $1 OR u.id = $1) AND m.status IN ('active', 'complimentary', 'expiring') AND (m.ends_at IS NULL OR m.ends_at > now())`, [ctx.userId]));
-    const cats = new Set(held.map((h) => h.category));
-    return cats.has('private_residency') ? 'elite' : cats.has('corporate') ? 'enterprise' : cats.has('plus') || cats.has('passport') ? 'plus' : 'essential';
-  }
-  const tier = (await db.query<{ name: string }>('SELECT t.name FROM members m JOIN membership_tiers t ON t.id = m.tier_id WHERE m.id = $1', [ctx.session.memberId]))[0]?.name ?? '';
-  const t = tier.toLowerCase();
-  if (/private|charter|international|resident|elite/.test(t)) return 'elite';
-  if (/plus/.test(t)) return 'plus';
-  return 'elite';
+  return planFor(db, ctx);
 }
 
-/* ---------- Feature flags ---------- */
+/* ---------- Feature flags (the decision lives in features.ts) ---------- */
 
-const toFlag = (r: Row): FeatureFlag => ({ key: r.key as QeraFeature, enabled: Boolean(r.enabled), audience: r.audience as FeatureFlag['audience'], note: r.note as string, updatedAt: iso(r.updated_at)! });
 export async function listFlags(db: Queryable): Promise<FeatureFlag[]> {
-  const rows = (await db.query('SELECT * FROM qera_features')).map(toFlag);
+  const rows = (await db.query('SELECT * FROM qera_features')).map((r: Row): FeatureFlag => ({ key: r.key as QeraFeature, enabled: Boolean(r.enabled), audience: r.audience as FeatureFlag['audience'], note: r.note as string, updatedAt: iso(r.updated_at)! }));
   return QERA_FEATURES.map((k) => rows.find((f) => f.key === k)).filter((f): f is FeatureFlag => Boolean(f));
 }
-/** The features this person can use now: the flag is on, they are in its audience, and their plan includes it. */
+/** The features this person can use now (stage, plan, city and category, as the Admin Console sets them). */
 export async function featuresFor(db: Queryable, ctx: RequestContext): Promise<Record<QeraFeature, boolean>> {
-  const flags = await listFlags(db);
-  const plan = await planOf(db, ctx);
-  const staff = isStaff(ctx), member = Boolean(ctx.session);
-  const out = {} as Record<QeraFeature, boolean>;
-  for (const k of QERA_FEATURES) {
-    const f = flags.find((x) => x.key === k);
-    const inAudience = !f ? false : f.audience === 'everyone' || (f.audience === 'members' && (member || staff)) || (f.audience === 'staff' && staff);
-    out[k] = Boolean(f?.enabled && inAudience && (staff || ENTITLEMENTS[plan].includes(k)));
-  }
-  return out;
+  const map = await featureMap(db, ctx);
+  return Object.fromEntries(QERA_FEATURES.map((k) => [k, Boolean(map[k])])) as Record<QeraFeature, boolean>;
 }
 export async function requireFeature(db: Queryable, ctx: RequestContext, key: QeraFeature): Promise<void> {
-  if (!(await featuresFor(db, ctx))[key]) throw forbidden(key === 'command' ? 'QÉRA Command comes with Quintara membership.' : 'This part of QÉRA is not available to you yet.');
+  if (!(await hasFeature(db, ctx, key))) throw forbidden(key === 'command' ? 'Multi-step instructions come with QÉRA Plus and Executive.' : 'This part of QÉRA is not available to you yet.');
 }
+/** The older switch (on or off, and who): kept for the console's earlier calls; the stage follows it. */
 export async function updateFlag(db: Db, ctx: RequestContext, key: string, body: unknown): Promise<FeatureFlag> {
-  const staffId = requireStaff(ctx, 'admin.qera.view');
-  if (!ctx.staffRoles.some((r) => ['admin', 'ceo', 'executive_admin'].includes(r))) throw forbidden('Only administrators release features.');
   const b = (body ?? {}) as { enabled?: unknown; audience?: unknown };
-  const audience = b.audience === 'everyone' || b.audience === 'members' || b.audience === 'staff' ? b.audience : null;
-  const enabled = typeof b.enabled === 'boolean' ? b.enabled : null;
-  const row = (await db.query('UPDATE qera_features SET enabled = coalesce($2, enabled), audience = coalesce($3, audience), updated_by = $4, updated_at = now() WHERE key = $1 RETURNING *', [key, enabled, audience, staffId]))[0];
-  if (!row) throw notFound('There is no such feature.');
-  await audit(db, staffId, 'qera.feature_updated', 'qera_feature', null, { key, enabled, audience });
-  return toFlag(row);
+  const stage = b.enabled === false ? 'off' : b.audience === 'staff' ? 'internal' : b.enabled === true || b.audience ? 'live' : undefined;
+  const categories = b.audience === 'members' ? ['member', 'staff'] : b.audience === 'everyone' ? [] : undefined;
+  await updateControl(db, ctx, key, { ...(stage ? { stage } : {}), ...(categories ? { categories } : {}) });
+  return (await listFlags(db)).find((f) => f.key === key) ?? (() => { throw notFound('There is no such feature.'); })();
 }
 
 /* ---------- Personas and onboarding ---------- */

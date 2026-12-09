@@ -3,7 +3,8 @@
  * every permission, visibility and capacity rule applies to QÉRA exactly as it does to the member's own taps.
  * See packages/domain/src/qera.ts for the rules that keep it safe.
  */
-import { BOOKING_STATUS_LABEL, can, leadTimeLabel, MEMORY_KIND_LABEL, packagePriceLabel, composeItinerary, CONCIERGE_SPECIALIST, formatDateTime, formatMoney, QERA_TOOLS, qeraMessageSchema, qeraTurn, RELATIONSHIP_MANAGER, FRESHNESS_LABEL, PROVIDER_CATEGORIES } from '@quintara/domain';
+import { featureMap } from './features.ts';
+import { toolCapability, BOOKING_STATUS_LABEL, can, leadTimeLabel, MEMORY_KIND_LABEL, packagePriceLabel, composeItinerary, CONCIERGE_SPECIALIST, formatDateTime, formatMoney, QERA_TOOLS, qeraMessageSchema, qeraTurn, RELATIONSHIP_MANAGER, FRESHNESS_LABEL, PROVIDER_CATEGORIES } from '@quintara/domain';
 import type { Permission, QeraAudience, QeraCityIntel, QeraMembershipInfo, QeraExperience, QeraFact, QeraModel, QeraPartner, QeraService, QeraThread, QeraToolbox, QeraToolName, QeraUsage } from '@quintara/domain';
 import { createRequest } from './concierge.ts';
 import { audit, requireMember } from './context.ts';
@@ -317,7 +318,10 @@ export async function sendMessage(db: Db, ctx: RequestContext, model: QeraModel,
   const settings = await loadSettings(db);
   // A gateway is bound to this person, so its calls are counted and limited per member.
   const bound = 'forUser' in model && typeof (model as GatewayQeraModel).forUser === 'function' ? (model as GatewayQeraModel).forUser(session.userId) : model;
-  const turn = await qeraTurn(bound, toolbox(db, ctx, payments, marketId, settings), parsed.data.text, session.audience, history);
+  // Only the tools of capabilities that are on for this person are offered: paused ones never reach the model.
+  const on = await featureMap(db, ctx);
+  const box = Object.fromEntries(Object.entries(toolbox(db, ctx, payments, marketId, settings)).filter(([name]) => on[toolCapability(name as QeraToolName)] !== false)) as QeraToolbox;
+  const turn = await qeraTurn(bound, box, parsed.data.text, session.audience, history);
   const answeredBy = 'lastModel' in bound ? (bound as { lastModel: string }).lastModel : model.name;
   for (const tool of turn.used) await audit(db, session.userId, 'qera.tool_used', 'user', session.userId, { tool, model: answeredBy });
   if (turn.proposal) {

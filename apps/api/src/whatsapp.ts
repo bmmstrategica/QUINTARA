@@ -28,6 +28,7 @@ import { GUEST_LIMIT_MESSAGE } from './guests.ts';
 import { resolveMarket } from './markets.ts';
 import type { PaymentProvider } from './payments.ts';
 import { decideProposal, getThread, sendMessage } from './qera.ts';
+import { anyoneHas } from './features.ts';
 
 /* ---------- Sending ---------- */
 
@@ -192,6 +193,8 @@ const ownLimiter = new MemoryRateLimiter();
 
 /** Handles one delivery. Errors are logged by the caller; WhatsApp is always answered 200 so it does not resend. */
 export async function handleDelivery(deps: WhatsAppDeps, body: unknown): Promise<void> {
+  // QÉRA on WhatsApp is paused unless switched on in the Admin Console: deliveries are acknowledged and left unread.
+  if (!(await anyoneHas(deps.db, 'whatsapp'))) return;
   for (const message of readDelivery(body)) {
     // Each message once, however often WhatsApp delivers it.
     const fresh = await deps.db.query(`INSERT INTO whatsapp_events (wamid, direction, kind) VALUES ($1, 'in', $2) ON CONFLICT (wamid) DO NOTHING RETURNING id`, [message.id, message.button ? 'button' : message.text !== null ? 'text' : 'other']);

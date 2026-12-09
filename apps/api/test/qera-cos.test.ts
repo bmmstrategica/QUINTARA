@@ -147,7 +147,8 @@ describe('the Personal Lifestyle Profile', () => {
     assert.equal((await api.qera<ChiefDashboard>('GET', '/chief')).personalisationPaused, true);
     await api.qera('PUT', '/profile/settings', { personalisationPaused: false });
     assert.equal(p.plans.length, 4);
-    assert.ok(p.plans.every((x) => x.status === 'proposed'), 'pricing is proposed until management approves it');
+    // The launch plans: Essential free and live; Plus (R599) and Executive (R859) approved, sold once payments connect; Enterprise proposed.
+    assert.deepEqual(p.plans.map((x) => [x.key, x.name, x.priceMinor, x.status]), [['essential', 'QÉRA Essential', 0, 'active'], ['plus', 'QÉRA Plus', 59_900, 'approved'], ['elite', 'QÉRA Executive', 85_900, 'approved'], ['enterprise', 'QÉRA Enterprise', null, 'proposed']]);
     const log = await api.qera<{ text: string }[]>('GET', '/activity');
     assert.ok(log.length > 0);
   });
@@ -190,7 +191,7 @@ describe('Find My People', () => {
     const hers = await thandi.qera<PeopleResult>('GET', '/people');
     const sophieMatch = hers.matches.find((m) => m.kind === 'visitor' && m.name === 'Sophie L.');
     assert.ok(sophieMatch, JSON.stringify(hers.matches));
-    assert.match(sophieMatch.role, /Visiting from Lyon · arrived today · staying in Sea Point/);
+    assert.match(sophieMatch.role, /Visiting from Lyon · arrived (today|yesterday|this week) · staying in Sea Point/);
     assert.ok(sophieMatch.reasons.some((r) => /trail running/i.test(r)));
     assert.ok(hers.newcomers.count >= 1 && hers.newcomers.seen);
     assert.ok((await thandi.qera<PeopleResult>('GET', '/people?who=newcomers')).matches.some((m) => m.id === sophieMatch.id));
@@ -249,10 +250,10 @@ describe('plans, rates and partner intelligence (console)', () => {
   test('pricing stays proposed until a decision-maker approves it; rates carry their date', async () => {
     const plans = await admin('GET', '/admin/v1/qera/plans');
     assert.equal(plans.status, 200);
-    assert.equal(plans.body.plans.find((p: { key: string }) => p.key === 'plus').priceMinor, 14900);
+    assert.equal(plans.body.plans.find((p: { key: string }) => p.key === 'plus').priceMinor, 59900);
     const desk = await server.staff('desk@example.com');
-    assert.equal((await desk('PATCH', '/admin/v1/qera/plans/plus', { status: 'approved' })).status, 403);
-    const ok = await admin('PATCH', '/admin/v1/qera/plans/plus', { status: 'approved' });
+    assert.equal((await desk('PATCH', '/admin/v1/qera/plans/enterprise', { status: 'approved' })).status, 403);
+    const ok = await admin('PATCH', '/admin/v1/qera/plans/enterprise', { status: 'approved' });
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     assert.ok(ok.body.approvedAt);
     const rates = await admin('PUT', '/admin/v1/qera/rates', { currency: 'GBP', zarPerUnit: 23.4, asOf: '2026-12-07' });

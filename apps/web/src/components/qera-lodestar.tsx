@@ -5,6 +5,7 @@
  * opening, what QÉRA does, an example conversation, the connections, the story of the symbol and the trust promises.
  * The working conversation itself stays in app/qera/page.tsx; these sections ask it questions through `askQera`.
  */
+import { useQeraFeatures } from './qera-features';
 import Link from 'next/link';
 import { useId } from 'react';
 import { CONCIERGE_SPECIALIST, SECTION_DEFAULTS } from '@quintara/domain';
@@ -168,9 +169,11 @@ function ConnectionCard({ kind, connected, who, perms, href, action }: { kind: '
 export function Connections({ signedIn, member }: { signedIn: boolean; member: boolean }) {
   const calendar = useResource((api) => (member ? api.getCalendar().catch(() => null) : Promise.resolve(null)), [member]);
   const whatsapp = useResource((api) => (signedIn ? api.getWhatsApp().catch(() => null) : Promise.resolve(null)), [signedIn]);
+  void member;
   const cal = calendar.data?.connection ?? null;
   const wa = whatsapp.data ?? null;
   const waLinked = wa?.status === 'linked';
+  const { on } = useQeraFeatures();
   const since = (iso: string | null | undefined) => (iso ? ` · since ${new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : '');
   return (
     <section className="band lsx-sec" id="lsx-conn" aria-labelledby="lsx-conn-title">
@@ -178,11 +181,11 @@ export function Connections({ signedIn, member }: { signedIn: boolean; member: b
       <div className="lsx-conns">
         <ConnectionCard kind="cal" connected={Boolean(cal)} who={cal ? `${cal.label}${since(cal.connectedAt)}` : null}
           perms={[['See when you’re free', 'Busy and free times only, never event details'], ['Add your Quintara plans', 'Bookings, tickets and itineraries you confirm']]}
-          href={member ? '/qera/calendar' : signedIn ? '/apply' : '/sign-in'} action={!signedIn ? 'Sign in to connect' : !member ? 'For members' : cal ? 'Manage' : 'Connect your calendar'} />
-        {/* Always shown, as the mockup. Until Quintara's WhatsApp number is live, Connect WhatsApp opens the page that says so. */}
-        <ConnectionCard kind="wa" connected={waLinked} who={waLinked && wa?.numberMasked ? `Number ending ${wa.numberMasked.slice(-4)}` : null}
+          href={signedIn ? '/qera/profile#connections' : '/sign-in'} action={!signedIn ? 'Sign in to connect' : cal ? 'Manage' : 'Connect Google Calendar'} />
+        {/* WhatsApp is paused for launch; its card returns when it is switched on in the Admin Console. */}
+        {on('whatsapp') ? <ConnectionCard kind="wa" connected={waLinked} who={waLinked && wa?.numberMasked ? `Number ending ${wa.numberMasked.slice(-4)}` : null}
           perms={[['Chat with QÉRA on WhatsApp', 'It still asks before it books, buys or sends'], ['Confirmations and reminders', 'From Quintara’s verified business account']]}
-          href={signedIn ? '/qera/whatsapp' : '/sign-in'} action={!signedIn ? 'Sign in to connect' : waLinked ? 'Manage' : 'Connect WhatsApp'} />
+          href={signedIn ? '/qera/whatsapp' : '/sign-in'} action={!signedIn ? 'Sign in to connect' : waLinked ? 'Manage' : 'Connect WhatsApp'} /> : null}
       </div>
       <p className="secure"><LIcon name="shield" /><span>Quintara keeps an access token, never your passwords. Nothing is shared with members or partners, and every change is recorded in your activity below.</span></p>
     </section>

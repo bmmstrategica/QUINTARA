@@ -17,7 +17,8 @@ let server: TestServer;
 let admin: Awaited<ReturnType<TestServer['staff']>>;
 let products: MembershipProduct[];
 const byKey = (k: string) => products.find((p) => p.key === k)!;
-const today = () => new Date().toISOString().slice(0, 10);
+// Today in Cape Town (purchases are dated in South African time, which is ahead of UTC late in the evening).
+const today = () => new Date(Date.now() + 2 * 3_600_000).toISOString().slice(0, 10);
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 before(async () => {
   server = await startServer();

@@ -10,10 +10,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { scenePath, sceneFor } from '@quintara/design-tokens';
 import { useAction, useResource, useSession } from '@quintara/app-core';
-import { QERA_BRAND } from '@quintara/domain';
+import { QERA_BRAND, QERA_NAV } from '@quintara/domain';
 import type { CosCard, CosStatus, LensResult } from '@quintara/domain';
 import { Photo, mediaUrl } from './media';
 import { QeraMark } from './qera-lodestar';
+import { useQeraFeatures } from './qera-features';
 import { focusStyle } from './scene';
 
 /* ---------- Icons ---------- */
@@ -40,6 +41,7 @@ const P: Record<string, ReactNode> = {
   city: <><path d="M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7M3 20h18" /></>,
   life: <><rect x="5" y="4" width="14" height="16" rx="2" /><path d="m8.5 9.5 1.5 1.5 3-3M8.5 15.5h7" /></>,
   resolve: <path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" />,
+  mail: <><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4 7 8 6 8-6" /></>,
   speaker: <><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>,
 };
 export function Ic({ name, size = 20 }: { name: keyof typeof P | string; size?: number }) {
@@ -220,39 +222,53 @@ export function LensSheet({ onClose }: { onClose: () => void }) {
 }
 
 /* ---------- The shell ---------- */
-const MEMBER_NAV: [string, string, string][] = [['/qera', 'Today', 'today'], ['/qera/ask', 'Ask QÉRA', 'chat'], ['/qera/life', 'Life Manager', 'life'], ['/qera/resolve', 'Resolve', 'resolve'], ['/qera/city', 'City', 'city'], ['/qera/plan', 'Plan', 'plan'], ['/qera/discover', 'Discover', 'compass'], ['/qera/radar', 'Radar & Autopilot', 'radar'], ['/qera/people', 'Find my people', 'users'], ['/qera/profile', 'Profile & privacy', 'user']];
 const PARTNER_NAV: [string, string, string][] = [['/qera/partner', 'QÉRA for partners', 'chart']];
-const GUEST_NAV: [string, string, string][] = [['/qera', 'Welcome to Cape Town', 'globe'], ['/qera/ask', 'Ask QÉRA', 'chat'], ['/qera/life', 'Journey & Life', 'life'], ['/qera/resolve', 'Resolve', 'resolve'], ['/qera/city', 'City', 'city'], ['/qera/plan', 'Plan', 'plan'], ['/qera/discover', 'Discover', 'compass'], ['/qera/people', 'Find my people', 'users'], ['/qera/profile', 'Profile & privacy', 'user']];
+const PAUSED_SCREENS: [string, string[], string][] = [
+  ['/qera/radar', ['radar', 'autopilot'], 'Radar and Autopilot'], ['/qera/plan', ['documents'], 'Plans and itineraries'], ['/qera/documents', ['documents'], 'Plans and itineraries'], ['/qera/whatsapp', ['whatsapp'], 'QÉRA on WhatsApp'],
+];
+function Paused({ label }: { label: string }) {
+  return (
+    <div className="cos-page"><div className="cos-card cos-stack">
+      <p className="kick">Resting for now</p><h2>{label}</h2>
+      <p>QÉRA is focusing on what matters most first: your day, your agenda, your email, your assignments, your lifestyle and your city. {label} will return in a later update.</p>
+      <div className="cos-row"><Link className="btn small" href="/qera">Today</Link><Link className="btn quiet small" href="/qera/assignments">Assignments</Link></div>
+    </div></div>
+  );
+}
 
 export function CosShell({ children }: { children: ReactNode }) {
   const { session, guest, status } = useSession();
   const path = usePathname();
   const [voice, setVoice] = useState(false);
   const signedIn = Boolean(session || guest);
+  const { data: mine, on } = useQeraFeatures();
   const partners = useResource((api) => (signedIn ? api.qera<{ partners: { id: string; name: string }[] }>('GET', '/partner') : Promise.resolve({ partners: [] })), [signedIn]);
   const partnerOf = partners.data?.partners ?? [];
   useEffect(() => { const open = () => setVoice(true); window.addEventListener('qera:voice', open); return () => window.removeEventListener('qera:voice', open); }, []);
   if (status !== 'ready' || (!session && !guest)) return <>{children}</>;
   const member = Boolean(session);
-  // An account Quintara has invited for a partner also sees QÉRA for partners, first.
-  const nav = [...(partnerOf.length ? PARTNER_NAV : []), ...(member ? MEMBER_NAV : GUEST_NAV)];
+  // The launch navigation, showing only what is switched on for this person. A partner's account sees QÉRA for partners first.
+  const nav: [string, string, string][] = [...(partnerOf.length ? PARTNER_NAV : []), ...QERA_NAV.filter((n) => !n.feature || on(n.feature)).map((n): [string, string, string] => [n.href, n.label, n.icon])];
   const at = (href: string) => (href === '/qera' ? path === '/qera' : path.startsWith(href));
+  // Screens of capabilities paused for launch say so, rather than failing; they come back when switched on.
+  const pausedRoute = PAUSED_SCREENS.find(([prefix, keys]) => path.startsWith(prefix) && keys.every((k) => mine && !on(k)));
+  const paused = pausedRoute ? pausedRoute[2] : null;
   const first = (session?.fullName ?? guest?.fullName ?? '').split(' ')[0];
   return (
     <div className="cos">
       <aside className="cos-rail" aria-label="QÉRA">
         <Link href="/qera" className="cos-brand"><QeraMark size={44} /><div><b>QÉRA</b><small>{QERA_BRAND.tagline}</small></div></Link>
-        <p className="cos-sm muted">{first ? <>Hello, {first}.<br /></> : null}<span className="dim">{member ? `${session!.tierName} · QÉRA is included` : 'Quintara Access · QÉRA Essential'}{partnerOf.length ? <><br />Partner Portal · {partnerOf.map((p) => p.name).join(', ')}</> : null}</span></p>
+        <p className="cos-sm muted">{first ? <>Hello, {first}.<br /></> : null}<span className="dim">{member ? `${session!.tierName} · ${mine?.planName ?? 'QÉRA'} included` : mine?.planName ?? 'QÉRA Essential'}{partnerOf.length ? <><br />Partner Portal · {partnerOf.map((p) => p.name).join(', ')}</> : null}</span></p>
         <nav className="cos-nav" aria-label="QÉRA sections">
           {nav.map(([href, label, icon]) => <Link key={href} href={href} aria-current={at(href) ? 'page' : undefined}><Ic name={icon} /><span>{label}</span></Link>)}
         </nav>
-        <button type="button" className="btn quiet small" onClick={() => setVoice(true)}><Ic name="mic" size={16} /> Speak to QÉRA</button>
+        {on('voice') ? <button type="button" className="btn quiet small" onClick={() => setVoice(true)}><Ic name="mic" size={16} /> Speak to QÉRA</button> : null}
         <div className="cos-foot"><span className="pillars">{QERA_BRAND.pillars}</span><span>{QERA_BRAND.endorsement}</span></div>
       </aside>
-      <div className="cos-main">{children}</div>
+      <div className="cos-main">{paused ? <Paused label={paused} /> : children}</div>
       <nav className="cos-tabs" aria-label="QÉRA sections on this screen">
-        {nav.map(([href, label, icon]) => <Link key={href} href={href} aria-current={at(href) ? 'page' : undefined}><Ic name={icon} size={16} /><span>{label.replace(' & privacy', '').replace('Welcome to Cape Town', 'Welcome')}</span></Link>)}
-        <button type="button" onClick={() => setVoice(true)} aria-label="Speak to QÉRA"><Ic name="mic" size={16} /></button>
+        {nav.map(([href, label, icon]) => <Link key={href} href={href} aria-current={at(href) ? 'page' : undefined}><Ic name={icon} size={16} /><span>{label.replace('City Intelligence', 'City').replace('Find My People', 'People')}</span></Link>)}
+        {on('voice') ? <button type="button" onClick={() => setVoice(true)} aria-label="Speak to QÉRA"><Ic name="mic" size={16} /></button> : null}
       </nav>
       {voice ? <VoiceOverlay onClose={() => setVoice(false)} /> : null}
     </div>

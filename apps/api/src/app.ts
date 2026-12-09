@@ -70,6 +70,8 @@ import { registerPeopleRoutes } from './people-routes.ts';
 import { registerOperationsRoutes } from './operations-routes.ts';
 import { registerQeraCosRoutes } from './qera-cos-routes.ts';
 import { registerPlatformRoutes } from './platform-routes.ts';
+import { registerFeatureGate } from './features.ts';
+import { registerQeraLaunchRoutes } from './qera-launch-routes.ts';
 import { registerMembershipRoutes } from './membership-routes.ts';
 import * as calendar from './calendar.ts';
 import type { CalendarConfig } from './calendar.ts';
@@ -108,6 +110,8 @@ export interface AppConfig {
   qeraModel?: QeraModel;
   /** Hosted model providers with keys on the server. None: QÉRA runs on the rule-based model alone. */
   llmProviders?: Partial<Record<ProviderName, LlmProvider>>;
+  /** Gmail and Google Calendar for QÉRA (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET); without it, connecting says it is coming soon. */
+  google?: import('./google.ts').GoogleConfig | null;
   /** How QÉRA searches the internet for things beyond Quintara. None: QÉRA keeps to what Quintara offers. */
   webSearch?: WebSearch | null;
   /** Messages to QÉRA allowed per member per minute. */
@@ -231,6 +235,8 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
     const asked = request.headers[MARKET_HEADER];
     request.ctx.marketId = await markets.resolveMarket(db, request.ctx, typeof asked === 'string' ? asked.slice(0, 80) : undefined);
   });
+  // QÉRA capabilities switched off in the Admin Console are refused here, whatever route asks for them.
+  registerFeatureGate(app, db);
 
   // Every request by a member of staff to the console is kept in the staff activity log, once answered.
   app.addHook('onResponse', async (request, reply) => {
@@ -891,6 +897,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   registerOperationsRoutes(app, db);
   registerQeraCosRoutes(app, db, config.llmProviders ?? {}, { email: config.email, webUrl: config.webUrl });
   registerPlatformRoutes(app, db);
+  registerQeraLaunchRoutes(app, db, { google: config.google ?? null, providers: config.llmProviders ?? {}, webUrl: config.webUrl ?? 'http://localhost:3000' });
   registerMembershipRoutes(app, db, config.payments, config.webUrl);
   app.get('/admin/v1/insights/export', async (request, reply) => {
     const csv = await insights.insightsCsv(db, request.ctx, request.query);

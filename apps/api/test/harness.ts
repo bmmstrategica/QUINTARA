@@ -33,7 +33,7 @@ export interface TestServer {
 }
 
 /** A real API on an in-memory PostgreSQL, called through the same HTTP client the apps use. */
-export async function startServer(overrides: Partial<import('../src/app.ts').AppConfig> = {}, options: { db?: Db; prepared?: boolean } = {}): Promise<TestServer> {
+export async function startServer(overrides: Partial<import('../src/app.ts').AppConfig> = {}, options: { db?: Db; prepared?: boolean; launchFeatures?: boolean } = {}): Promise<TestServer> {
   // An in-memory PostgreSQL by default; a real one when the test passes it (see freshPostgres), or for every test when
   // TEST_ALL_ON_POSTGRES=1 (with TEST_DATABASE_URL), so the whole suite can be run on a real server.
   const own = !options.db && process.env.TEST_ALL_ON_POSTGRES === '1' ? await freshPostgres() : null;
@@ -42,6 +42,8 @@ export async function startServer(overrides: Partial<import('../src/app.ts').App
   if (!options.prepared) {
     await migrate(db);
     await seed(db);
+    // QÉRA's paused capabilities stay fully tested: every feature is on unless a test asks for the launch settings.
+    if (!options.launchFeatures) await db.query(`UPDATE qera_features SET stage = 'live', enabled = true WHERE key IN ('documents', 'web_research', 'lens', 'autopilot', 'radar', 'splits', 'whatsapp', 'journey', 'landing', 'work_anywhere')`);
   }
   // TEST_AS_APP_ROLE=1 (with TEST_ALL_ON_POSTGRES): the owner sets up the database, the API then connects as the
   // restricted role production uses (app-role.ts), so every test shows the role has what the API needs.

@@ -14,13 +14,15 @@ import type { ChiefDashboard, CosApproval, CosLine, CosStatus } from '@quintara/
 import { Card, Ic, LensSheet, openVoice, speak, Status } from './cos';
 import { QeraMark } from './qera-lodestar';
 import { ActionError } from './states';
+import { AgendaPanel, CommsPanel } from './qera-launch';
+import type { BriefExtras } from './qera-launch';
 
 const PART: Record<ChiefDashboard['daypart'], { word: string; sky: string }> = {
   dawn: { word: 'morning', sky: 'dawn' }, day: { word: 'afternoon', sky: 'day' }, dusk: { word: 'evening', sky: 'dusk' }, night: { word: 'evening', sky: 'night' },
 };
 
 export function CosToday() {
-  const dash = useResource((api) => api.qera<ChiefDashboard>('GET', '/chief'));
+  const dash = useResource((api) => api.qera<ChiefDashboard & Partial<BriefExtras>>('GET', '/chief'));
   const [lens, setLens] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 5200); return () => clearTimeout(t); }, [toast]);
@@ -29,8 +31,8 @@ export function CosToday() {
     <div className="cos-page today">
       {!d ? (dash.status === 'error' ? <div className="cos-card"><p>Your briefing could not be prepared just now.</p><button type="button" className="btn small" onClick={dash.reload}>Try again</button></div> : <TodaySkeleton />) : (
         <>
-          <Sky d={d} onLens={() => setLens(true)} />
-          <QuickActions />
+          <Sky d={d} onLens={d.features?.lens ? () => setLens(true) : null} />
+          <QuickActions on={(k) => d.features?.[k] ?? true} />
           <DailyStrip />
           {d.attention.length ? (
             <section className="td-attn" aria-labelledby="td-attn-t">
@@ -49,10 +51,11 @@ export function CosToday() {
                 <li key={p.id}><span className={`td-flag ${p.status}`} aria-hidden="true" /><div><b>{p.title}</b>{p.detail ? <span>{p.detail}</span> : null}</div>{p.href ? <Link href={p.href} aria-label={`Open: ${p.title}`}><Ic name="arrow" size={16} /></Link> : null}</li>
               ))}</ul> : <Empty icon="check" title="A clear desk" text="Reminders, payments due and dates coming up will gather here." action={<Link className="cos-link" href={`/qera/ask?ask=${encodeURIComponent('Remind me to ')}`}>Set a reminder</Link>} />}
             </div>
+            {d.features ? <><AgendaPanel x={d as BriefExtras} /><CommsPanel x={d as BriefExtras} /></> : null}
             <div className="td-panel span-7" id="td-hand">
               <div className="td-ph"><h3>What I’m handling for you</h3>{d.handling.length ? <span className="td-pill">{d.handling.length} in hand</span> : null}</div>
               {d.handling.length ? <ul className="td-hand">{d.handling.map((h) => <Handling key={h.id} h={h} />)}</ul>
-                : <Empty icon="today" title="Nothing in hand yet" text="Delegate a responsibility, or ask me to keep watch for something." action={<><Link className="cos-link" href="/qera/radar">Delegate to QÉRA</Link><Link className="cos-link" href="/qera/radar">Start a watch</Link></>} />}
+                : <Empty icon="today" title="Nothing in hand yet" text="Delegate a responsibility, or ask me to keep watch for something." action={<><Link className="cos-link" href="/qera/assignments">Delegate to QÉRA</Link><Link className="cos-link" href="/qera/ask?ask=Remind%20me%20to%20">Set a reminder</Link></>} />}
             </div>
             <div className="td-panel span-5 arranged">
               <div className="td-ph"><h3>Arranged</h3><span className="td-sig">{QERA_BRAND.signature}</span></div>
@@ -69,7 +72,7 @@ export function CosToday() {
             </section>
           ) : null}
 
-          <footer className="td-foot"><QeraMark size={22} /><span>{QERA_BRAND.pillars}</span><span className="dim">{d.plan ? `${d.plan.name}${d.plan.status !== 'active' ? ' · included with your membership' : ''}` : QERA_BRAND.endorsement}</span></footer>
+          <footer className="td-foot"><QeraMark size={22} /><span>{QERA_BRAND.pillars}</span><span className="dim">{d.planName ?? (d.plan ? d.plan.name : QERA_BRAND.endorsement)}</span></footer>
         </>
       )}
       {lens ? <LensSheet onClose={() => setLens(false)} /> : null}
@@ -80,7 +83,7 @@ export function CosToday() {
 
 /* ---------- The sky: greeting, QÉRA's briefing, and the ask ---------- */
 
-function Sky({ d, onLens }: { d: ChiefDashboard; onLens: () => void }) {
+function Sky({ d, onLens }: { d: ChiefDashboard; onLens: (() => void) | null }) {
   const part = PART[d.daypart];
   const ask = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState('');
@@ -120,7 +123,7 @@ function Sky({ d, onLens }: { d: ChiefDashboard; onLens: () => void }) {
         <input id="td-askq" ref={ask} value={q} onChange={(e) => setQ(e.target.value)} placeholder={`${QERA_BRAND.ask}`} autoComplete="off" maxLength={300} />
         <kbd aria-hidden="true">/</kbd>
         <button type="button" className="ib" onClick={openVoice} aria-label="Speak to QÉRA"><Ic name="mic" /></button>
-        <button type="button" className="ib hide-ph" onClick={onLens} aria-label="Show QÉRA a photo"><Ic name="lens" /></button>
+        {onLens ? <button type="button" className="ib hide-ph" onClick={onLens} aria-label="Show QÉRA a photo"><Ic name="lens" /></button> : null}
         <button className="go" aria-label="Delegate"><span>Delegate</span><Ic name="arrow" size={18} /></button>
       </form>
     </section>
@@ -129,18 +132,18 @@ function Sky({ d, onLens }: { d: ChiefDashboard; onLens: () => void }) {
 
 /* ---------- Quick actions ---------- */
 
-const ACTIONS: [string, string, string, string][] = [
-  ['/qera/plan?kind=day', 'Plan my day', 'Your calendar, and what would fill it well', 'plan'],
-  ['/qera/discover?m=move', 'What’s the move?', 'Worth doing tonight', 'compass'],
-  ['/qera/plan?kind=date', 'Date night', 'A whole evening, in one yes', 'today'],
-  ['/qera/plan?kind=surprise', 'Surprise me', 'Within your budget', 'gift'],
-  ['/qera/discover?m=privileges', 'Privileges', 'What you can use today', 'shield'],
-  ['/qera/radar', 'Delegate', 'Autopilot and Radar', 'radar'],
+const ACTIONS: [string, string, string, string, string][] = [
+  ['/qera/assignments?new=1', 'Delegate', 'Hand something to QÉRA', 'check', 'delegate'],
+  ['/qera/calendar', 'My agenda', 'Meetings, clashes and preparation', 'plan', 'agenda'],
+  ['/qera/inbox', 'Inbox', 'What needs a reply', 'mail', 'communications'],
+  ['/qera/ask?ask=Remind%20me%20to%20', 'Remind me', 'At the right moment', 'today', 'delegate'],
+  ['/qera/discover?m=move', 'What’s the move?', 'Worth doing tonight', 'compass', 'lifestyle'],
+  ['/qera/discover?m=privileges', 'Privileges', 'What you can use today', 'shield', 'concierge'],
 ];
-function QuickActions() {
+function QuickActions({ on }: { on: (key: string) => boolean }) {
   return (
     <nav className="td-actions" aria-label="Quick actions">
-      {ACTIONS.map(([href, title, sub, icon]) => <Link key={href} href={href} className="td-act"><span className="td-act-i"><Ic name={icon} size={20} /></span><b>{title}</b><small>{sub}</small></Link>)}
+      {ACTIONS.filter((a) => on(a[4])).map(([href, title, sub, icon]) => <Link key={href} href={href} className="td-act"><span className="td-act-i"><Ic name={icon} size={20} /></span><b>{title}</b><small>{sub}</small></Link>)}
     </nav>
   );
 }
@@ -179,7 +182,7 @@ function DayTimeline({ d }: { d: ChiefDashboard }) {
         </ol>
       ) : (
         <Empty icon="plan" title="An open day" text={d.calendarConnected ? 'Nothing is scheduled. Shall I suggest something for this evening?' : 'Connect your calendar and your meetings sit here beside what Quintara has booked.'}
-          action={<>{!d.calendarConnected ? <Link className="cos-link" href="/qera/calendar">Connect your calendar</Link> : null}<Link className="cos-link" href="/qera/plan?kind=day">Plan my day</Link></>} />
+          action={<>{!d.calendarConnected ? <Link className="cos-link" href="/qera/calendar">Connect your calendar</Link> : null}<Link className="cos-link" href="/qera/assignments?new=1">Add something for today</Link></>} />
       )}
     </>
   );

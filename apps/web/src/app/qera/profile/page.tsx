@@ -8,6 +8,7 @@ import { formatMoney, MEMORY_KINDS } from '@quintara/domain';
 import type { LifestyleProfile, MemoryKind, QeraActivityItem } from '@quintara/domain';
 import { Ic, Sh, Sheet, Status } from '@/components/cos';
 import { ActionError, ResourceView } from '@/components/states';
+import { GoogleConnect, useQeraFeatures } from '@/components/qera-launch';
 
 const KIND_LABEL: Record<MemoryKind, string> = { dietary: 'Dining and dietary needs', likes: 'Tastes and interests', favourite: 'A favourite', date: 'An important date', person: 'Someone who matters', note: 'A note' };
 
@@ -20,6 +21,7 @@ export default function ProfilePage() {
   const add = useAction(async (api, body: { kind: MemoryKind; label: string; detail: string; date?: string }) => { await api.addQeraMemory(body as never); return true; });
   const clear = useAction(async (api) => { await api.clearQeraMemory(); return true; });
   const [log, setLog] = useState(false);
+  const { data: mine, on } = useQeraFeatures();
   const reload = () => profile.reload();
   return (
     <div className="cos-page">
@@ -69,21 +71,21 @@ export default function ProfilePage() {
               </>
             ) : null}
 
-            <section>
-              <Sh title="Connections"><p>Connect only what you want QÉRA to use.</p></Sh>
+            <section id="connections">
+              <Sh title="Connected accounts"><p>Connect only what you want QÉRA to use. You can disconnect at any time.</p></Sh>
               <div className="cos-list">
+                {on('agenda') || on('communications') ? <GoogleConnect /> : null}
                 {session ? <>
                   <div className="cos-li"><div className="t"><b>Your calendar (Google, Apple or Outlook)</b><span>Meetings in your briefing and Plan my day, by its private address</span></div><Link className="cos-link" href="/qera/calendar">Manage</Link></div>
-                  <div className="cos-li"><div className="t"><b>WhatsApp</b><span>Speak with QÉRA on WhatsApp</span></div><Link className="cos-link" href="/qera/whatsapp">Manage</Link></div>
+                  {on('whatsapp') ? <div className="cos-li"><div className="t"><b>WhatsApp</b><span>Speak with QÉRA on WhatsApp</span></div><Link className="cos-link" href="/qera/whatsapp">Manage</Link></div> : null}
                 </> : null}
                 <div className="cos-li"><div className="t"><b>Voice</b><span>Only while the voice window is open; nothing is recorded or kept</span></div><Status s="confirmed" label="In your browser" /></div>
-                <div className="cos-li"><div className="t"><b>Google and Microsoft sign-in for calendars, and location</b><span>Planned: sign-in instead of a calendar address, and travel times from Google Maps</span></div><Status s="needs_source" label="Coming later" /></div>
               </div>
             </section>
 
             <section>
-              <Sh title="QÉRA plans"><p>{p.myPlan ? `You have QÉRA ${p.myPlan[0]!.toUpperCase()}${p.myPlan.slice(1)}` : ''}</p></Sh>
-              {p.plans.some((x) => x.status !== 'active') ? <div className="cos-banner"><Ic name="shield" size={18} /><span><b>Proposed pricing, subject to management approval.</b> Nothing is charged for QÉRA; for now it comes with your Quintara access.</span></div> : null}
+              <Sh title="QÉRA plans"><p>{mine ? `You have ${mine.planName}${mine.member ? ', with your Quintara membership' : ''}.` : ''}</p></Sh>
+              {p.plans.some((x) => x.status !== 'active') ? <div className="cos-banner"><Ic name="shield" size={18} /><span><b>QÉRA Plus and Executive open for subscription soon.</b> Until then nothing is charged: Essential is free for everyone, and Plus and Executive come with Quintara memberships.</span></div> : null}
               <div className="cos-grid">
                 {p.plans.map((x) => (
                   <div key={x.key} className={`cos-plan tier-${x.key}${p.myPlan === x.key ? ' cur' : ''}`}>

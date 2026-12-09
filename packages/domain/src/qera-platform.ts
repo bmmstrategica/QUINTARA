@@ -310,7 +310,9 @@ export const passProductSchema = z.object({
 });
 
 /* ---------- Feature flags and entitlements ---------- */
-export const QERA_FEATURES = ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass', 'membership_catalogue', 'plus_sales', 'passport_sales', 'residency_sales', 'lifestyle_credits', 'affiliates'] as const;
+export const QERA_FEATURES = ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass', 'membership_catalogue', 'plus_sales', 'passport_sales', 'residency_sales', 'lifestyle_credits', 'affiliates',
+  // The launch capabilities (see qera-launch.ts) and those paused for launch.
+  'agenda', 'communications', 'delegate', 'memory', 'concierge', 'voice', 'lifestyle', 'find_my_people', 'documents', 'web_research', 'lens', 'autopilot', 'radar', 'splits', 'whatsapp'] as const;
 /** Releases that are not QÉRA capabilities but sales channels: not part of any plan's entitlements. */
 const CHANNELS = ['membership_catalogue', 'plus_sales', 'passport_sales', 'residency_sales', 'lifestyle_credits', 'affiliates'] as const;
 export type QeraFeature = (typeof QERA_FEATURES)[number];
@@ -321,11 +323,17 @@ export interface FeatureFlag { key: QeraFeature; enabled: boolean; audience: 'ev
  * prices are unchanged; this only says which of the new capabilities each one opens. Safety is open to all.
  */
 export type PlanKey = 'essential' | 'plus' | 'elite' | 'enterprise';
+const LAUNCH_CORE: QeraFeature[] = ['daily', 'agenda', 'communications', 'delegate', 'memory', 'concierge', 'voice', 'lifestyle', 'find_my_people', 'city_intel', 'onboarding', 'life_manager', 'resolve', 'visitor_pass'];
+const PAUSED: QeraFeature[] = ['documents', 'web_research', 'lens', 'autopilot', 'radar', 'splits', 'whatsapp', 'journey', 'landing', 'work_anywhere'];
+/**
+ * The default entitlements by plan (the Admin Console's per-feature tiers take precedence once set). Every plan has
+ * the launch capabilities; Plus and Executive add multi-step instructions and higher limits.
+ */
 export const ENTITLEMENTS: Record<PlanKey, QeraFeature[]> = {
-  essential: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'visitor_pass', ...CHANNELS],
-  plus: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass', ...CHANNELS],
-  elite: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass', ...CHANNELS],
-  enterprise: ['city_intel', 'onboarding', 'life_manager', 'daily', 'journey', 'landing', 'work_anywhere', 'resolve', 'command', 'visitor_pass', ...CHANNELS],
+  essential: [...LAUNCH_CORE, ...PAUSED, ...CHANNELS],
+  plus: [...LAUNCH_CORE, 'command', ...PAUSED, ...CHANNELS],
+  elite: [...LAUNCH_CORE, 'command', ...PAUSED, ...CHANNELS],
+  enterprise: [...LAUNCH_CORE, 'command', ...PAUSED, ...CHANNELS],
 };
 /** Limits that differ by plan, rather than whole features. */
 export const PLAN_LIMITS: Record<PlanKey, { openCases: number; lifeItems: number; priority: boolean }> = {

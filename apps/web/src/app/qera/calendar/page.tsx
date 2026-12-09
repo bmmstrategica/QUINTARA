@@ -2,17 +2,76 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { useAction, useResource } from '@quintara/app-core';
+import { useAction, useResource, useSession } from '@quintara/app-core';
 import { CALENDAR_PROVIDER_HELP, CALENDAR_PROVIDER_LABEL, CALENDAR_PROVIDERS, formatDateTime } from '@quintara/domain';
 import type { CalendarProvider, CalendarState } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
+import { Ic, Sh } from '@/components/cos';
+import { GoogleConnect } from '@/components/qera-launch';
 
-/** Connecting a calendar to QÉRA, by choice, so the daily brief shows the member's own day. */
-export default function CalendarPage() {
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+interface Agenda { connection: { configured: boolean; connected: boolean; calendar: boolean; error: string | null }; events: Row[]; conflicts: { a: string; b: string; at: string }[]; prep: Row[]; requests: Row[] }
+const at = (iso: string) => new Date(iso).toLocaleString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/** QÉRA Agenda: the week ahead from Google Calendar (or a calendar address), clashes, meeting preparation, and meetings QÉRA proposes for approval. */
+export default function AgendaPage() {
+  const { session } = useSession();
+  const agenda = useResource((api) => api.qera<Agenda>('GET', '/agenda'));
+  return (
+    <div className="cos-page">
+      <Sh kick="QÉRA Agenda" title="Your week"><p>Meetings, clashes and preparation. A meeting QÉRA suggests is added to your calendar only when you approve it.</p></Sh>
+      <ResourceView resource={agenda}>{(a) => <AgendaView a={a} reload={agenda.reload} />}</ResourceView>
+      {session ? <details className="cos-card"><summary>Or connect a calendar by its private address (Apple, Outlook or Google)</summary><AddressCalendar /></details> : null}
+    </div>
+  );
+}
+
+function AgendaView({ a, reload }: { a: Agenda; reload: () => void }) {
+  const propose = useAction(async (api, body: Row) => { await api.qera('POST', '/agenda/requests', body); return true; });
+  const decide = useAction(async (api, id: string, decision: string) => { await api.qera('POST', `/agenda/requests/${id}`, { decision }); return true; });
+  const [open, setOpen] = useState(false);
+  const days = [...new Set(a.events.map((e) => new Date(e.startsAt).toDateString()))];
+  return (
+    <>
+      {!a.connection.calendar ? <div className="cos-card cos-list"><GoogleConnect /></div> : null}
+      {a.conflicts.length ? <div className="cos-banner warn"><Ic name="plan" size={18} /><span>{a.conflicts.map((c) => `${c.a} overlaps ${c.b} (${at(c.at)})`).join('; ')}</span></div> : null}
+      {a.prep.length ? (
+        <section className="cos-card"><h3>Prepared for you</h3>
+          {a.prep.map((p) => <div key={p.id} className="td-prep" style={{ marginBottom: 10 }}><p className="kick">{at(p.startsAt)}{p.location ? ` · ${p.location}` : ''}</p><b>{p.title}</b>
+            {p.attendees.length ? <span className="cos-sm">With {p.attendees.join(', ')}</span> : null}
+            {p.recentEmails.length ? <span className="cos-sm muted">Recent emails: {p.recentEmails.join(' · ')}</span> : null}
+            {p.remembered.length ? <span className="cos-sm muted">You asked me to remember: {p.remembered.join(' · ')}</span> : null}
+            {p.openTasks.length ? <span className="cos-sm muted">Open: {p.openTasks.join(' · ')}</span> : null}</div>)}
+        </section>
+      ) : null}
+      {a.requests.length ? <section className="cos-card"><h3>Waiting for your yes</h3>{a.requests.map((r) => <div key={r.id} className="as-item"><Ic name="plan" /><div><b>{r.title}</b><small>{at(r.startsAt)}{r.attendees.length ? ` · invites ${r.attendees.join(', ')}` : ''}{r.conflicts ? ` · clashes with ${r.conflicts}` : ''}</small></div>
+        <div className="cos-row"><button type="button" className="btn small" disabled={decide.pending} onClick={async () => { if (await decide.run(r.id, 'approve')) reload(); }}>Add to calendar</button><button type="button" className="btn quiet small" onClick={async () => { if (await decide.run(r.id, 'cancel')) reload(); }}>No</button></div></div>)}</section> : null}
+      <section className="cos-card">
+        <div className="cos-row spread"><h3>The next seven days</h3><button type="button" className="btn quiet small" onClick={() => setOpen(!open)}><Ic name="plus" size={16} /> Schedule a meeting</button></div>
+        {open ? (
+          <form className="cos-stack" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const start = new Date(String(f.get('start'))); const end = new Date(start.getTime() + Number(f.get('minutes')) * 60_000);
+            if (await propose.run({ title: String(f.get('title')), startsAt: start.toISOString(), endsAt: end.toISOString(), location: String(f.get('location') ?? ''), attendees: String(f.get('attendees') ?? '').split(/[,\s]+/).filter(Boolean) })) { setOpen(false); reload(); } }}>
+            <label className="cos-field">What<input name="title" required maxLength={200} /></label>
+            <div className="cos-row wrap"><label className="cos-field">When<input name="start" type="datetime-local" required /></label><label className="cos-field">How long<select name="minutes" defaultValue="60"><option value="30">30 minutes</option><option value="60">An hour</option><option value="90">90 minutes</option><option value="120">Two hours</option></select></label></div>
+            <label className="cos-field">Where<input name="location" maxLength={200} /></label>
+            <label className="cos-field">Invite (emails)<input name="attendees" placeholder="name@company.com, …" /></label>
+            <button className="btn small" disabled={propose.pending}>Propose; I approve next</button>
+          </form>
+        ) : null}
+        <ActionError error={propose.error ?? decide.error} />
+        {days.length ? days.map((d) => <div key={d}><p className="kick">{new Date(d).toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          {a.events.filter((e) => new Date(e.startsAt).toDateString() === d).map((e) => <div key={e.id} className="as-item"><span className="cos-sm muted" style={{ width: 52 }}>{e.allDay ? 'All day' : new Date(e.startsAt).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}</span><div><b>{e.title}</b><small>{[e.location, e.attendees.length ? `${e.attendees.length} invited` : ''].filter(Boolean).join(' · ')}</small></div><span /></div>)}</div>)
+          : <p className="cos-sm muted">{a.connection.calendar ? 'Nothing in the next seven days.' : 'Connect your calendar to see your week here.'}</p>}
+      </section>
+    </>
+  );
+}
+
+/** Connecting a calendar by its private address (the earlier way, kept for Apple and Outlook). */
+function AddressCalendar() {
   const state = useResource((api) => api.getCalendar());
   return (
     <>
-      <p><Link className="muted" href="/qera">Back to QÉRA</Link></p>
       <div className="head"><div>
         <h2>Your calendar</h2>
         <p className="lede">Connect your calendar and QÉRA puts your own meetings beside what Quintara has arranged, so your daily brief shows the day as it really is. It is your choice, and you can disconnect at any time.</p>
