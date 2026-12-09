@@ -4,6 +4,7 @@
  * Shared pieces of the Finance Centre: the shapes the API returns, amounts in rand, the period picker, the
  * centre's own tabs, and the status of a set of figures (provisional, reconciled, approved, audited).
  */
+import { shown, symbolOf } from './currency';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -33,16 +34,18 @@ export const divisionLabel = (key: string) => DIVISIONS.find(([k]) => k === key)
 /** R 12 345.67, negatives in brackets as accountants write them. */
 export function rand(minor: number | null | undefined, decimals = 2): string {
   if (minor === null || minor === undefined) return '–';
-  const s = (Math.abs(minor) / 100).toLocaleString('en-ZA', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  return minor < 0 ? `(R ${s})` : `R ${s}`;
+  const d = shown(minor), sym = `${d.approx ? '≈ ' : ''}${symbolOf(d.currency)}`;
+  const s = (Math.abs(d.minor) / 100).toLocaleString('en-ZA', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return d.minor < 0 ? `(${sym} ${s})` : `${sym} ${s}`;
 }
 /** R 1.2m, R 640k: for figures at a glance. */
 export function compact(minor: number | null | undefined): string {
   if (minor === null || minor === undefined) return '–';
-  const v = Math.abs(minor) / 100, sign = minor < 0 ? '-' : '';
-  if (v >= 1_000_000) return `${sign}R ${(v / 1_000_000).toFixed(v >= 10_000_000 ? 1 : 2).replace(/\.?0+$/, '')}m`;
-  if (v >= 10_000) return `${sign}R ${Math.round(v / 1000)}k`;
-  return `${sign}R ${v.toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`;
+  const d = shown(minor), R = `${d.approx ? '≈ ' : ''}${symbolOf(d.currency)}`;
+  const v = Math.abs(d.minor) / 100, sign = d.minor < 0 ? '-' : '';
+  if (v >= 1_000_000) return `${sign}${R} ${(v / 1_000_000).toFixed(v >= 10_000_000 ? 1 : 2).replace(/\.?0+$/, '')}m`;
+  if (v >= 10_000) return `${sign}${R} ${Math.round(v / 1000)}k`;
+  return `${sign}${R} ${v.toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`;
 }
 export const pct = (v: number | null | undefined, digits = 1) => (v === null || v === undefined ? '–' : `${(v * 100).toFixed(digits)}%`);
 export function show(value: Cell, format: Format): string {

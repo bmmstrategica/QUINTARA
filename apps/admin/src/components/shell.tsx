@@ -6,6 +6,7 @@
  * search, the light or dark look, what needs attention, and Create. On phones the sidebar slides in from the menu
  * button. Everything here only moves between the console's pages: no page does anything new.
  */
+import { ConsoleCurrencyPicker, ConsoleCurrencyProvider } from '@/lib/currency';
 import { QERA_MARK_PATH } from '@quintara/design-tokens';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -105,6 +106,7 @@ export const NAV: [group: string, items: NavItem[]][] = [
     { href: '/finance/planning', label: 'Planning', icon: 'act', perms: ['admin.finance.view'] },
     { href: '/finance/valuation', label: 'Company valuation', icon: 'trend', perms: ['admin.finance.view', 'admin.finance.investor'] },
     { href: '/finance/governance', label: 'Governance', icon: 'shield', perms: ['admin.finance.view'] },
+    { href: '/finance/governance#rates', label: 'Currencies and rates', icon: 'globe', perms: ['admin.finance.view'] },
     { href: '/tiers', label: 'Tiers', icon: 'star', perms: ['admin.finance.manage'] },
     { href: '/payments', label: 'Payments', icon: 'card', perms: ['admin.finance.manage'] },
     { href: '/renewals', label: 'Renewals', icon: 'refresh', perms: ['admin.finance.manage'], badge: 'renewals' },
@@ -271,17 +273,18 @@ export function Shell({ api, session, markets, market, setMarket, signOut, child
       </aside>
       <div className="scrimside" onClick={() => setNavOpen(false)} aria-hidden="true" />
 
-      <div className="mainwrap">
+      <ConsoleCurrencyProvider><div className="mainwrap">
         <header className="top">
           <button type="button" className="tb menu-btn" onClick={() => setNavOpen(true)} aria-label="Open the menu"><Icon name="menu" /></button>
           <div className="crumb">{here ? <><small>{here.group}</small><Icon name="arrow" /></> : null}<b>{here?.label ?? 'Admin console'}</b></div>
           <button type="button" className="tb hide-s" onClick={() => setPalette(true)} aria-label="Search or jump to a page"><Icon name="search" /></button>
+          <ConsoleCurrencyPicker />
           <button type="button" className="tb" onClick={flipTheme} aria-label={theme === 'dark' ? 'Use the light look' : 'Use the dark look'}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
           <button type="button" className="tb" aria-haspopup="menu" aria-expanded={pop === 'bell'} onClick={() => setPop(pop === 'bell' ? null : 'bell')} aria-label={`Needs attention${attention.length ? `, ${attention.length}` : ''}`}><Icon name="bell" />{attention.length ? <span className="pip" /> : null}</button>
           {creates.length ? <button type="button" className="btn gold create" aria-haspopup="menu" aria-expanded={pop === 'create'} onClick={() => setPop(pop === 'create' ? null : 'create')}><Icon name="plus" /><span>Create</span></button> : null}
         </header>
         <main id="main">{children}</main>
-      </div>
+      </div></ConsoleCurrencyProvider>
 
       {pop ? <div className="pop-scrim" onClick={() => setPop(null)} aria-hidden="true" /> : null}
       {pop === 'city' ? (

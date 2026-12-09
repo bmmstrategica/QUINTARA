@@ -11,11 +11,11 @@ import { planName, RESIDENCIES, RESIDENCY_LABEL, termLabel } from '@quintara/dom
 import type { Residency } from '@quintara/domain';
 import { Drawer } from '@/components/drawer';
 import { Icon } from '@/components/shell';
-import { Loaded, useAdmin, useLoad, useRun } from '@/lib/admin';
+import { fmtAmount, Loaded, useAdmin, useLoad, useRun } from '@/lib/admin';
 
 const PERIOD: Record<BillingPeriod, string> = { year: 'a year', month: 'a month', once: 'once', none: '' };
 const PERIOD_LABEL: Record<BillingPeriod, string> = { year: 'Per year', month: 'Per month', once: 'Once', none: 'No fee' };
-const amount = (minor: number, currency: string) => new Intl.NumberFormat('en-ZA', { style: 'currency', currency: currency || 'ZAR', maximumFractionDigits: 0 }).format(minor / 100).replace(/^ZAR\s?/, 'R ');
+const amount = (minor: number, currency: string) => fmtAmount(minor, currency).replace(/ZAR\s?/, 'R ');
 
 export default function TiersPage() {
   const state = useLoad((api) => api.listAllTiers());

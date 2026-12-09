@@ -1,6 +1,7 @@
 'use client';
 
 /** Shared pieces of Admin & HR and Legal Affairs: who may do what, the division's tabs, labels and small helpers. */
+import { shown, symbolOf } from './currency';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMemo } from 'react';
@@ -31,7 +32,7 @@ export function Pill({ map, value }: { map: Record<string, [string, string]>; va
   return <span className={`tag ${tone}`}>{label}</span>;
 }
 
-export const rand = (minor: number | null | undefined) => (minor == null ? '–' : `R ${(minor / 100).toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`);
+export const rand = (minor: number | null | undefined) => { if (minor == null) return '–'; const d = shown(minor); return `${d.approx ? '≈ ' : ''}${symbolOf(d.currency)} ${(d.minor / 100).toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`; };
 export const toCents = (text: string) => { const n = Number(text.replace(/[\sR,]/g, '')); return Number.isFinite(n) && text.trim() !== '' ? Math.round(n * 100) : null; };
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 export const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);

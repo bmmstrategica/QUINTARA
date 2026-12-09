@@ -960,3 +960,8 @@ tr.tot td { border-top: 1px solid var(--gold); }
 .pn-weight { display: grid !important; grid-template-columns: 1fr 2fr 48px; gap: 12px; align-items: center; }
 .pn-weight b { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .pn-barrow, .pn-barrow.wide { grid-template-columns: 1fr; } .filter-row .seg { margin-left: 0; } }
+
+/* Display currency switch in the top bar */
+.ccy { flex: none; }
+.ccy select { height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer; }
+@media (max-width: 520px) { .ccy select { padding: 0 6px; font-size: 12px; } }
