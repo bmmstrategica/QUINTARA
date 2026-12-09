@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import {
   ASSUMPTION_GROUPS, ASSUMPTION_INFO, ASSUMPTION_LIMITS, sensitivity, valuationIntelligence, valueCompany, VALUATION_DIVISION_LABELS, VALUATION_DIVISIONS,
   VALUATION_METHOD_LABELS, VALUATION_METHODS, VALUATION_PRESETS, VALUATION_SCENARIO_LABELS, VALUATION_SCENARIOS, VALUATION_SOURCE_LABELS,
+  displaySymbol, shownMajor,
 } from '@quintara/domain';
 import type { ValuationAssumptions, ValuationBaseline, ValuationResult, ValuationScenario, ValuationSource, ValuationMethod, ValuationDivision } from '@quintara/domain';
 import { Icon, QMark } from '@/components/shell';
@@ -47,12 +48,13 @@ interface InvestorOverview { access: Overview['access']; investorView: true; sna
 
 export const R = (n: number | null | undefined, digits = 1) => {
   if (n === null || n === undefined || !Number.isFinite(n)) return '–';
-  const v = Math.abs(n);
-  const s = v >= 1e9 ? `R ${(v / 1e9).toFixed(2)}bn` : v >= 1e6 ? `R ${(v / 1e6).toFixed(digits)}m` : v >= 1e3 ? `R ${Math.round(v / 1e3)}k` : `R ${v.toFixed(0)}`;
-  return n < 0 ? `−${s}` : s;
+  const d = shownMajor(n), v = Math.abs(d.value), c = d.symbol;
+  const s = v >= 1e9 ? `${c} ${(v / 1e9).toFixed(2)}bn` : v >= 1e6 ? `${c} ${(v / 1e6).toFixed(digits)}m` : v >= 1e3 ? `${c} ${Math.round(v / 1e3)}k` : `${c} ${v.toFixed(0)}`;
+  return d.value < 0 ? `−${s}` : s;
 };
+const perShare = (n: number) => { const d = shownMajor(n); return `${d.symbol} ${d.value.toFixed(2)}`; };
 const P = (x: number | null | undefined, d = 1) => (x === null || x === undefined || !Number.isFinite(x) ? '–' : `${(x * 100).toFixed(d)}%`);
-const signed = (x: number, f: (n: number) => string) => `${x >= 0 ? '+' : '−'}${f(Math.abs(x))}`;
+const signed = (x: number, f: (n: number) => string) => { const t = f(Math.abs(x)), sign = x >= 0 ? '+' : '−'; return t.startsWith('≈ ') ? `≈ ${sign}${t.slice(2)}` : `${sign}${t}`; };
 const month = (p: string) => new Date(`${p}-01T00:00:00Z`).toLocaleDateString('en-ZA', { month: 'short', year: '2-digit', timeZone: 'UTC' });
 const fmtAssumption = (key: string, v: number) => {
   const kind = ASSUMPTION_LIMITS[key as keyof ValuationAssumptions]?.[3];
@@ -171,7 +173,7 @@ function Heat({ grid, fmtRow, fmtCol, mid }: { grid: { rowLabel: string; colLabe
   return (
     <div className="tblw" tabIndex={0}>
       <table className="val-heat">
-        <caption>{grid.rowLabel} down, {grid.colLabel} across · rand</caption><thead><tr><th />{grid.cols.map((c) => <th key={c}>{fmtCol(c)}</th>)}</tr></thead>
+        <caption>{grid.rowLabel} down, {grid.colLabel} across · {displaySymbol() === 'R' ? 'rand' : `${displaySymbol()}, approximate`}</caption><thead><tr><th />{grid.cols.map((c) => <th key={c}>{fmtCol(c)}</th>)}</tr></thead>
         <tbody>{grid.rows.map((r, i) => <tr key={r}><th>{fmtRow(r)}</th>{grid.values[i]!.map((v, j) => {
           const t = hi > lo ? (v - lo) / (hi - lo) : 0.5;
           return <td key={j} className={i === 2 && j === 2 ? 'mid' : ''} style={{ background: `color-mix(in srgb, var(--v-em2) ${Math.round(8 + t * 52)}%, transparent)` }} title={`${R(v)} · ${signed(v - mid, (n) => R(n))} against the centre`}>{R(v).replace('R ', '')}</td>;
@@ -328,7 +330,7 @@ function Dashboard({ o, result: r, scenario, scenarioResults, approvedResult }: 
           </div>
           <div className="facts">
             <div><small>Equity value</small><b>{R(r.equity.equityValue)}</b></div>
-            <div><small>Value per share</small><b>R {r.shares.pricePerShare.toFixed(2)}</b></div>
+            <div><small>Value per share</small><b>{perShare(r.shares.pricePerShare)}</b></div>
             <div><small>12-month change</small><b className={histChange !== null && histChange < 0 ? 'dn' : 'up'}>{histChange === null ? '–' : signed(histChange, (n) => P(n))}</b></div>
             <div><small>Vs last approved</small><b className={vsApproved !== null && vsApproved < 0 ? 'dn' : 'up'}>{vsApproved === null ? 'None yet' : signed(vsApproved, (n) => P(n))}</b></div>
           </div>
@@ -398,7 +400,7 @@ function Dashboard({ o, result: r, scenario, scenarioResults, approvedResult }: 
               <tbody>{r.ownership.map((h, i) => <tr key={h.name}><td><i className={`sw s${i % 6}`} />{h.name}</td><td>{P(h.stake)}</td><td>{R(h.value)}</td></tr>)}</tbody>
             </table>
           </div>
-          <p className="muted small">{Math.round(r.shares.fullyDiluted).toLocaleString('en-ZA')} shares fully diluted at R {r.shares.pricePerShare.toFixed(2)} each (pre-money {R(r.shares.preMoney)}).</p>
+          <p className="muted small">{Math.round(r.shares.fullyDiluted).toLocaleString('en-ZA')} shares fully diluted at {perShare(r.shares.pricePerShare)} each (pre-money {R(r.shares.preMoney)}).</p>
         </section>
       </div>
 
@@ -456,7 +458,7 @@ function Simulation({ o, work, saved, set, setWork, result: r, savedResult, scen
         <dl>
           <div><dt>Range</dt><dd>{R(r.low)} – {R(r.high)}</dd></div>
           <div><dt>Equity value</dt><dd>{R(r.equity.equityValue)}</dd></div>
-          <div><dt>Per share</dt><dd>R {r.shares.pricePerShare.toFixed(2)}</dd></div>
+          <div><dt>Per share</dt><dd>{perShare(r.shares.pricePerShare)}</dd></div>
           <div><dt>WACC</dt><dd>{P(r.wacc)}</dd></div>
           <div><dt>Health</dt><dd>{r.health.score} · {r.health.label}</dd></div>
           <div><dt>Year-5 revenue</dt><dd>{R(r.forecast[4]!.totalRevenue)}</dd></div>
@@ -766,7 +768,7 @@ function VerifyDrawer({ s, onClose, onDone }: { s: Snapshot; onClose: () => void
     <Drawer title="Record an independent valuation" onClose={onClose}
       footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn green" disabled={run.pending || !(n > 0) || firm.trim().length < 2} onClick={() => run.run(() => api.finance('POST', `/valuation/snapshots/${s.id}/verify`, { value: n, firm, date, note }), onDone)}>Record</button></>}>
       <p className="muted">For “{s.label}” (model estimate {R(s.enterpriseValue)}). The independent figure is shown beside the estimate and never replaces it.</p>
-      <label className="field"><span>Independent enterprise value (R)</span><input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. 58000000" /></label>
+      <label className="field"><span>Independent enterprise value (R, in rand)</span><input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. 58000000" /></label>
       <label className="field"><span>Valuer</span><input value={firm} onChange={(e) => setFirm(e.target.value)} placeholder="Firm and partner" /></label>
       <label className="field"><span>Date of the valuation</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
       <label className="field"><span>Note</span><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Scope, basis of value, reference" /></label>
@@ -792,7 +794,7 @@ function InvestorView({ o }: { o: InvestorOverview }) {
               <span className="muted-l">Enterprise value, {R(s.low)} – {R(s.high)} · approved {s.approvedAt?.slice(0, 10)}</span>
               <div className="facts">
                 <div><small>Equity value</small><b>{R(s.equityValue)}</b></div>
-                <div><small>Value per share</small><b>R {s.pricePerShare.toFixed(2)}</b></div>
+                <div><small>Value per share</small><b>{perShare(s.pricePerShare)}</b></div>
                 <div><small>Independent valuation</small><b>{s.verifiedValue ? R(s.verifiedValue) : 'Not yet'}</b></div>
               </div>
             </div>

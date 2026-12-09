@@ -1,6 +1,6 @@
 'use client';
 
-import { MAISON_CATEGORIES } from '@quintara/domain';
+import { MAISON_CATEGORIES, moneyText } from '@quintara/domain';
 import type { MaisonCategory } from '@quintara/domain';
 
 import { useState } from 'react';
@@ -138,7 +138,7 @@ function ProductRow({ product: p, onChanged }: { product: StaffProduct; onChange
   const { api } = useAdmin();
   const { run, pending, error } = useRun();
   const [editing, setEditing] = useState(false);
-  const money = (minor: number | null) => (minor === null ? 'Same' : `R ${(minor / 100).toLocaleString('en-ZA')}`);
+  const money = (minor: number | null) => (minor === null ? 'Same' : moneyText(minor));
   return (
     <tr className="click" onClick={(event) => { if (!(event.target as HTMLElement).closest('button, a, input, label')) setEditing(true); }}>
       <td>{p.imagePath ? <img className="thumb" src={thumb(p.imagePath, 112)} alt="" /> : <span className="thumb" aria-hidden="true" />}</td>

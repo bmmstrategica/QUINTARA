@@ -6,6 +6,7 @@
  * by a second person before anyone is paid, then recorded in the Finance Centre. Payslips, the payroll summary
  * (EMP201) and the departmental cost report download as Quintara documents. The staffing budget sits alongside.
  */
+import { moneyText } from '@quintara/domain';
 import { useState } from 'react';
 import { Drawer } from '@/components/drawer';
 import { Icon } from '@/components/shell';
@@ -51,9 +52,9 @@ export default function PayrollPage() {
             <div className="rows">{list.map((y) => (
               <div key={y.yearLabel} className="ops-brief">
                 <p className="row"><b>{y.yearLabel}</b>{y.verified ? <span className="tag ok">Confirmed {y.verifiedAt}{y.verifiedBy ? ` by ${y.verifiedBy}` : ''}</span> : <span className="tag warn">To confirm</span>}</p>
-                <small className="muted">{y.startsOn} to {y.endsOn} · primary rebate R{y.table.rebates.primary.toLocaleString('en-ZA')} · UIF {y.table.uifRatePct}% to {rands(y.table.uifCeilingMonthlyMinor)} a month · SDL {y.table.sdlRatePct}%{y.table.coidaRatePct ? ` · COIDA ${y.table.coidaRatePct}%` : ''}</small>
+                <small className="muted">{y.startsOn} to {y.endsOn} · primary rebate {moneyText(y.table.rebates.primary * 100)} · UIF {y.table.uifRatePct}% to {rands(y.table.uifCeilingMonthlyMinor)} a month · SDL {y.table.sdlRatePct}%{y.table.coidaRatePct ? ` · COIDA ${y.table.coidaRatePct}%` : ''}</small>
                 {y.note ? <p className="muted small">{y.note}</p> : null}
-                <details><summary className="small">Brackets</summary><table><tbody>{y.table.brackets.map((br: Row, i: number) => <tr key={i}><td>{br.upTo ? `to R${br.upTo.toLocaleString('en-ZA')}` : 'above'}</td><td className="num">R{br.base.toLocaleString('en-ZA')} + {br.rate}%</td></tr>)}</tbody></table></details>
+                <details><summary className="small">Brackets</summary><table><tbody>{y.table.brackets.map((br: Row, i: number) => <tr key={i}><td>{br.upTo ? `to ${moneyText(br.upTo * 100)}` : 'above'}</td><td className="num">{moneyText(br.base * 100)} + {br.rate}%</td></tr>)}</tbody></table></details>
                 {!y.verified && access.authorise ? <button type="button" className="btn sm" disabled={act.pending} onClick={() => void act.run(() => api.call('POST', `/hr/payroll/tax-years/${y.yearLabel}/verify`), reload)}>I have checked these against SARS</button> : null}
               </div>
             ))}</div>

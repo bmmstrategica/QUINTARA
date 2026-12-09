@@ -22,6 +22,7 @@
  *
  * Amounts are in rand (not cents). Rates are fractions (0.12 is 12%).
  */
+import { shownMajor } from './index.ts';
 
 export const VALUATION_DIVISIONS = ['membership', 'experiences', 'qera', 'boutique', 'concierge', 'partnerships'] as const;
 export type ValuationDivision = (typeof VALUATION_DIVISIONS)[number];
@@ -562,7 +563,7 @@ export interface ValuationInsight {
   actions: { title: string; detail: string; uplift: number }[];
 }
 
-const randText = (n: number) => { const v = Math.abs(n); const s = v >= 1e9 ? `R ${(v / 1e9).toFixed(2)}bn` : v >= 1e6 ? `R ${(v / 1e6).toFixed(1)}m` : `R ${Math.round(v / 1000)}k`; return n < 0 ? `−${s}` : s; };
+const randText = (n: number) => { const d = shownMajor(n), v = Math.abs(d.value), c = d.symbol; const s = v >= 1e9 ? `${c} ${(v / 1e9).toFixed(2)}bn` : v >= 1e6 ? `${c} ${(v / 1e6).toFixed(1)}m` : `${c} ${Math.round(v / 1000)}k`; return d.value < 0 ? `−${s}` : s; };
 
 /**
  * QÉRA's reading of a valuation: what is driving it, what could hurt it, and the measures that would add most to it,

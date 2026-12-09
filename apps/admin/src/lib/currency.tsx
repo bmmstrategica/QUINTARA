@@ -7,7 +7,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { CURRENCY_INFO, convertMinor, setDisplayCurrency } from '@quintara/domain';
+import { CURRENCY_INFO, setDisplayCurrency, shownMinor } from '@quintara/domain';
 import type { CurrencyRates, PlatformCurrency } from '@quintara/domain';
 
 const KEY = 'quintara.admin.currency';
@@ -15,12 +15,7 @@ const API = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace
 let current: { currency: string; zarPer: Partial<Record<string, number>> } | null = null;
 
 /** The amount to show for a figure recorded in `currency`: converted when a display currency is chosen. */
-export function shown(minor: number, currency = 'ZAR'): { minor: number; currency: string; approx: boolean } {
-  const from = (currency || 'ZAR').trim().toUpperCase();
-  if (!current || current.currency === from) return { minor, currency: from, approx: false };
-  const c = convertMinor(minor, from, current.currency, current.zarPer);
-  return c === null ? { minor, currency: from, approx: false } : { minor: c, currency: current.currency, approx: true };
-}
+export const shown = (minor: number, currency = 'ZAR') => shownMinor(minor, currency);
 /** "R", "$" or "€" (or the ISO code for anything else). */
 export const symbolOf = (currency: string) => (CURRENCY_INFO[currency as PlatformCurrency]?.symbol ?? currency);
 

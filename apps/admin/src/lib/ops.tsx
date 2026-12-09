@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { staffCan, staffCanAny } from '@quintara/domain';
+import { moneyText, staffCan, staffCanAny } from '@quintara/domain';
 import type { StaffPermission } from '@quintara/domain';
 import { Icon } from '@/components/shell';
 import type { IconName } from '@/components/shell';
@@ -59,8 +59,8 @@ export function OpsHeader({ kick = 'Founding Operations Team', title, lede, acti
   );
 }
 
-export const rands = (minor: number | null | undefined) => (minor == null ? '–' : `R ${(Number(minor) / 100).toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`);
-export const rands2 = (minor: number | null | undefined) => (minor == null ? '–' : `R ${(Number(minor) / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+export const rands = (minor: number | null | undefined) => (minor == null ? '–' : moneyText(Number(minor)));
+export const rands2 = (minor: number | null | undefined) => (minor == null ? '–' : moneyText(Number(minor), 'ZAR', 2));
 export const cents = (text: FormDataEntryValue | null | undefined) => { const s = String(text ?? '').replace(/[\sR,]/g, ''); const n = Number(s); return s && Number.isFinite(n) ? Math.round(n * 100) : undefined; };
 export const label = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 export const formObject = (form: HTMLFormElement) => Object.fromEntries([...new FormData(form).entries()].map(([k, v]) => [k, String(v).trim()]));

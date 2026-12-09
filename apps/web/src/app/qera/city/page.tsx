@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import { useResource, useSession } from '@quintara/app-core';
-import { CITY_DOMAIN_LABEL, CITY_DOMAIN_LINE, CITY_DOMAINS, CITY_KIND_LABEL } from '@quintara/domain';
+import { CITY_DOMAIN_LABEL, CITY_DOMAIN_LINE, CITY_DOMAINS, CITY_KIND_LABEL, moneyText } from '@quintara/domain';
 import type { CityDomain, CityEntity, CityToday } from '@quintara/domain';
 import { Provenance, SafetyCard, WeatherCard } from '@/components/city';
 import { Sh } from '@/components/cos';
@@ -27,7 +27,7 @@ function Record({ e }: { e: CityEntity }) {
         {a.noise ? <div><dt>Noise</dt><dd>{String(a.noise)}</dd></div> : null}
         {a.outlets ? <div><dt>Outlets</dt><dd>{String(a.outlets)}</dd></div> : null}
         {a.hours ? <div><dt>Hours</dt><dd>{String(a.hours)}</dd></div> : null}
-        {a.dayPriceMinor ? <div><dt>Day pass</dt><dd>R {Math.round(Number(a.dayPriceMinor) / 100)}</dd></div> : null}
+        {a.dayPriceMinor ? <div><dt>Day pass</dt><dd>{moneyText(Number(a.dayPriceMinor))}</dd></div> : null}
         {a.parking ? <div><dt>Parking</dt><dd>{String(a.parking)}</dd></div> : null}
       </dl> : null}
       <p className="cos-row cos-sm">

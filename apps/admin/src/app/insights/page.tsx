@@ -4,19 +4,17 @@
  * Insights for management: counts and totals for the city being viewed, over a chosen period and compared with the
  * period before. No individual member is shown. The figures export as CSV, and a weekly summary can be emailed.
  */
+import { compactMoney } from '@quintara/domain';
 import { useEffect, useState } from 'react';
 import type { InsightPeriod, InsightQuery, StaffInsights } from '@quintara/api-client';
 import { toApiError } from '@quintara/api-client';
-import { fmtMoney, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
+import { fmtAmount, fmtMoney, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
 
 const PERIODS: [InsightPeriod, string][] = [['7d', '7 days'], ['30d', '30 days'], ['90d', '90 days'], ['12m', '12 months'], ['ytd', 'This year']];
 const SOURCES: [key: string, label: string][] = [['membership', 'New memberships'], ['membership_renewal', 'Renewals'], ['experience', 'Experiences'], ['boutique', 'Maison Quintara'], ['other', 'Other']];
 const label = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const pct = (x: number | null) => (x === null ? 'Not yet' : `${Math.round(x * 100)}%`);
-const compact = (minor: number, currency: string) => {
-  const v = minor / 100, sym = currency === 'ZAR' ? 'R' : `${currency} `;
-  return v >= 1_000_000 ? `${sym}${(v / 1_000_000).toFixed(1).replace(/\.0$/, '')}m` : v >= 1000 ? `${sym}${Math.round(v / 1000)}k` : `${sym}${Math.round(v)}`;
-};
+const compact = (minor: number, currency: string) => compactMoney(minor, currency || 'ZAR');
 function change(now: number, before: number) {
   if (!before) return now ? 'New in this period' : 'No change';
   const p = Math.round(((now - before) / before) * 100);
@@ -121,7 +119,7 @@ function Headline({ d }: { d: StaffInsights }) {
   const h = d.headline, cur = d.market.currency;
   return (
     <div className="tiles" aria-label="Headline figures">
-      <Tile k="Revenue" v={fmtMoney(h.revenueMinor, cur).replace('Complimentary', `${cur === 'ZAR' ? 'R' : cur} 0`)} d={change(h.revenueMinor, h.revenuePrevMinor)} />
+      <Tile k="Revenue" v={fmtAmount(h.revenueMinor, cur)} d={change(h.revenueMinor, h.revenuePrevMinor)} />
       <Tile k="Active members" v={String(h.activeMembers)} d={`${h.newMembers} joined, ${h.lapsedMembers} lapsed`} />
       <Tile k="Renewal rate" v={pct(h.renewalRate)} d="Renewed, of those whose term ended" />
       <Tile k="Automatic renewal" v={pct(h.autoRenewShare)} d="Of members with a term" />
@@ -225,7 +223,7 @@ function Revenue({ d }: { d: StaffInsights }) {
   return (
     <Columns title={d.bucket === 'month' ? 'Month' : d.bucket === 'week' ? 'Week of' : 'Day'} stacked series={series}
       buckets={d.revenueSeries.map((r) => ({ label: r.label, values: r.bySource }))}
-      format={(n) => fmtMoney(n, cur).replace('Complimentary', `${cur === 'ZAR' ? 'R' : cur} 0`)} axis={(n) => compact(n, cur)} />
+      format={(n) => fmtAmount(n, cur)} axis={(n) => compact(n, cur)} />
   );
 }
 

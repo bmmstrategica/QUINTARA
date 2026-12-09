@@ -1674,6 +1674,34 @@ let display: { currency: string; zarPer: Partial<Record<string, number>> } | nul
 export function setDisplayCurrency(d: { currency: string; zarPer: Partial<Record<string, number>> } | null) { display = d; }
 export const displayCurrency = () => display?.currency ?? null;
 
+/** A figure recorded in `from` (minor units), as it should be shown: in the chosen display currency when one is set. */
+export function shownMinor(minor: number, from = 'ZAR'): { minor: number; currency: string; approx: boolean } {
+  const f = (from || 'ZAR').trim().toUpperCase();
+  if (!display || display.currency === f) return { minor, currency: f, approx: false };
+  const c = convertMinor(minor, f, display.currency, display.zarPer);
+  return c === null ? { minor, currency: f, approx: false } : { minor: c, currency: display.currency, approx: true };
+}
+/** The same for a figure in whole units (rand, not cents), with the symbol to print before it: "R", or "≈ $". */
+export function shownMajor(value: number, from = 'ZAR'): { value: number; symbol: string; currency: string; approx: boolean } {
+  const s = shownMinor(Math.round(value * 100), from);
+  const exact = s.approx ? s.minor / 100 : value;
+  return { value: exact, currency: s.currency, approx: s.approx, symbol: `${s.approx ? '≈ ' : ''}${CURRENCY_INFO[s.currency as PlatformCurrency]?.symbol ?? s.currency}` };
+}
+/** "R 12 345", or "≈ $ 668" in the chosen display currency: a figure (minor units) recorded in `from`. */
+export function moneyText(minor: number, from = 'ZAR', decimals = 0): string {
+  const s = shownMinor(minor, from), sym = `${s.approx ? '≈ ' : ''}${CURRENCY_INFO[s.currency as PlatformCurrency]?.symbol ?? s.currency}`;
+  const v = (Math.abs(s.minor) / 100).toLocaleString('en-ZA', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return `${s.minor < 0 ? '−' : ''}${sym} ${v}`;
+}
+/** "R 1.2m", "R 640k" (or "≈ $ 36k"): for figures at a glance and chart axes. */
+export function compactMoney(minor: number, from = 'ZAR'): string {
+  const s = shownMinor(minor, from), sym = `${s.approx ? '≈ ' : ''}${CURRENCY_INFO[s.currency as PlatformCurrency]?.symbol ?? s.currency} `;
+  const v = Math.abs(s.minor) / 100, sign = s.minor < 0 ? '−' : '';
+  return v >= 1_000_000 ? `${sign}${sym}${(v / 1_000_000).toFixed(1).replace(/\.0$/, '')}m` : v >= 1000 ? `${sign}${sym}${Math.round(v / 1000)}k` : `${sign}${sym}${Math.round(v)}`;
+}
+/** The display currency's symbol, for labels such as "Revenue (R)". */
+export const displaySymbol = () => CURRENCY_INFO[(display?.currency ?? 'ZAR') as PlatformCurrency]?.symbol ?? 'R';
+
 const fmt = (minor: number, currency: string, locale?: string) =>
   new Intl.NumberFormat(locale ?? CURRENCY_INFO[currency as PlatformCurrency]?.locale ?? 'en-ZA', { style: 'currency', currency, maximumFractionDigits: 0 }).format(minor / 100);
 

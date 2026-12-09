@@ -7,6 +7,7 @@
  * stages, commercial arrangements, the onboarding schemas and QÉRA's assessment framework (configurable weights; an
  * indicative alignment score out of 100 with its reasons, never a decision).
  */
+import { moneyText } from './index.ts';
 import { z } from 'zod';
 
 export const PN_BRAND = { name: 'Quintara Partnership Network', tagline: 'Extraordinary Partnerships. Shared Ambition.', cta: 'Become a Partner', signIn: 'Partner Sign In' } as const;
@@ -127,7 +128,7 @@ const RISK = /\b(guarantee(?:d)? returns?|crypto|forex|mlm|network marketing|gam
 const uniq = (m: RegExpMatchArray | null) => [...new Set((m ?? []).map((x) => x.toLowerCase()))];
 const clamp = (n: number) => Math.max(0, Math.min(10, Math.round(n * 10) / 10));
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
-const R = (minor: number) => `R ${(minor / 100).toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`;
+const R = (minor: number) => moneyText(minor);
 
 /**
  * QÉRA's indicative assessment: each criterion scored 0–10 from evidence in the application, weighted (the weights are

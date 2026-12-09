@@ -7,6 +7,7 @@
  * Everything is counted by the API when the page opens (GET /admin/v1/dashboard), each part only for the roles that
  * may see it, and each figure leads to the page where it is handled.
  */
+import { compactMoney } from '@quintara/domain';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { StaffDashboard } from '@quintara/api-client';
@@ -25,7 +26,7 @@ const ago = (iso: string) => {
   return days === 1 ? 'Yesterday' : `${days} days ago`;
 };
 /** "R 668k", for the chart's axis and its label. */
-const compact = (minor: number, cur: string) => { const v = minor / 100; const sym = cur === 'ZAR' || !cur ? 'R ' : `${cur} `; return v >= 1_000_000 ? `${sym}${(v / 1_000_000).toFixed(1).replace(/\.0$/, '')}m` : v >= 1000 ? `${sym}${Math.round(v / 1000)}k` : `${sym}${Math.round(v)}`; };
+const compact = (minor: number, cur: string) => compactMoney(minor, cur || 'ZAR');
 const today = () => { const d = new Date(); return `${d.toLocaleDateString('en-ZA', { weekday: 'long' })} ${d.getDate()} ${d.toLocaleDateString('en-ZA', { month: 'long' })}`; };
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const ATT_ICON: Record<StaffDashboard['attention'][number]['kind'], IconName> = { application: 'inbox', request: 'bell', booking: 'cal', business: 'brief', report: 'shield', payment: 'refresh' };

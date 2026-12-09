@@ -4,6 +4,7 @@
  * QÉRA plans: the proposed pricing (QÉRA Essential, Plus, Executive and Enterprise), kept proposed until the CEO, an
  * executive administrator or an administrator approves and activates it; and reference exchange rates for visitors.
  */
+import { moneyText } from '@quintara/domain';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { FxRate, QeraPlan } from '@quintara/domain';
@@ -11,7 +12,7 @@ import { Icon } from '@/components/shell';
 import { Loaded, useAdmin, useCan, useLoad, useRun } from '@/lib/admin';
 
 const STATUS: Record<QeraPlan['status'], [string, string]> = { proposed: ['Proposed', 'gold'], approved: ['Approved, not yet live', 'ok'], active: ['Active', 'ok'], retired: ['Retired', ''] };
-const price = (p: QeraPlan) => (p.priceMinor === null ? 'Custom' : p.priceMinor === 0 ? 'Free' : `R ${(p.priceMinor / 100).toLocaleString('en-ZA').replace(/,/g, ' ')}`);
+const price = (p: QeraPlan) => (p.priceMinor === null ? 'Custom' : p.priceMinor === 0 ? 'Free' : moneyText(p.priceMinor));
 
 export default function QeraPlansPage() {
   const { api } = useAdmin();

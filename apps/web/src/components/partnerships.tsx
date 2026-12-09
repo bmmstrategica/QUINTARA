@@ -1,7 +1,7 @@
 'use client';
 
 /** Shared pieces of the Quintara Partnership Network: shapes, the stage tracker, documents and money. */
-import { PN_DEFAULT_CATEGORIES, PN_STAGES, PN_STAGE_FOR_PARTNER } from '@quintara/domain';
+import { moneyText, PN_DEFAULT_CATEGORIES, PN_STAGE_FOR_PARTNER, PN_STAGES } from '@quintara/domain';
 import type { PnCategory, PnStage } from '@quintara/domain';
 
 export type Org = {
@@ -33,7 +33,7 @@ export type Portal = {
 /** The categories, from the service; in preview, the defaults. */
 export const fallbackCategories = (): PnCategory[] => PN_DEFAULT_CATEGORIES.map((c, i) => ({ ...c, active: true, position: i + 1 }));
 
-export const rands = (minor: number | null | undefined) => (minor === null || minor === undefined ? '—' : `R ${(minor / 100).toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`);
+export const rands = (minor: number | null | undefined) => (minor === null || minor === undefined ? '—' : moneyText(minor));
 export const when = (iso: string) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
 export const whenTime = (iso: string) => new Date(iso).toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Johannesburg' });
 

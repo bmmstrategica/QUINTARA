@@ -5,6 +5,7 @@
  * incidents, security and support tickets, releases (tested, approved by executive management, then deployed), the
  * product roadmap with hours saved, and technology vendors and spend.
  */
+import { moneyText } from '@quintara/domain';
 import { useState } from 'react';
 import { DraftEditor } from '@/components/ops-draft';
 import { Drawer } from '@/components/drawer';
@@ -49,7 +50,7 @@ export default function TechnologyPage() {
           </section>
           <section className="card">
             <div className="card-h"><h3>Vendors and spend</h3><span className="tag plain">{rands(d.spend.monthlyZar)} a month</span>{access.techManage ? <button type="button" className="btn ghost sm" onClick={() => setEdit({ kind: 'vendor' })}><Icon name="plus" />Add</button> : null}</div>
-            <div className="rows">{(d.vendors as Row[]).map((v) => <a key={v.id} href="#" onClick={(e) => { e.preventDefault(); setEdit({ kind: 'vendor', row: v }); }}><Icon name="building" /><span style={{ flex: 1 }}>{v.name}<small className="muted"> · {label(v.category)}{v.renewsOn ? ` · renews ${v.renewsOn}` : ''}</small></span><span className="tag plain">{v.monthlyCost ? `${v.currency} ${(v.monthlyCost / 100).toLocaleString('en-ZA')}` : '–'}</span></a>)}</div>
+            <div className="rows">{(d.vendors as Row[]).map((v) => <a key={v.id} href="#" onClick={(e) => { e.preventDefault(); setEdit({ kind: 'vendor', row: v }); }}><Icon name="building" /><span style={{ flex: 1 }}>{v.name}<small className="muted"> · {label(v.category)}{v.renewsOn ? ` · renews ${v.renewsOn}` : ''}</small></span><span className="tag plain">{v.monthlyCost ? moneyText(v.monthlyCost, v.currency) : '–'}</span></a>)}</div>
           </section>
         </div>
         {edit ? <TechDrawer edit={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); state.reload(); }} /> : null}

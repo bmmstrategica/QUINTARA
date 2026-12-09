@@ -52,7 +52,7 @@ export function show(value: Cell, format: Format): string {
   if (value === null || value === undefined || value === '') return '';
   if (typeof value === 'string') return value;
   switch (format) {
-    case 'money': { const s = (Math.abs(value) / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return value < 0 ? `(${s})` : s; }
+    case 'money': { const d = shown(value), s = `${d.approx ? `≈ ${symbolOf(d.currency)} ` : ''}${(Math.abs(d.minor) / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; return d.minor < 0 ? `(${s})` : s; }
     case 'pct': return pct(value);
     case 'count': return Math.round(value).toLocaleString('en-ZA');
     case 'ratio': return value.toFixed(2);
