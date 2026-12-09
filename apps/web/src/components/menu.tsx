@@ -27,10 +27,10 @@ export type Group = { title: string; summary: string; items: Item[]; filters: Fi
 function groups(experienceTypes: string[], productTypes: string[], executive = false): Group[] {
   return [
     {
-      title: 'Discover', summary: 'Experiences, QÉRA and everything new',
-      items: [{ label: 'Home', path: '/' }, { label: 'Experiences', path: '/experiences' }, { label: 'QÉRA', path: '/qera', access: 'account' }, { label: 'Search', path: '/search' }],
+      title: 'Discover', summary: 'Experiences, QÉRA, partnerships and everything new',
+      items: [{ label: 'Home', path: '/' }, { label: 'Experiences', path: '/experiences' }, { label: 'QÉRA', path: '/qera', access: 'account' }, { label: 'Partnerships', path: '/partnerships' }, { label: 'Partner Portal', path: '/partnerships/portal' }, { label: 'Search', path: '/search' }],
       filters: experienceTypes.length ? [{ title: 'Experiences by type', items: experienceTypes.map((t) => ({ label: t, path: '/experiences', query: { category: t } })) }] : [],
-      owns: ['/experiences', '/qera', '/search'],
+      owns: ['/experiences', '/qera', '/search', '/partnerships'],
     },
     {
       title: 'The Club', summary: 'Members, introductions and Business',
@@ -59,16 +59,6 @@ function groups(experienceTypes: string[], productTypes: string[], executive = f
       ],
       filters: [{ title: 'Show', items: [{ label: 'Partners', path: '/lifestyle', query: { show: 'partner' } }, { label: 'Services', path: '/lifestyle', query: { show: 'service' } }] }],
       owns: ['/lifestyle', '/concierge', '/bookings', '/partner-booking'],
-    },
-    {
-      title: 'Partnerships', summary: 'The Quintara Partnership Network',
-      items: [
-        { label: 'Quintara Partnership Network', path: '/partnerships' },
-        { label: 'Become a Partner', path: '/partnerships/apply' },
-        { label: 'Partner Portal', path: '/partnerships/portal' },
-      ],
-      filters: [],
-      owns: ['/partnerships'],
     },
     {
       title: 'Media', summary: 'Quintara TV: films from inside the club',

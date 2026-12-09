@@ -8,7 +8,7 @@ const WEB = 'http://localhost:3000', ADMIN = 'http://localhost:3001';
 const company = `Atlantic House ${Date.now().toString(36)}`;
 
 test.describe.serial('the Partnership Network', () => {
-  test('the public page is open to everyone, from the main navigation', async ({ page }) => {
+  test('the public page is open to everyone, from the Discover menu', async ({ page }) => {
     await page.goto(`${WEB}/partnerships`);
     await expect(page.getByRole('heading', { level: 1, name: 'Extraordinary Partnerships. Shared Ambition.' })).toBeVisible();
     await expect(page.locator('.pn-cat')).toHaveCount(8);

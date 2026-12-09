@@ -9,7 +9,7 @@ enhancement to the existing ecosystem: no existing table, route, account or work
 
 | Area | Where | What |
 | --- | --- | --- |
-| Public page | Web `/partnerships` (main navigation: **Partnerships**; footer) | Name, tagline, *Become a Partner* and *Partner Sign In*; why partner; the eight categories (managed in the console); the process; responsive, editorial. Open to members and non-members. |
+| Public page | Web `/partnerships` (menu: **Discover → Partnerships** and **Partner Portal**; footer) | Name, tagline, *Become a Partner* and *Partner Sign In*; why partner; the eight categories (managed in the console); the process; responsive, editorial. Open to members and non-members. |
 | Onboarding | Web `/partnerships/apply` | Five steps: account (email verified with a six-digit code in production; no membership), company profile, proposal, documents, review and submit. Save as draft at any step; privacy consent; confirmation. Registration is not approval. |
 | Partner Portal | Web `/partnerships/portal` | Overview, proposals with a progress tracker, requests for information, messages, meetings, documents, notifications. After approval: agreements, commercial terms, campaigns, performance and transactions/settlements, and the existing partner tools (`/qera/partner`: offers, campaigns, bookings). Several proposals per organisation. |
 | Partnership Management | Console `/partnerships`, `/partnerships/pipeline`, `/partnerships/partners`, `/partnerships/settings` | Executive dashboard; Kanban pipeline and list with filters; application panel (summary, QÉRA assessment, due diligence, communication with internal notes, meetings, documents, history); approve and decline; partner database with relationship manager, tier, status, commercial arrangements, agreements and money; categories, QÉRA weights and the due-diligence checklist. |
@@ -82,7 +82,7 @@ Console (`/admin/v1/partnerships`): `analytics`, `report.pdf|xlsx|csv`, `applica
 
 ## Deployment
 
-1. Apply `db/migrations/0061_partnership_network.sql` to the production database (`pnpm --filter @quintara/api migrate` with `DATABASE_URL`, or the Supabase SQL editor). It is additive and safe to run on live data.
+1. Apply `db/migrations/0061_partnership_network.sql` to the production database (`pnpm --filter @quintara/api migrate` with `DATABASE_URL`, or the Supabase SQL editor). It is additive and safe to run on live data. Run it as the owner role (`quintara_owner`), or afterwards give the new `pn_*` tables and `pn_application_seq` to `quintara_owner` and grant `quintara_app` SELECT, INSERT, UPDATE, DELETE (and USAGE on the sequence), as for every other table; otherwise the API is refused ("permission denied").
 2. Deploy the API (Render), then the web app and the console (Vercel).
 3. Give the Head of Partnerships the *Head of Partnerships & Business Development* role (Staff); the CEO already holds approval.
 4. Review the categories, weights and due-diligence checklist under **Partnership Network → Categories and assessment**.
