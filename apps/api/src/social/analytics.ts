@@ -104,7 +104,9 @@ export async function reportFile(db: Db, ctx: RequestContext, query: unknown): P
     ];
     return { name: `${name}.xlsx`, mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', body: Buffer.from(reportsXlsx(reports)) };
   }
-  const d = quintaraDocument({ eyebrow: 'QÉRA · Social Studio', title, subtitle: `The last ${a.days} days`, meta: [['Measured posts', String(a.measuredPosts)], ['Generated', day]], reference: `SOCIAL-${day}`, classification: 'Private · for you', author: 'QÉRA, for Quintara' });
+  const d = quintaraDocument({ eyebrow: 'QÉRA · Social Studio', title, subtitle: `The last ${a.days} days`, meta: [['Measured posts', String(a.measuredPosts)], ['Generated', day]], reference: `SOCIAL-${day}`, classification: 'Private · for you', author: 'QÉRA, for Quintara',
+    cover: { mark: 'qera', kicker: 'QÉRA  ·  Social Studio', title, accent: `The last ${a.days} days`, lede: a.source === 'platform' ? 'Measured by the platforms, with QÉRA’s recommendations kept apart from the measurements.' : 'Nothing measured yet: only simulated or no publications in this period. Simulated figures are never mixed with measured ones.',
+      strip: [['Published', String(a.published)], ['Measured posts', String(a.measuredPosts)], ['Classification', 'Private, for you']] } });
   let y = d.y;
   const { doc, fonts } = d;
   const kpi: [string, string][] = [['Published', String(a.published)], ['Impressions', a.totals.impressions.toLocaleString('en-ZA')], ['Engagement', pct(a.totals.engagementRate)], ['Consistency', `${a.consistency.met}/${a.consistency.of} weeks`]];

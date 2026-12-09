@@ -29,38 +29,28 @@ export function valuationPdf(i: ValuationPdfInput): Promise<Buffer> {
     meta: [['Figures', b.source === 'actual' ? 'Actual (ledger)' : 'Illustrative'], ['Currency', 'ZAR'], ['Generated', new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC']],
     reference: i.snapshot ? `VAL-${i.snapshot.id.slice(0, 8).toUpperCase()}` : 'VAL-LIVE', classification: 'Strictly confidential · Board and authorised stakeholders',
     watermark: b.source === 'illustrative' ? 'ILLUSTRATIVE' : approved ? null : 'DRAFT', pill: { label: statusLabel, colour: approved ? '#2F6B45' : '#B5651D' }, author: 'Quintara Finance Centre',
+    cover: {
+      kicker: 'Board report  ·  Company valuation', title: i.title, accent: fmt(r.enterpriseValue),
+      lede: `${i.entity}${b.asAt ? `, as at ${b.asAt}` : ''}. Five methods across three scenarios, the divisions, the forecast and QÉRA's reading. ${b.source === 'illustrative' ? 'Illustrative figures, not actual results.' : approved ? 'An approved management estimate.' : 'A management estimate, not independently verified.'}`,
+      strip: [['Entity', i.entity], ['Status', `${statusLabel.charAt(0)}${statusLabel.slice(1).toLowerCase()}${b.asAt ? `  ·  as at ${b.asAt}` : ''}`], ['Classification', 'Strictly confidential: Board and authorised stakeholders']],
+    },
   });
   const { doc, fonts } = q;
   const L = q.left, Rr = q.right, W = q.width;
   let y = q.y;
 
+  y = q.heading('The value at a glance', y, 15, 'Executive summary');
   // The standing notice: what kind of figure this is.
   const notice = b.source === 'illustrative'
-    ? 'Illustrative figures. This valuation runs on illustrative figures prepared to demonstrate the model; they are not Quintara’s actual results and must not be relied on.'
-    : i.verified ? `Independently valued at ${fmt(i.verified.value)} by ${i.verified.firm} on ${i.verified.date}. The model’s figure below remains a management estimate.`
-      : 'Management estimate. Produced by Quintara’s valuation model from the books and management’s assumptions; not independently verified.';
-  doc.font(fonts.body).fontSize(8.6);
-  const nh = doc.heightOfString(notice, { width: W - 28 }) + 16;
-  doc.save().roundedRect(L, y, W, nh, 6).fill(b.source === 'illustrative' ? '#FBF1E4' : BRAND.ivory).restore();
-  doc.save().rect(L, y, 3, nh).fill(b.source === 'illustrative' ? '#B5651D' : GOLD).restore();
-  doc.fillColor(INK).font(fonts.body).fontSize(8.6).text(notice, L + 14, y + 8, { width: W - 28 });
-  y += nh + 14;
-
-  // The headline figures.
-  const kpis: [string, string, string][] = [
-    ['Enterprise value', fmt(r.enterpriseValue), `${r.confidence} confidence`], ['Equity value', fmt(r.equity.equityValue), 'after cash and debt'],
-    ['Range', `${fmt(r.low)}–${fmt(r.high).replace('R ', '')}`, 'weighted across methods'], ['Per share', `R ${r.shares.pricePerShare.toFixed(2)}`, `${Math.round(r.shares.fullyDiluted).toLocaleString('en-ZA')} shares, diluted`],
-    ['Financial health', `${r.health.score} / 100`, r.health.label],
-  ];
-  const kw = (W - 4 * 8) / 5;
-  kpis.forEach(([label, v, sub], n) => {
-    const x = L + n * (kw + 8);
-    doc.save().roundedRect(x, y, kw, 58, 6).fillAndStroke('#FFFFFF', RULE).restore();
-    doc.fillColor(MUTED).font(fonts.bodyBold).fontSize(6.4).text(label.toUpperCase(), x + 9, y + 8, { width: kw - 18, characterSpacing: 0.6, lineBreak: false });
-    doc.fillColor(EM).font(fonts.body).fontSize(n === 2 ? 9.5 : 14).text(v, x + 9, y + 21, { width: kw - 18, lineBreak: false, ellipsis: true });
-    doc.fillColor(MUTED).font(fonts.body).fontSize(6.8).text(sub, x + 9, y + 42, { width: kw - 18, lineBreak: false, ellipsis: true });
-  });
-  y += 72;
+    ? '**Illustrative figures.** This valuation runs on illustrative figures prepared to demonstrate the model; they are not Quintara’s actual results and must not be relied on.'
+    : i.verified ? `**Independently valued at ${fmt(i.verified.value)}** by ${i.verified.firm} on ${i.verified.date}. The model’s figure below remains a management estimate.`
+      : '**Management estimate.** Produced by Quintara’s valuation model from the books and management’s assumptions; not independently verified.';
+  y = q.lede(`Quintara’s enterprise value is estimated at **${fmt(r.enterpriseValue)}**, within a range of ${fmt(r.low)} to ${fmt(r.high)}, with ${r.confidence} confidence. Equity is valued at **${fmt(r.equity.equityValue)}**, or R ${r.shares.pricePerShare.toFixed(2)} a share.`, y);
+  y = q.stats([
+    { value: fmt(r.enterpriseValue), label: `Enterprise value · ${r.confidence} confidence` }, { value: fmt(r.equity.equityValue), label: 'Equity value, after cash and debt' },
+    { value: `R ${r.shares.pricePerShare.toFixed(2)}`, label: `Per share · ${Math.round(r.shares.fullyDiluted).toLocaleString('en-ZA')} diluted` }, { value: `${r.health.score}/100`, label: `Financial health · ${r.health.label}` },
+  ], y);
+  y = q.callout(b.source === 'illustrative' ? 'Read this first' : 'The nature of this figure', notice, y, b.source === 'illustrative' ? 'warning' : 'ivory');
 
   // The football field: every method's range, its point value, and the weighted value across them.
   y = q.heading('Valuation by method', y, 14);
@@ -85,25 +75,9 @@ export function valuationPdf(i: ValuationPdfInput): Promise<Buffer> {
   y += 18;
 
   // A compact table drawer.
+  /** A table in the house style (spaced-capital headers over an emerald rule). */
   const table = (cols: { label: string; w: number; align?: 'left' | 'right' }[], rows: { cells: string[]; strong?: boolean }[]) => {
-    const total = cols.reduce((s, c) => s + c.w, 0);
-    const ws = cols.map((c) => c.w / total * W);
-    const head = () => {
-      doc.save().rect(L, y, W, 15).fill(EM).restore();
-      let x = L;
-      cols.forEach((c, n) => { doc.fillColor('#F4F0E6').font(fonts.bodyBold).fontSize(6.8).text(c.label, x + 4, y + 4.5, { width: ws[n]! - 8, align: c.align ?? (n ? 'right' : 'left'), lineBreak: false }); x += ws[n]!; });
-      y += 17;
-    };
-    y = q.ensure(y, 40); head();
-    rows.forEach((row, k) => {
-      if (y + 14 > q.bottom) { y = q.newPage(); head(); }
-      if (row.strong) doc.save().moveTo(L, y - 1).lineTo(Rr, y - 1).lineWidth(0.8).stroke(GOLD).restore();
-      else if (k % 2) doc.save().rect(L, y - 1, W, 14).fill(BRAND.ivory).restore();
-      let x = L;
-      row.cells.forEach((c, n) => { doc.fillColor(INK).font(row.strong ? fonts.bodyBold : fonts.body).fontSize(7.4).text(c, x + 4, y + 2.5, { width: ws[n]! - 8, align: cols[n]!.align ?? (n ? 'right' : 'left'), lineBreak: false, ellipsis: true }); x += ws[n]!; });
-      y += 14;
-    });
-    y += 10;
+    y = q.table(cols.map((c, n) => ({ label: c.label, width: c.w, align: c.align ?? (n ? 'right' : 'left') })), rows.map((row) => row.cells.map((c) => (row.strong ? { text: c, bold: true, colour: EM } : c))), y, { size: 7.8 });
   };
 
   y = q.heading('From enterprise value to a share', y, 14);

@@ -20,28 +20,9 @@ const today = () => new Date().toLocaleDateString('en-ZA', { day: 'numeric', mon
 const ref = (code: string) => `QOT-${code}-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
 
 type Col = { label: string; w: number; align?: 'left' | 'right' };
-/** A table in the house style: an emerald header, alternate rows on ivory, totals over a gold rule. */
+/** A table in the house style: spaced-capital headers over an emerald rule, fine rules between rows, totals in bold. */
 function table(q: QuintaraDoc, y: number, cols: Col[], rows: { cells: string[]; total?: boolean }[]) {
-  const { doc, fonts, left, width } = q;
-  const ws = cols.map((c) => c.w * width);
-  const header = (at: number) => {
-    doc.save().rect(left, at, width, 18).fill(BRAND.emerald).restore();
-    let x = left;
-    cols.forEach((c, i) => { doc.fillColor('#F4F0E6').font(fonts.bodyBold).fontSize(7.2).text(c.label, x + 5, at + 5.5, { width: ws[i]! - 10, align: c.align ?? 'left', lineBreak: false, ellipsis: true }); x += ws[i]!; });
-    return at + 20;
-  };
-  y = header(q.ensure(y, 50));
-  rows.forEach((r, n) => {
-    doc.font(fonts.body).fontSize(7.8);
-    const h = Math.max(15, ...r.cells.map((c, i) => doc.heightOfString(c, { width: ws[i]! - 10 }) + 6));
-    if (y + h > q.bottom) y = header(q.newPage());
-    if (r.total) doc.save().moveTo(left, y - 1).lineTo(left + width, y - 1).lineWidth(1).stroke(BRAND.gold).restore();
-    else if (n % 2) doc.save().rect(left, y - 1, width, h).fill(BRAND.ivory).restore();
-    let x = left;
-    r.cells.forEach((c, i) => { doc.fillColor(BRAND.ink).font(r.total ? fonts.bodyBold : fonts.body).fontSize(7.8).text(c, x + 5, y + 3, { width: ws[i]! - 10, align: cols[i]!.align ?? 'left' }); x += ws[i]!; });
-    y += h;
-  });
-  return y + 10;
+  return q.table(cols.map((c) => ({ label: c.label, width: c.w, align: c.align ?? 'left' })), rows.map((r) => r.cells.map((c) => (r.total ? { text: c, bold: true, colour: BRAND.emerald } : c))), y, { size: 7.8 });
 }
 
 function bullets(q: QuintaraDoc, y: number, items: readonly string[]) {
@@ -265,7 +246,9 @@ async function budgetPdf(db: Queryable) {
     uifCeilingMonthlyMinor: Number(tax.uif_ceiling_monthly_minor), sdlRatePct: Number(tax.sdl_rate_pct), sdlThresholdAnnualMinor: Number(tax.sdl_threshold_annual_minor), coidaRatePct: Number(tax.coida_rate_pct) } : SA_TAX_2025;
   const b = staffingBudget(table0);
   const q = quintaraDocument({ eyebrow: 'Founding Operations Team · Budget', title: 'Annual staffing and payroll budget', subtitle: `Tax year ${tax?.year_label ?? '2026/27'}${tax?.verified ? '' : ' · tables to be confirmed against SARS'}`,
-    meta: [['Monthly gross', R(b.monthly.grossMinor)], ['Annual gross', R(b.annual.grossMinor)], ['Annual employer cost', R(b.annual.employerCostMinor)]], reference: ref('BUDGET'), classification: 'Confidential', watermark: tax?.verified ? null : 'PROVISIONAL', landscape: true });
+    meta: [['Monthly gross', R(b.monthly.grossMinor)], ['Annual gross', R(b.annual.grossMinor)], ['Annual employer cost', R(b.annual.employerCostMinor)]], reference: ref('BUDGET'), classification: 'Confidential', watermark: tax?.verified ? null : 'PROVISIONAL', landscape: true,
+    cover: { kicker: 'Finance and HR  ·  Budget', title: 'Annual staffing', accent: 'and payroll budget', lede: `Every position, its cost to company and the employer contributions, for tax year ${tax?.year_label ?? '2026/27'}. Annual employer cost ${R(b.annual.employerCostMinor)}.`,
+      strip: [['Tax year', tax?.year_label ?? '2026/27'], ['Annual employer cost', R(b.annual.employerCostMinor)], ['Classification', 'Confidential']] } });
   let y = q.y;
   y = q.heading('Per position, monthly', y);
   const cols: Col[] = [{ label: 'Position', w: 0.24 }, { label: 'Gross', w: 0.11, align: 'right' }, { label: 'PAYE', w: 0.1, align: 'right' }, { label: 'UIF employee', w: 0.1, align: 'right' }, { label: 'Net pay', w: 0.12, align: 'right' },
@@ -355,6 +338,8 @@ async function payrollSummaryPdf(db: Queryable, ctx: RequestContext, id: string)
   const q = quintaraDocument({ eyebrow: 'Admin & HR · Payroll', title: `Payroll summary ${b.period}`, subtitle: `Pay date ${b.payDate} · tax year ${b.taxYear}`, landscape: true,
     meta: [['Prepared by', String(b.preparedBy ?? '')], ['Authorised by', String(b.authorisedBy ?? 'awaiting authorisation')], ['Headcount', String(b.headcount)]],
     reference: `PAY-${b.period}`, classification: 'Strictly confidential', watermark: ['authorised', 'paid'].includes(status) ? null : 'DRAFT',
+    cover: { kicker: 'Admin and HR  ·  Payroll', title: 'Payroll summary', accent: String(b.period), lede: `Pay date ${b.payDate}, tax year ${b.taxYear}. ${b.headcount} ${b.headcount === 1 ? 'person' : 'people'}, with what is due to SARS.`,
+      strip: [['Period', `${b.period}  ·  pay date ${b.payDate}`], ['Authorised by', String(b.authorisedBy ?? 'Awaiting authorisation')], ['Classification', 'Strictly confidential']] },
     pill: { label: status.toUpperCase(), colour: status === 'paid' || status === 'authorised' ? '#2F6B45' : BRAND.gold } });
   let y = q.y;
   const cols: Col[] = [{ label: 'Employee', w: 0.2 }, { label: 'Department', w: 0.16 }, { label: 'Gross', w: 0.09, align: 'right' }, { label: 'PAYE', w: 0.08, align: 'right' }, { label: 'UIF employee', w: 0.08, align: 'right' },
@@ -371,7 +356,9 @@ async function departmentCostPdf(db: Queryable, ctx: RequestContext) {
   const data = await wf.payrollBudget(db, ctx);
   const rows = await db.query<{ department: string; period: string; gross: string; cost: string }>(`SELECT ps.department, b.period, sum(ps.gross_minor)::text AS gross, sum(ps.employer_cost_minor)::text AS cost FROM hr_payslips ps JOIN hr_payroll_batches b ON b.id = ps.batch_id
     WHERE b.status IN ('authorised', 'paid') GROUP BY 1, 2 ORDER BY 2 DESC, 1 LIMIT 200`);
-  const q = quintaraDocument({ eyebrow: 'Admin & HR · Payroll', title: 'Departmental cost report', subtitle: data ? `Tax year ${data.taxYear}` : undefined, reference: ref('DEPTCOST'), classification: 'Confidential' });
+  const q = quintaraDocument({ eyebrow: 'Admin & HR · Payroll', title: 'Departmental cost report', subtitle: data ? `Tax year ${data.taxYear}` : undefined, reference: ref('DEPTCOST'), classification: 'Confidential',
+    cover: { kicker: 'Admin and HR  ·  Payroll', title: 'Departmental', accent: 'cost report', lede: `What each department costs, month by month${data ? `, for tax year ${data.taxYear}` : ''}, against its budget.`,
+      strip: [['Tax year', data ? String(data.taxYear) : '—'], ['Prepared by', 'Quintara Admin and HR'], ['Classification', 'Confidential']] } });
   let y = q.y;
   if (data) {
     y = q.heading('Budget against actual, this tax year', y);

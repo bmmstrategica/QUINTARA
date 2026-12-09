@@ -22,7 +22,7 @@ import type { SocialDeps } from './service.ts';
 
 const MAX_ATTEMPTS = 5;
 /** Conservative daily publishing caps per account, below each platform's own limits. */
-const DAILY_CAP: Record<StudioPlatform, number> = { instagram: 50, tiktok: 15, linkedin: 100, x: 100, facebook: 50, pinterest: 100 };
+const DAILY_CAP: Record<StudioPlatform, number> = { instagram: 50, tiktok: 15, youtube: 6, linkedin: 100, x: 100, facebook: 50, pinterest: 100 };
 const arr = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === 'string' ? v.replace(/^\{|\}$/g, '').split(',').filter(Boolean).map((x) => x.replace(/^"|"$/g, '')) : []);
 const json = (v: unknown) => (typeof v === 'string' ? JSON.parse(v) : v ?? {}) as Record<string, unknown>;
 

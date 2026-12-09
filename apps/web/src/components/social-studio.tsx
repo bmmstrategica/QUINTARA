@@ -31,7 +31,7 @@ const mediaSrc = (id: string) => `${API}/v1/qera/social/media/${id}`;
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : 'Not scheduled');
 const dayKey = (d: Date) => d.toLocaleDateString('en-CA');
 const TONE: Record<string, string> = { published: 'ok', scheduled: 'gold', awaiting_user: 'gold', processing: 'watch', publishing: 'watch', pending_approval: 'warn', needs_action: 'bad', failed: 'bad', held: 'warn', draft: '', cancelled: 'muted' };
-const PLAT_COLOR: Record<StudioPlatform, string> = { instagram: '#C9719B', tiktok: '#68C5C2', linkedin: '#5B8FC7', x: '#B9B4AA', facebook: '#6F86C9', pinterest: '#C9574E' };
+const PLAT_COLOR: Record<StudioPlatform, string> = { instagram: '#C9719B', tiktok: '#68C5C2', youtube: '#D9534A', linkedin: '#5B8FC7', x: '#B9B4AA', facebook: '#6F86C9', pinterest: '#C9574E' };
 
 function Badge({ status, labels }: { status: string; labels: Record<string, string> }) { return <span className={`soc-badge ${TONE[status] ?? ''}`}>{labels[status] ?? status.replace(/_/g, ' ')}</span>; }
 function Plat({ p, small }: { p: StudioPlatform; small?: boolean }) { return <span className={`soc-plat${small ? ' sm' : ''}`} style={{ ['--pc' as string]: PLAT_COLOR[p] }}>{platformLabel(p)}</span>; }
@@ -220,9 +220,9 @@ function Preview({ platform, text, thread, media, account, warnings }: { platfor
   return (
     <article className={`soc-prev ${platform}`}>
       <header><span className="av">{(account?.displayName ?? platformLabel(platform)).charAt(0)}</span><span><b>{account?.displayName ?? 'Your account'}</b><small>{platformLabel(platform)}{account?.mode === 'sandbox' ? ' · sandbox' : ''}</small></span></header>
-      {first && ['instagram', 'tiktok', 'pinterest'].includes(platform) ? <div className={`media ${platform}`}>{first.kind === 'video' ? <video src={mediaSrc(first.id)} muted playsInline /> : <img src={mediaSrc(first.id)} alt="" />}</div> : null}
+      {first && ['instagram', 'tiktok', 'youtube', 'pinterest'].includes(platform) ? <div className={`media ${platform}`}>{first.kind === 'video' ? <video src={mediaSrc(first.id)} muted playsInline /> : <img src={mediaSrc(first.id)} alt="" />}</div> : null}
       <div className="body">{(thread.length ? thread : [text]).map((t, i) => <p key={i}>{t}</p>)}</div>
-      {first && !['instagram', 'tiktok', 'pinterest'].includes(platform) ? <div className="media">{first.kind === 'video' ? <video src={mediaSrc(first.id)} muted playsInline /> : <img src={mediaSrc(first.id)} alt="" />}</div> : null}
+      {first && !['instagram', 'tiktok', 'youtube', 'pinterest'].includes(platform) ? <div className="media">{first.kind === 'video' ? <video src={mediaSrc(first.id)} muted playsInline /> : <img src={mediaSrc(first.id)} alt="" />}</div> : null}
       <footer><span className={text.length > spec.maxChars ? 'bad' : ''}>{text.length} / {spec.maxChars}</span>{warnings.map((w) => <span key={w} className="warn">{w}</span>)}</footer>
     </article>
   );

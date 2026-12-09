@@ -23,7 +23,7 @@ interface SocialAdmin {
 }
 
 const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 1000) / 10}%`);
-const FLAG_LABEL: Record<string, string> = { social_studio: 'Social Studio', social_instagram: 'Instagram', social_tiktok: 'TikTok', social_linkedin: 'LinkedIn', social_x: 'X', social_facebook: 'Facebook', social_pinterest: 'Pinterest (and mood boards)', social_autonomous: 'Level 3 autonomous publishing', social_proactive: 'Proactive suggestions', social_sandbox: 'Sandbox connections (simulated)', social_media_generation: 'Image and video generation' };
+const FLAG_LABEL: Record<string, string> = { social_studio: 'Social Studio', social_instagram: 'Instagram', social_tiktok: 'TikTok', social_youtube: 'YouTube', social_linkedin: 'LinkedIn', social_x: 'X', social_facebook: 'Facebook', social_pinterest: 'Pinterest (and mood boards)', social_autonomous: 'Level 3 autonomous publishing', social_proactive: 'Proactive suggestions', social_sandbox: 'Sandbox connections (simulated)', social_media_generation: 'Image and video generation' };
 const INCIDENT: Record<string, string> = { 'social.oauth.rejected': 'Connections refused or failed', 'social.paused': 'Emergency pauses', 'social.account.disconnected': 'Accounts disconnected', 'social.autonomy.changed': 'Autonomy changes' };
 
 export default function SocialAdminPage() {

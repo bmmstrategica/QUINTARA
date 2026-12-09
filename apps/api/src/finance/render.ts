@@ -170,82 +170,76 @@ function widths(t: Table, total: number): number[] {
 
 export function reportPdf(r: Report): Promise<Buffer> {
   const wide = r.tables.some((t) => t.columns.length > 5);
+  const category = CATEGORIES[r.category] ?? 'Financial report';
+  const generated = `${r.generatedAt.replace('T', ' ').slice(0, 16)} UTC`;
   const q = quintaraDocument({
-    eyebrow: `Finance Centre · ${CATEGORIES[r.category] ?? 'Financial report'}`, title: r.title, subtitle: `${r.entity}  ·  ${r.periodLabel}`,
-    meta: [['Basis', BASIS_LABEL[r.basis]], ['Currency', 'South African rand (ZAR)'], ['Generated', `${r.generatedAt.replace('T', ' ').slice(0, 16)} UTC`]],
+    eyebrow: `Finance Centre · ${category}`, title: r.title, subtitle: `${r.entity}  ·  ${r.periodLabel}`,
+    meta: [['Basis', BASIS_LABEL[r.basis]], ['Currency', 'South African rand (ZAR)'], ['Generated', generated]],
     reference: `${r.from} to ${r.to}`, classification: 'Confidential',
     watermark: r.basis === 'provisional' ? 'PROVISIONAL' : null, pill: { label: BASIS_LABEL[r.basis].toUpperCase(), colour: STATUS_COLOUR[r.basis] }, landscape: wide, author: 'Quintara Finance Centre',
+    date: new Date(`${r.to}T12:00:00Z`),
+    cover: {
+      kicker: `Finance Centre  ·  ${category}`, title: r.title, accent: r.periodLabel,
+      lede: `${r.entity}. Prepared from the Quintara general ledger on the ${BASIS_LABEL[r.basis].toLowerCase()} basis. Amounts in South African rand.`,
+      strip: [['Entity', r.entity], ['Period', `${r.periodLabel}\n${r.from} to ${r.to}`], ['Basis', `${BASIS_LABEL[r.basis]}  ·  Confidential`]],
+    },
   });
   const { doc, fonts } = q;
   const L = q.left, R = q.right, inner = q.width, bottom = q.bottom;
   const newPage = () => q.newPage();
-  let y = q.y;
+  let y = q.heading(r.title, q.y, 15, `${category}  ·  ${r.periodLabel}`);
 
-  if (r.kpis.length) {
-    const per = Math.min(4, r.kpis.length), gap = 10, kw = (inner - gap * (per - 1)) / per;
-    r.kpis.forEach((k, i) => {
-      if (i > 0 && i % per === 0) y += 58;
-      const x = L + (i % per) * (kw + gap);
-      doc.save().roundedRect(x, y, kw, 48, 8).fillAndStroke(BRAND.ivory, BRAND.rule).restore();
-      doc.save().rect(x, y + 10, 2, 28).fill(BRAND.gold).restore();
-      doc.fillColor(MUTED).font(fonts.body).fontSize(7.5).text(k.label.toUpperCase(), x + 10, y + 9, { width: kw - 20, lineBreak: false, ellipsis: true, characterSpacing: 0.4 });
-      doc.fillColor(BRAND.emerald).font(fonts.display).fontSize(k.value === null ? 11 : 18).text(kpiText(k), x + 10, y + 22, { width: kw - 20, lineBreak: false, ellipsis: true });
-    });
-    y += 66;
-  }
+  if (r.basis === 'provisional') y = q.callout('Provisional', 'These figures come from a period that is **not yet closed**. They can change as transactions are reconciled and the month is locked.', y, 'warning');
+  if (r.kpis.length) y = q.stats(r.kpis.map((k) => ({ value: kpiText(k), label: k.label })), y) + 6;
 
   const drawTable = (t: Table) => {
     const ws = widths(t, inner);
-    const rowH = 15;
+    const rowH = 16;
     const header = () => {
-      doc.font(fonts.bodyBold).fontSize(7);
-      const h = Math.max(17, ...t.columns.map((c, i) => doc.heightOfString(c.label, { width: ws[i]! - 8 }) + 9));
-      doc.save().rect(L, y, inner, h).fill(BRAND.emerald).restore();
+      doc.font(fonts.bodyBold).fontSize(5.8);
+      const h = Math.max(12, ...t.columns.map((c, i) => doc.heightOfString(c.label.toUpperCase(), { width: ws[i]! - 8, characterSpacing: 1.6 }))) + 6;
       let x = L;
       t.columns.forEach((c, i) => {
-        doc.fillColor('#F4F0E6').font(fonts.bodyBold).fontSize(7).text(c.label, x + 4, y + 5, { width: ws[i]! - 8, align: i === 0 || c.format === 'text' ? 'left' : 'right' });
+        doc.fillColor(INK).font(fonts.bodyBold).fontSize(5.8).text(c.label.toUpperCase(), x + 4, y, { width: ws[i]! - 8, align: i === 0 || c.format === 'text' ? 'left' : 'right', characterSpacing: 1.6 });
         x += ws[i]!;
       });
-      y += h + 2;
+      y += h;
+      doc.save().moveTo(L, y).lineTo(R, y).lineWidth(1.3).stroke(BRAND.emerald).restore();
+      y += 5;
     };
-    if (y + 60 > bottom) y = newPage();
-    if (t.title) { doc.fillColor(BRAND.emerald).font(fonts.display).fontSize(13).text(t.title, L, y, { width: inner, lineBreak: false, ellipsis: true }); y += 18; }
+    if (y + 70 > bottom) y = newPage();
+    if (t.title) y = q.subheading(t.title, y);
     header();
-    t.rows.forEach((row, n) => {
+    t.rows.forEach((row) => {
       if (y + rowH > bottom) { y = newPage(); header(); }
       const strong = row.style === 'total' || row.style === 'grand' || row.style === 'sub';
-      if (row.style === 'head') { doc.save().rect(L, y - 1, inner, rowH).fill(BRAND.panel).restore(); }
-      else if (n % 2 === 1 && !strong) { doc.save().rect(L, y - 1, inner, rowH).fill(PAPER).restore(); }
-      if (row.style === 'total' || row.style === 'grand') { doc.save().moveTo(L, y - 1).lineTo(R, y - 1).lineWidth(row.style === 'grand' ? 1 : 0.5).stroke(row.style === 'grand' ? GOLD : RULE).restore(); }
+      if (row.style === 'head') doc.save().rect(L, y - 1, inner, rowH).fill(BRAND.panel).restore();
+      if (row.style === 'grand') { doc.save().moveTo(L, y - 2).lineTo(R, y - 2).lineWidth(1.3).stroke(BRAND.emerald).restore(); }
       let x = L;
       row.cells.forEach((v, i) => {
         const c = t.columns[i] ?? { label: '', format: 'text' as Format };
         const s = i === 0 && row.indent ? `${'    '.repeat(row.indent)}${display(v, c.format)}` : display(v, c.format);
-        doc.font(strong || row.style === 'head' ? fonts.bodyBold : fonts.body).fontSize(7.6);
+        const font = strong || row.style === 'head' ? fonts.bodyBold : fonts.body;
+        doc.font(font).fontSize(7.8);
         const fitted = fit(doc, s, ws[i]! - 8);
-        doc.fillColor(row.style === 'muted' ? MUTED : (typeof v === 'number' && v < 0 && c.format === 'money' ? '#8A2D2D' : INK))
-          .font(strong || row.style === 'head' ? fonts.bodyBold : fonts.body).fontSize(7.6)
+        doc.fillColor(row.style === 'muted' ? MUTED : (typeof v === 'number' && v < 0 && c.format === 'money' ? '#8A2D2D' : row.style === 'grand' ? BRAND.emerald : INK))
+          .font(font).fontSize(7.8)
           .text(fitted, x + 4, y + 3, { width: ws[i]! - 8, align: i === 0 || c.format === 'text' || typeof v === 'string' ? 'left' : 'right', lineBreak: false, ellipsis: true });
         x += ws[i]!;
       });
       y += rowH;
+      if (row.style === 'grand') { doc.save().moveTo(L, y).lineTo(R, y).lineWidth(0.6).stroke(GOLD).restore(); doc.save().moveTo(L, y + 2).lineTo(R, y + 2).lineWidth(0.6).stroke(GOLD).restore(); y += 3; }
+      else doc.save().moveTo(L, y).lineTo(R, y).lineWidth(strong ? 0.8 : 0.4).stroke(strong ? BRAND.grey : RULE).restore();
     });
-    if (t.note) { doc.fillColor(MUTED).font(fonts.bodyItalic).fontSize(7.5).text(t.note, L, y + 2, { width: inner }); y = doc.y; }
-    y += 14;
+    if (t.note) { doc.fillColor(MUTED).font(fonts.bodyItalic).fontSize(7.5).text(t.note, L, y + 4, { width: inner }); y = doc.y; }
+    y += 22;
   };
   for (const t of r.tables) drawTable(t);
   if (!r.tables.length) { doc.fillColor(MUTED).font(fonts.body).fontSize(9).text('Nothing to show for this period.', L, y); y += 20; }
 
-  if (r.notes.length) {
-    if (y + 40 > bottom) y = newPage();
-    y = q.label('Notes', y);
-    for (const n of r.notes) {
-      const h = doc.font(fonts.body).fontSize(8).heightOfString(n, { width: inner });
-      if (y + h > bottom) y = newPage();
-      doc.fillColor(INK).font(fonts.body).fontSize(8).text(n, L, y, { width: inner }); y += h + 5;
-    }
-  }
-
+  if (r.notes.length) y = q.callout('Notes', r.notes.join('\n\n'), y);
+  q.paragraph(`Generated ${generated} from the Quintara general ledger. ${r.basis === 'audited' ? 'Audited figures.' : 'Unaudited management figures.'}`, y, { size: 7.4, colour: MUTED, italic: true });
+  void PAPER;
   return q.finish();
 }
 

@@ -37,6 +37,7 @@ While a platform's app is awaiting approval, people (and testers) can connect a 
 | LinkedIn | Posts API (versioned REST) | Personal profiles: "Share on LinkedIn" (self-serve). Company Pages: Community Management API approval (`w_organization_social`). Tokens last about 60 days. |
 | X | API v2, OAuth 2.0 with PKCE | Developer account and app. Writing is billed per use. |
 | TikTok | Content Posting API | App review for `video.publish`, then the audit. Until audited, posts are private (SELF_ONLY) and the number of users per day is limited. Video only, from a verified domain or by upload. |
+| YouTube | YouTube Data API v3 (`videos.insert`, resumable upload), Google OAuth 2.0 with PKCE | A Google Cloud project with the YouTube Data API enabled and an OAuth consent screen; Google verification of the `youtube.upload` scope before people outside the test users can connect. Until the project passes YouTube's API compliance audit, uploads are locked to private. Each upload costs 1,600 of the default 10,000 daily quota units (about six uploads a day across all members) until more quota is granted. Video only; published once YouTube has processed it. |
 | Pinterest | API v5 | Developer app. Trial access creates sandbox boards and pins visible only to the owner. Standard access (review) is needed for public boards. Mood boards read the person's boards and pins (`boards:read`, `pins:read`) and can save a secret board (`boards:write`, `pins:write`). |
 
 ## Configuration (API server)
@@ -49,6 +50,7 @@ While a platform's app is awaiting approval, people (and testers) can connect a 
 | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | LinkedIn |
 | `X_CLIENT_ID`, `X_CLIENT_SECRET` | X |
 | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | TikTok |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | YouTube (Google OAuth client; falls back to `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`) |
 | `PINTEREST_APP_ID`, `PINTEREST_APP_SECRET` | Pinterest |
 | `META_GRAPH_VERSION`, `LINKEDIN_VERSION`, `PINTEREST_API_BASE` | Optional API version overrides. `PINTEREST_API_BASE` can point at `https://api-sandbox.pinterest.com/v5` during trial access. |
 
@@ -59,7 +61,7 @@ A platform with no credentials shows "Awaiting approval" and can only be used in
 ## Capabilities (feature manager)
 
 - `social_studio` (beta at launch).
-- One per platform: `social_instagram`, `social_tiktok`, `social_linkedin`, `social_x`, `social_facebook`, `social_pinterest`.
+- One per platform: `social_instagram`, `social_tiktok`, `social_linkedin`, `social_x`, `social_facebook`, `social_youtube`, `social_pinterest`.
 - `social_autonomous`, `social_proactive` and `social_sandbox`.
 - `social_media_generation` is off: image and video generation is not part of this release.
 

@@ -322,6 +322,74 @@ function tiktok(cfg: SocialConfig, http: FetchLike, log: CallLog): Connector {
   };
 }
 
+/* ---------- YouTube (YouTube Data API v3, Google OAuth 2.0) ---------- */
+
+function youtube(cfg: SocialConfig, http: FetchLike, log: CallLog): Connector {
+  const app = cfg.apps.youtube!, redirect = `${cfg.apiUrl}/v1/qera/social/oauth/youtube/callback`, API = 'https://www.googleapis.com/youtube/v3';
+  const L = log('youtube');
+  const SCOPES = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'];
+  const token = async (body: Record<string, string>, what: string) => (await call(http, 'https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form({ client_id: app.clientId, client_secret: app.clientSecret, ...body }) }, what, L)).json();
+  const channel = async (t: string) => (await (await call(http, q(`${API}/channels`, { part: 'snippet,statistics', mine: 'true' }), { headers: bearer(t) }, 'YouTube channel', L)).json()).items?.[0];
+  return {
+    platform: 'youtube', mode: 'live', usesPkce: true,
+    authorizeUrl: (state, challenge) => q('https://accounts.google.com/o/oauth2/v2/auth', { client_id: app.clientId, redirect_uri: redirect, response_type: 'code', scope: SCOPES.join(' '), access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state, code_challenge: challenge, code_challenge_method: 'S256' }),
+    async exchange(code, verifier) {
+      const t = await token({ code, grant_type: 'authorization_code', redirect_uri: redirect, code_verifier: verifier }, 'YouTube sign-in');
+      if (!t.access_token) throw new PlatformError(`YouTube sign-in: ${t.error_description ?? t.error ?? 'no token'}.`, null, 'fatal');
+      const ch = await channel(t.access_token);
+      if (!ch) throw new PlatformError('This Google account has no YouTube channel. Create one on YouTube, then connect again.', null, 'fatal');
+      const subs = ch.statistics?.hiddenSubscriberCount ? null : Number(ch.statistics?.subscriberCount ?? 0);
+      return { tokens: { access: t.access_token, refresh: t.refresh_token ?? null, expiresIn: Number(t.expires_in ?? 3600), scopes: String(t.scope ?? SCOPES.join(' ')).split(' ') },
+        identities: [{ externalId: String(ch.id), handle: ch.snippet?.customUrl ?? '', displayName: ch.snippet?.title ?? 'YouTube channel', accountType: 'channel', avatarUrl: ch.snippet?.thumbnails?.default?.url ?? null, followers: subs }] };
+    },
+    async refresh(rt) {
+      const t = await token({ grant_type: 'refresh_token', refresh_token: rt }, 'YouTube token renewal');
+      return { access: t.access_token, refresh: rt, expiresIn: Number(t.expires_in ?? 3600), scopes: String(t.scope ?? '').split(' ') };
+    },
+    async publish(ctx, input) {
+      const video = input.media.find((m) => m.kind === 'video');
+      if (!video) throw new PlatformError('YouTube publishes video: add a video to this publication.', null, 'fatal');
+      const short = input.format === 'short' || input.options.short === true;
+      const firstLine = input.text.split('\n').find((l) => l.trim())?.trim() ?? '';
+      let title = (input.title || firstLine || 'New video').replace(/[<>]/g, '').slice(0, short ? 90 : 100);
+      if (short && !/#shorts/i.test(title)) title = `${title} #Shorts`.slice(0, 100);
+      const privacy = ['public', 'unlisted', 'private'].includes(String(input.options.privacy)) ? String(input.options.privacy) : 'public';
+      const bytes = await video.load();
+      const meta = { snippet: { title, description: input.text.replace(/[<>]/g, '').slice(0, 5000), tags: (input.options.tags as string[] | undefined)?.slice(0, 15) ?? [], categoryId: String(input.options.categoryId ?? '22') },
+        status: { privacyStatus: privacy, selfDeclaredMadeForKids: false } };
+      // A resumable upload: the session first (its address in the Location header), then the file itself.
+      const init = await call(http, q('https://www.googleapis.com/upload/youtube/v3/videos', { uploadType: 'resumable', part: 'snippet,status' }), {
+        method: 'POST', headers: { ...bearer(ctx.token), 'content-type': 'application/json; charset=UTF-8', 'x-upload-content-type': video.mime, 'x-upload-content-length': String(bytes.length) }, body: json(meta) }, 'YouTube upload', L);
+      const session = init.headers.get('location');
+      if (!session) throw new PlatformError('YouTube upload: no upload session was returned.', null, 'retry', 60);
+      const done = await (await call(http, session, { method: 'PUT', headers: { 'content-type': video.mime }, body: new Uint8Array(bytes) }, 'YouTube upload', L)).json();
+      if (!done?.id) throw new PlatformError('YouTube upload: the video was not accepted.', null, 'fatal');
+      const note = done.status?.privacyStatus === 'private' && privacy !== 'private' ? 'Uploaded as private: YouTube makes uploads public once Quintara’s API project has passed its audit.' : undefined;
+      // Recorded as processing with the video's id, so a later check confirms it once YouTube has processed it; never uploaded twice.
+      return { state: 'processing', processingId: String(done.id), note, progress: { videoId: String(done.id), privacy } };
+    },
+    async check(ctx, id) {
+      const v = (await (await call(http, q(`${API}/videos`, { part: 'status,processingDetails', id }), { headers: bearer(ctx.token) }, 'YouTube status', L)).json()).items?.[0];
+      if (!v) return { state: 'failed', error: 'YouTube no longer has this video (it may have been removed).' };
+      const up = v.status?.uploadStatus;
+      if (up === 'processed') return { state: 'published', externalId: id, url: `https://www.youtube.com/watch?v=${id}` };
+      if (up === 'failed' || up === 'rejected' || up === 'deleted') return { state: 'failed', error: `YouTube could not publish it (${v.status?.failureReason ?? v.status?.rejectionReason ?? up}).` };
+      return { state: 'processing', processingId: id };
+    },
+    async health(ctx) { try { const ch = await channel(ctx.token); return ch ? { ok: true, followers: ch.statistics?.hiddenSubscriberCount ? null : Number(ch.statistics?.subscriberCount ?? 0) } : { ok: false, error: 'The YouTube channel is no longer available.' }; } catch (e) { return { ok: false, error: (e as Error).message }; } },
+    async metrics(ctx, ids) {
+      const posts: Record<string, Metrics> = {};
+      for (let i = 0; i < ids.length; i += 50) {
+        const items = (await (await call(http, q(`${API}/videos`, { part: 'statistics', id: ids.slice(i, i + 50).join(',') }), { headers: bearer(ctx.token) }, 'YouTube statistics', L)).json()).items ?? [];
+        for (const v of items) posts[v.id] = { videoViews: Number(v.statistics?.viewCount ?? 0), likes: Number(v.statistics?.likeCount ?? 0), comments: Number(v.statistics?.commentCount ?? 0), impressions: null, reach: null, shares: null, saves: null, clicks: null };
+      }
+      const ch = await channel(ctx.token);
+      return { account: { followers: ch?.statistics?.hiddenSubscriberCount ? null : Number(ch?.statistics?.subscriberCount ?? 0) }, posts };
+    },
+    async revoke(ctx) { await call(http, q('https://oauth2.googleapis.com/revoke', { token: ctx.token }), { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' } }, 'YouTube revoke', L); },
+  };
+}
+
 /* ---------- Pinterest ---------- */
 
 function pinterest(cfg: SocialConfig, http: FetchLike, log: CallLog): Connector {
@@ -405,14 +473,15 @@ export function sandboxConnector(platform: StudioPlatform, cfg: Pick<SocialConfi
       if (/\[sandbox:fail\]/i.test(input.text)) throw new PlatformError('Sandbox: a simulated platform refusal.', 400, 'fatal');
       if (/\[sandbox:retry\]/i.test(input.text)) throw new PlatformError('Sandbox: a simulated outage.', 503, 'retry', 1);
       const id = `sandbox_${randomBytes(6).toString('hex')}`;
-      if (platform === 'tiktok' || (platform === 'instagram' && input.media.some((m) => m.kind === 'video'))) return { state: 'processing', processingId: id, note: 'Sandbox: simulated, not published.' };
+      if (platform === 'youtube' && !input.media.some((m) => m.kind === 'video')) throw new PlatformError('YouTube publishes video: add a video to this publication.', null, 'fatal');
+      if (platform === 'tiktok' || platform === 'youtube' || (platform === 'instagram' && input.media.some((m) => m.kind === 'video'))) return { state: 'processing', processingId: id, note: 'Sandbox: simulated, not published.' };
       return { state: 'published', externalId: id, url: null, note: 'Sandbox: simulated, not published.' };
     },
     async check(_ctx, id) { return { state: 'published', externalId: id, url: null, note: 'Sandbox: simulated, not published.' }; },
     async health() { return { ok: true, followers: 1200 }; },
     async metrics(_ctx, ids) {
       const posts: Record<string, Metrics> = {};
-      for (const id of ids) { const h = [...id].reduce((s, c) => s + c.charCodeAt(0), 0); posts[id] = { impressions: 800 + (h % 900), reach: 600 + (h % 700), likes: 30 + (h % 60), comments: 2 + (h % 9), shares: 1 + (h % 6), saves: h % 12, clicks: h % 25, videoViews: platform === 'tiktok' ? 1500 + (h % 2000) : null }; }
+      for (const id of ids) { const h = [...id].reduce((s, c) => s + c.charCodeAt(0), 0); posts[id] = { impressions: 800 + (h % 900), reach: 600 + (h % 700), likes: 30 + (h % 60), comments: 2 + (h % 9), shares: 1 + (h % 6), saves: h % 12, clicks: h % 25, videoViews: platform === 'tiktok' || platform === 'youtube' ? 1500 + (h % 2000) : null }; }
       return { account: { followers: 1200 }, posts };
     },
     async pins() { return SAMPLE_PINS(cfg.webUrl); },
@@ -423,7 +492,7 @@ export function sandboxConnector(platform: StudioPlatform, cfg: Pick<SocialConfi
 /* ---------- The register ---------- */
 
 type CallLog = (platform: StudioPlatform) => (ok: boolean, status: number) => void;
-const BUILDERS: Record<StudioPlatform, (cfg: SocialConfig, http: FetchLike, log: CallLog) => Connector> = { instagram, facebook, linkedin, x, tiktok, pinterest };
+const BUILDERS: Record<StudioPlatform, (cfg: SocialConfig, http: FetchLike, log: CallLog) => Connector> = { instagram, facebook, linkedin, x, tiktok, youtube, pinterest };
 
 export function liveConnector(platform: StudioPlatform, cfg: SocialConfig, log: CallLog = () => () => {}): Connector | null {
   if (!cfg.apps[platform]?.clientId || !cfg.apps[platform]?.clientSecret) return null;
@@ -440,7 +509,7 @@ export function socialConfigFromEnv(env: Record<string, string | undefined>): So
     tokenKey, apiUrl: (env.API_URL ?? 'http://localhost:4000').replace(/\/$/, ''), webUrl: (env.WEB_URL ?? 'http://localhost:3000').replace(/\/$/, ''),
     apps: {
       instagram: pair(env.INSTAGRAM_APP_ID, env.INSTAGRAM_APP_SECRET), facebook: pair(env.META_APP_ID, env.META_APP_SECRET), linkedin: pair(env.LINKEDIN_CLIENT_ID, env.LINKEDIN_CLIENT_SECRET),
-      x: pair(env.X_CLIENT_ID, env.X_CLIENT_SECRET), tiktok: pair(env.TIKTOK_CLIENT_KEY, env.TIKTOK_CLIENT_SECRET), pinterest: pair(env.PINTEREST_APP_ID, env.PINTEREST_APP_SECRET),
+      x: pair(env.X_CLIENT_ID, env.X_CLIENT_SECRET), tiktok: pair(env.TIKTOK_CLIENT_KEY, env.TIKTOK_CLIENT_SECRET), youtube: pair(env.YOUTUBE_CLIENT_ID ?? env.GOOGLE_CLIENT_ID, env.YOUTUBE_CLIENT_SECRET ?? env.GOOGLE_CLIENT_SECRET), pinterest: pair(env.PINTEREST_APP_ID, env.PINTEREST_APP_SECRET),
     },
     versions: { graph: env.META_GRAPH_VERSION || undefined, linkedin: env.LINKEDIN_VERSION || undefined },
     pinterestBase: env.PINTEREST_API_BASE || undefined,

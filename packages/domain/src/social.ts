@@ -14,10 +14,10 @@
 
 /* ---------- Platforms ---------- */
 
-export const STUDIO_PLATFORMS = ['instagram', 'tiktok', 'linkedin', 'x', 'facebook', 'pinterest'] as const;
+export const STUDIO_PLATFORMS = ['instagram', 'tiktok', 'youtube', 'linkedin', 'x', 'facebook', 'pinterest'] as const;
 export type StudioPlatform = (typeof STUDIO_PLATFORMS)[number];
 
-export type SocialFormat = 'post' | 'carousel' | 'reel' | 'story' | 'video' | 'photo' | 'thread' | 'article' | 'pin';
+export type SocialFormat = 'post' | 'carousel' | 'reel' | 'story' | 'video' | 'photo' | 'thread' | 'article' | 'pin' | 'short';
 
 export interface PlatformSpec {
   key: StudioPlatform;
@@ -29,7 +29,7 @@ export interface PlatformSpec {
   hashtags: { min: number; max: number; ideal: number };
   formats: SocialFormat[];
   /** What a post must carry: TikTok publishes video (or photos), Instagram an image or video. */
-  needsMedia: 'none' | 'image_or_video' | 'video_or_photos' | 'image';
+  needsMedia: 'none' | 'image_or_video' | 'video_or_photos' | 'image' | 'video';
   threads: boolean;
   /** Links in the text are clickable. */
   clickableLinks: boolean;
@@ -59,6 +59,14 @@ export const PLATFORM_SPECS: Record<StudioPlatform, PlatformSpec> = {
       access: 'App review for video.publish, then the Content Posting API audit. Until audited, posts are private (SELF_ONLY), the posting account must be private, and only a handful of users may post each day.',
       limits: 'Video by URL from a verified domain, or by upload. The creator’s allowed privacy levels are read before each post. Publication is confirmed by the status endpoint.', docs: 'https://developers.tiktok.com/doc/content-posting-api-get-started' },
     bestHours: weekdays([12, 18, 21], [11, 20]),
+  },
+  youtube: {
+    key: 'youtube', label: 'YouTube', maxChars: 5000, idealChars: 900, hashtags: { min: 0, max: 15, ideal: 3 }, formats: ['video', 'short'],
+    needsMedia: 'video', threads: false, clickableLinks: true, audience: 'Search-led and long-lived: people looking to learn, decide or be inspired', voice: 'A clear, searchable title; a description that tells viewers what they will get in the first two lines',
+    api: { name: 'YouTube Data API v3 (videos.insert, resumable upload), Google OAuth 2.0', scopes: ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'],
+      access: 'A Google Cloud project with the YouTube Data API enabled and an OAuth consent screen; Google verification of the sensitive upload scope before people outside the test users can connect. Until the project passes YouTube’s API compliance audit, uploaded videos are locked to private.',
+      limits: 'Each upload costs 1,600 of the default 10,000 daily quota units, so about six uploads a day across all members until more quota is granted. Video only; titles up to 100 characters, descriptions up to 5,000. Published once YouTube has processed the video.', docs: 'https://developers.google.com/youtube/v3/guides/uploading_a_video' },
+    bestHours: weekdays([12, 17, 20], [10, 16]),
   },
   linkedin: {
     key: 'linkedin', label: 'LinkedIn', maxChars: 3000, idealChars: 1300, hashtags: { min: 0, max: 5, ideal: 3 }, formats: ['post', 'article'],
@@ -260,6 +268,13 @@ export function adaptForPlatform(platform: StudioPlatform, input: AdaptInput): A
       if (!media.length) warnings.push('TikTok publishes video (or photos). Add a video from the library.');
       break;
     }
+    case 'youtube': {
+      format = 'video';
+      // The description: what the viewer gets first, then the detail, the link and a few hashtags (YouTube shows three above the title).
+      text = [body, cta, link ?? '', tags.slice(0, spec.hashtags.ideal).join(' ')].filter(Boolean).join('\n\n');
+      if (!media.includes('video')) warnings.push('YouTube publishes video. Add a video from the library.');
+      break;
+    }
     case 'pinterest': {
       format = 'pin';
       text = [clip(body, 440), cta].filter(Boolean).join(' ');
@@ -293,7 +308,7 @@ export interface SocialIntent {
 }
 
 const PLATFORM_WORDS: [StudioPlatform, RegExp][] = [
-  ['linkedin', /\blinked ?in\b/i], ['instagram', /\b(instagram|insta|ig|reels?)\b/i], ['tiktok', /\btik ?tok\b/i],
+  ['linkedin', /\blinked ?in\b/i], ['instagram', /\b(instagram|insta|ig|reels?)\b/i], ['tiktok', /\btik ?tok\b/i], ['youtube', /\b(you ?tube|yt|shorts?)\b/i],
   ['x', /\b(twitter|tweets?|x\.com|on x|my x|x posts?|x threads?)\b/i], ['facebook', /\b(facebook|fb)\b/i], ['pinterest', /\b(pinterest|pins?)\b/i],
 ];
 const NUM: Record<string, number> = { one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fourteen: 14, twenty: 20, thirty: 30 };
