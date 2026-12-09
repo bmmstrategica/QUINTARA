@@ -123,3 +123,4 @@ export function themeStylesheet(): string {
 export const themeBootScript = `try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
 export * from './photography.ts';
 export * from './logo.ts';
+export * from './qera-mark.ts';

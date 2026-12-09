@@ -6,6 +6,7 @@
  * search, the light or dark look, what needs attention, and Create. On phones the sidebar slides in from the menu
  * button. Everything here only moves between the console's pages: no page does anything new.
  */
+import { QERA_MARK_PATH } from '@quintara/design-tokens';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -48,14 +49,9 @@ export function QMark({ size = 40 }: { size?: number }) {
   const id = useMemo(() => `qm${Math.random().toString(36).slice(2, 8)}`, []);
   return (
     <svg className="qmark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <radialGradient id={`${id}b`} cx=".35" cy=".3" r=".9"><stop offset="0" stopColor="#21503F" /><stop offset="1" stopColor="#0B1F18" /></radialGradient>
-        <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff" /><rect x="28.9" y="0" width="2.2" height="16" fill="#000" /><rect x="28.9" y="44" width="2.2" height="20" fill="#000" /><rect x="-4" y="-4.2" width="40" height="8.4" fill="#000" transform="translate(30 30) rotate(45) translate(13 0)" /></mask>
-      </defs>
-      <circle cx="32" cy="32" r="32" fill={`url(#${id}b)`} /><circle cx="32" cy="32" r="31.5" fill="none" stroke="#E7D3A6" strokeOpacity=".35" />
-      <circle cx="30" cy="30" r="19" fill="none" stroke="#fff" strokeWidth="4.4" mask={`url(#${id}m)`} />
-      <rect x="0" y="-2.2" width="15" height="4.4" fill="#fff" transform="translate(30 30) rotate(45) translate(14.5 0)" />
-      <path d="M30 17.2C30.7 26.4 33.6 29.3 42.8 30C33.6 30.7 30.7 33.6 30 42.8C29.3 33.6 26.4 30.7 17.2 30C26.4 29.3 29.3 26.4 30 17.2Z" fill="#fff" /><circle cx="30" cy="30" r="1.5" fill="#0B1F18" />
+      <defs><radialGradient id={`${id}b`} cx=".35" cy=".3" r=".95"><stop offset="0" stopColor="#0E4A38" /><stop offset="1" stopColor="#032A20" /></radialGradient></defs>
+      <circle cx="32" cy="32" r="32" fill={`url(#${id}b)`} /><circle cx="32" cy="32" r="31.5" fill="none" stroke="#E7D3A6" strokeOpacity=".3" />
+      <path d={QERA_MARK_PATH} fill="#fff" transform="translate(12.5 12.5) scale(.39)" />
     </svg>
   );
 }

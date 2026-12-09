@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * QÉRA as the approved mockup draws it: "The Lodestar". The symbol (a star inside a Q, white on heritage green), the
+ * QÉRA as the approved mockup draws it. The symbol (the ring and its orbit, white on deep green), the
  * opening, what QÉRA does, an example conversation, the connections, the story of the symbol and the trust promises.
  * The working conversation itself stays in app/qera/page.tsx; these sections ask it questions through `askQera`.
  */
@@ -9,6 +9,7 @@ import { useQeraFeatures } from './qera-features';
 import Link from 'next/link';
 import { useId } from 'react';
 import { CONCIERGE_SPECIALIST, SECTION_DEFAULTS } from '@quintara/domain';
+import { QERA_MARK_PATH, QERA_MARK_VIEWBOX } from '@quintara/design-tokens';
 import { useSection } from '@/components/section-copy';
 import { useResource } from '@quintara/app-core';
 import { openQeraMessenger } from './qera-messenger';
@@ -28,25 +29,31 @@ export function askQeraElsewhere(router: { push: (href: string) => void }, text:
   router.push(signedIn ? `/qera/ask?ask=${encodeURIComponent(text.slice(0, 300))}` : '/join');
 }
 
-/** The Lodestar: a four-point star inside the ring and tail of a Q, white on heritage green. */
-export function QeraMark({ size = 40, className = '' }: { size?: number; className?: string }) {
+/** QÉRA's symbol (2026): a ring crossed by a sweeping orbit, white on deep green. */
+/**
+ * QÉRA's mark: the ring and its orbit. On a deep-green disc by default (the app icon, the chat button, avatars);
+ * `bare` draws the mark alone in the current colour.
+ */
+export function QeraMark({ size = 40, className = '', bare = false }: { size?: number; className?: string; bare?: boolean }) {
   const id = useId().replace(/:/g, '');
+  if (bare) return <svg className={`qmark bare ${className}`.trim()} width={size} height={size} viewBox={QERA_MARK_VIEWBOX} aria-hidden="true" focusable="false"><path d={QERA_MARK_PATH} fill="currentColor" /></svg>;
   return (
     <svg className={`qmark ${className}`.trim()} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id={`${id}b`} cx=".35" cy=".3" r=".9"><stop offset="0" stopColor="#21503F" /><stop offset="1" stopColor="#0B1F18" /></radialGradient>
-        <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
-          <rect width="64" height="64" fill="#fff" />
-          <rect x="28.9" y="0" width="2.2" height="16" fill="#000" />
-          <rect x="28.9" y="44" width="2.2" height="20" fill="#000" />
-          <rect x="-4" y="-4.2" width="40" height="8.4" fill="#000" transform="translate(30 30) rotate(45) translate(13 0)" />
-        </mask>
-      </defs>
+      <defs><radialGradient id={`${id}b`} cx=".35" cy=".3" r=".95"><stop offset="0" stopColor="#0E4A38" /><stop offset="1" stopColor="#032A20" /></radialGradient></defs>
       <circle cx="32" cy="32" r="32" fill={`url(#${id}b)`} />
-      <circle cx="30" cy="30" r="19" fill="none" stroke="#fff" strokeWidth="4.4" mask={`url(#${id}m)`} />
-      <rect x="0" y="-2.2" width="15" height="4.4" fill="#fff" transform="translate(30 30) rotate(45) translate(14.5 0)" />
-      <path d="M30 17.2C30.7 26.4 33.6 29.3 42.8 30C33.6 30.7 30.7 33.6 30 42.8C29.3 33.6 26.4 30.7 17.2 30C26.4 29.3 29.3 26.4 30 17.2Z" fill="#fff" />
+      <path d={QERA_MARK_PATH} fill="#fff" transform="translate(12.5 12.5) scale(.39)" />
     </svg>
+  );
+}
+
+/** The QÉRA lockup: the mark, the name and "Your Chief of Staff" between two rules, as the master artwork. */
+export function QeraLogo({ className = '', tagline = true }: { className?: string; tagline?: boolean }) {
+  return (
+    <span className={`qlogo ${className}`.trim()} role="img" aria-label="QÉRA, Your Chief of Staff">
+      <QeraMark bare size={64} className="qlogo-mark" />
+      <span className="qlogo-name" aria-hidden="true">QÉRA</span>
+      {tagline ? <span className="qlogo-tag" aria-hidden="true"><i />Your Chief of Staff<i /></span> : null}
+    </span>
   );
 }
 
@@ -80,8 +87,8 @@ export function LodestarHero({ actions, tries, onTry, note }: { actions: React.R
       <div className="lsx-stars" aria-hidden="true" />
       <div className="lsx-in">
         <div className="lsx-sym" aria-hidden="true"><span className="halo h1" /><span className="halo h2" /><span className="halo h3" /><QeraMark size={168} /></div>
-        <p className="kick">QÉRA · The Lodestar</p>
-        <h1 id="qera-title">Your guiding star<br />in Quintara.</h1>
+        <p className="kick">QÉRA</p>
+        <h1 id="qera-title">Your Chief of Staff,<br />in Quintara.</h1>
         <p className="lede">{lede}</p>
         <div className="row lsx-cta">{actions}</div>
         <div className="lsx-try" role="group" aria-label="Try asking">{tries.map((q) => <button key={q} type="button" onClick={() => onTry(q)}>“{q}”</button>)}</div>
@@ -196,15 +203,15 @@ export function TheSymbol() {
   return (
     <section className="lsx-anat bleed" aria-labelledby="lsx-symbol">
       <div className="lsx-anat-in">
-        <div className="lsx-big" aria-hidden="true"><QeraMark size={280} /></div>
+        <div className="lsx-big"><QeraLogo /></div>
         <div>
           <p className="kick">About the symbol</p>
-          <h2 id="lsx-symbol">The Lodestar</h2>
-          <p className="lede">For centuries, navigators steered by the lodestar. QÉRA’s symbol holds that star inside a Q: a guide you can always find, within the house.</p>
+          <h2 id="lsx-symbol">The Orbit</h2>
+          <p className="lede">QÉRA’s symbol is a world and the path around it: your life, and the Chief of Staff who keeps it moving, quietly and always within reach.</p>
           <ol className="lsx-parts">
-            <li><span>01</span><div><b>The star</b><small>Guidance. Four points for the four ways QÉRA helps: it plans, books, introduces and shops.</small></div></li>
-            <li><span>02</span><div><b>The ring</b><small>The house. Everything QÉRA suggests comes from within Quintara’s circle of members and partners.</small></div></li>
-            <li><span>03</span><div><b>The tail</b><small>The Q of Quintara and QÉRA, completing the mark.</small></div></li>
+            <li><span>01</span><div><b>The ring</b><small>Your world, and the house around it. Everything QÉRA suggests comes from within Quintara’s circle of members and partners.</small></div></li>
+            <li><span>02</span><div><b>The orbit</b><small>QÉRA at work: planning, booking, introducing and following up, so your day keeps its course.</small></div></li>
+            <li><span>03</span><div><b>The Q</b><small>Where the orbit crosses the ring, the Q of Quintara and QÉRA completes the mark.</small></div></li>
           </ol>
         </div>
       </div>
