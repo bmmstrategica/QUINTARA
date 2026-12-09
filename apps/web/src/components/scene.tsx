@@ -7,7 +7,7 @@ import type { Scene as SceneName } from '@quintara/design-tokens';
 import { useMarket, useResource } from '@quintara/app-core';
 import { photoFocus } from '@quintara/domain';
 import type { HousePhotos, SitePhoto } from '@quintara/domain';
-import { Photo } from './media';
+import { FadeImg, Photo } from './media';
 
 interface House { photos: HousePhotos; ready: boolean }
 const HouseContext = createContext<House>({ photos: {}, ready: true });
@@ -26,9 +26,13 @@ export function HousePhotosProvider({ children }: { children: ReactNode }) {
   const [cached, setCached] = useState<HousePhotos | null>(null);
   useEffect(() => { try { const raw = window.localStorage.getItem(key); setCached(raw ? JSON.parse(raw) as HousePhotos : null); } catch { setCached(null); } }, [key]);
   useEffect(() => { if (house.status === 'ready') { try { window.localStorage.setItem(key, JSON.stringify(house.data)); } catch { /* private mode */ } } }, [house.status, house.data, key]);
+  // The remembered answer is used only if the city's current one is slow to arrive: shown at once, it would flash a
+  // photograph staff have since replaced.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { setSlow(false); const t = window.setTimeout(() => setSlow(true), 1200); return () => window.clearTimeout(t); }, [key]);
   const value = useMemo<House>(() => house.status === 'ready' ? { photos: house.data, ready: true }
     : house.status === 'error' ? { photos: cached ?? {}, ready: true }
-    : { photos: cached ?? {}, ready: cached !== null }, [house.status, house.data, cached]);
+    : { photos: cached ?? {}, ready: slow && cached !== null }, [house.status, house.data, cached, slow]);
   return <HouseContext.Provider value={value}>{children}</HouseContext.Provider>;
 }
 
@@ -45,7 +49,7 @@ export function Scene({ name, sizes, alt = '', eager = false, className }: { nam
   // Not yet known: an empty frame (the page's own background), never the shipped photograph about to be replaced.
   if (!ready) return <span className={`scene-wait${className ? ` ${className}` : ''}`} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true} />;
   if (own) return <Photo key={own.src} path={own.src} alt={alt ? alt : own.alt} sizes={sizes} eager={eager} className={className} style={focusStyle(own)} />;
-  return <img className={className} src={scenePath(name)} srcSet={sceneSrcSet(name)} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
+  return <FadeImg className={className} src={scenePath(name)} srcSet={sceneSrcSet(name)} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} />;
 }
 
 /**

@@ -3,13 +3,13 @@
 /** Discover: QÉRA Pulse, the engagement features and QÉRA's divisions, from what Quintara actually has open. */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { scenePath } from '@quintara/design-tokens';
 import type { Scene } from '@quintara/design-tokens';
 import { useAction, useResource, useSession } from '@quintara/app-core';
 import { formatMoney } from '@quintara/domain';
 import type { MomentKey, MomentResult, PulseResult, Split } from '@quintara/domain';
 import { Cards, Sh, Status } from '@/components/cos';
 import { ActionError, ResourceView } from '@/components/states';
+import { Scene as SceneImg } from '@/components/scene';
 
 const TILES: [MomentKey | 'split' | 'people', string, string, Scene][] = [
   ['move', 'What’s the Move?', 'What is worth doing tonight', 'lounge'], ['lastmin', 'Last-Minute Access', 'Seats open in the next 48 hours', 'dinner'],
@@ -35,7 +35,7 @@ export default function DiscoverPage() {
         <div className="cos-grid three">
           {TILES.filter(([k]) => session || !['split', 'people', 'wrapped', 'gift'].includes(k)).map(([k, title, lede, scene]) => {
             const count = p.moments.find((m) => m.key === k)?.count;
-            const inner = <><img src={scenePath(scene, 800)} alt="" loading="lazy" decoding="async" /><div><h3>{title}</h3><p>{lede}{count ? ` · ${count}` : ''}</p></div></>;
+            const inner = <><SceneImg name={scene} sizes="(max-width: 700px) 92vw, 30vw" /><div><h3>{title}</h3><p>{lede}{count ? ` · ${count}` : ''}</p></div></>;
             return k === 'people' ? <Link key={k} href="/qera/people" className="cos-tile">{inner}</Link> : <button key={k} type="button" className="cos-tile" aria-pressed={open === k} onClick={() => choose(k)}>{inner}</button>;
           })}
         </div>

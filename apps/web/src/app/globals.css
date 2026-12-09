@@ -1975,3 +1975,34 @@ hr { align-self: stretch; width: 100%; height: 0; margin: 1.2rem 0; border: 0; b
 .lsx-big .qlogo { filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .35)); }
 .qmark.bare { border-radius: 0; }
 .lsx-big .qmark.bare { box-shadow: none; width: clamp(120px, 15vw, 190px); }
+
+/* Photographs fade in once decoded: never popping in, never a half-drawn frame. */
+img.q-fade { opacity: 0; transition: opacity .7s cubic-bezier(.2, .7, .1, 1); }
+img.q-fade.is-in { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { img.q-fade { transition: none; } }
+
+/* Maison: every piece's Add to bag on one line, anchored bottom left (the option beside it, to the right). */
+.piece-card { display: flex; flex-direction: column; }
+.piece-card .piece-buy { margin-top: auto; padding-top: 14px; display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.piece-card .piece-buy .btn { flex: none; border-radius: 0; text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; min-height: 40px; padding: 0 16px; }
+.piece-card .piece-buy select { flex: 0 1 auto; min-width: 0; max-width: 46%; min-height: 40px; padding: 6px 10px; border-radius: 0; font-size: .85rem; }
+.piece-card .piece-more { margin-top: 6px; }
+
+/* ---------- App-wide motion ---------- */
+/* Opacity only on main: a transform there would capture fixed sheets and dialogs. */
+main.q-page-in { animation: qpage .55s var(--ease) both; }
+@keyframes qpage { from { opacity: 0; } to { opacity: 1; } }
+.q-rv { opacity: 0; transform: translateY(22px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.q-rv.q-rv-in { opacity: 1; transform: none; }
+/* Micro-interactions */
+.btn { transition: transform .18s var(--ease), background-color .25s, color .25s, border-color .25s, box-shadow .25s; }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(.985); }
+main a img, main .card img, main .piece-card img { transition: transform .9s var(--ease), opacity .7s var(--ease); }
+@media (hover: hover) {
+  main a:hover img:not(.no-zoom), main .card:hover img, main .piece-card:hover img { transform: scale(1.035); }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.q-page-in { animation: none; }
+  .q-rv { opacity: 1; transform: none; transition: none; }
+  main a:hover img, main .card:hover img, main .piece-card:hover img { transform: none; }
+}

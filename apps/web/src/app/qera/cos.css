@@ -45,7 +45,10 @@
 /* hero: celestial emerald */
 .cos-hero { position: relative; overflow: hidden; border-radius: 22px; padding: clamp(24px, 3.4vw, 40px); display: grid; gap: 18px; color: #F4F0E6;
   background: radial-gradient(120% 140% at 85% 0%, var(--em3) 0%, var(--em) 38%, var(--emd) 100%); }
-.cos-hero.photo { background: linear-gradient(180deg, rgba(11, 31, 24, .3), rgba(11, 31, 24, .94)), url(/photos/cape-town.webp) center / cover; }
+.cos-hero.photo { background: #0B1F18; }
+.cos-hero > .cos-hero-bg { position: absolute; inset: 0; }
+.cos-hero-bg img, .cos-hero-bg .scene-wait { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cos-hero-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 31, 24, .3), rgba(11, 31, 24, .94)); }
 .cos-hero::before { content: ""; position: absolute; inset: 0; opacity: .55; pointer-events: none;
   background-image: radial-gradient(1px 1px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 32% 68%, #fff 50%, transparent 51%), radial-gradient(1.4px 1.4px at 58% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 72% 52%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 88% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 46% 86%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 92% 82%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 22% 48%, #fff 50%, transparent 51%), radial-gradient(1.3px 1.3px at 64% 74%, #fff 50%, transparent 51%); }
 .cos-hero::after { content: ""; position: absolute; right: -120px; top: -120px; width: 420px; height: 420px; border-radius: 50%; border: 1px solid rgba(244, 240, 230, .12); box-shadow: 0 0 0 60px rgba(244, 240, 230, .03), 0 0 0 130px rgba(244, 240, 230, .02); pointer-events: none; }
@@ -79,6 +82,9 @@
 .cos-grid.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .cos-grid.two.top, .cos-grid.top { align-items: start; }
 .cos-grid.three { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.cos-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .cos-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cos-grid.four { grid-template-columns: 1fr; } }
 .cos-grid.two-tight { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .cos-card { background: var(--q-surface); border: 1px solid var(--q-line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; align-content: start; color: var(--q-ink); }
 .cos-card.inner { background: var(--q-bg); }
@@ -525,3 +531,6 @@
 .as-new > input[type="text"], .as-new > #as-new { flex: 1 1 260px; }
 .as-new > input[type="datetime-local"] { flex: 0 1 220px; }
 .as-new > .btn { flex: none; }
+.td-sky-acts { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.td-pdf { gap: 8px; }
+.td-pdf:disabled { opacity: .6; cursor: default; }

@@ -11,6 +11,7 @@ import { useAction, useResource, useSession } from '@quintara/app-core';
 import type { LifestyleProfile, MomentResult, ProfileSettings } from '@quintara/domain';
 import { AskBar, Cards, LensSheet, openVoice, Sh } from './cos';
 import { ActionError } from './states';
+import { Scene } from './scene';
 
 const LANGS: [ProfileSettings['language'], string, string][] = [['en', 'English', 'Welcome'], ['fr', 'Français', 'Bienvenue'], ['de', 'Deutsch', 'Willkommen'], ['es', 'Español', 'Bienvenida'], ['pt', 'Português', 'Bem-vindo']];
 
@@ -28,6 +29,7 @@ export function CosWelcome() {
   return (
     <div className="cos-page">
       <section className="cos-hero photo" aria-labelledby="cos-welcome">
+        <span className="cos-hero-bg" aria-hidden="true"><Scene name="cape-town" sizes="(max-width: 900px) 100vw, 1100px" eager /></span>
         <p className="kick">Welcome to Cape Town</p>
         <div><h1 id="cos-welcome">{hello}{first ? `, ${first}` : ''}.</h1><p className="lede">Your personal concierge, before you even arrive.</p></div>
         <div className="cos-row wrap">

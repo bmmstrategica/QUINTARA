@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useResource } from '@quintara/app-core';
 import { photoFocus, photoSrcSet, photoUrl } from '@quintara/domain';
 import type { SitePhoto } from '@quintara/domain';
@@ -18,8 +18,19 @@ const fromApi = (path: string) => !/^(data:|https?:|blob:)/.test(path);
  */
 export function Photo({ path, sizes, alt = '', eager = false, ...rest }: { path: string; sizes: string; alt?: string; eager?: boolean } & Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src' | 'srcSet' | 'sizes' | 'alt'>) {
   return fromApi(path)
-    ? <img {...rest} src={photoUrl(API_URL, path, 1440)} srcSet={photoSrcSet(API_URL, path)} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
-    : <img {...rest} src={path} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
+    ? <FadeImg {...rest} src={photoUrl(API_URL, path, 1440)} srcSet={photoSrcSet(API_URL, path)} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} />
+    : <FadeImg {...rest} src={path} alt={alt} loading={eager ? 'eager' : 'lazy'} />;
+}
+
+/**
+ * An image that fades in once it has decoded, so a photograph never pops in (or shows half drawn). An image already
+ * in the browser's cache is shown at once.
+ */
+export function FadeImg({ className, onLoad, ...rest }: React.ImgHTMLAttributes<HTMLImageElement>) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { const img = ref.current; if (img?.complete && img.naturalWidth) setLoaded(true); }, [rest.src]);
+  return <img {...rest} ref={ref} decoding="async" className={`q-fade${loaded ? ' is-in' : ''}${className ? ` ${className}` : ''}`} onLoad={(e) => { setLoaded(true); onLoad?.(e); }} onError={() => setLoaded(true)} />;
 }
 
 /** A member's picture, or their initials when they have not added one. */

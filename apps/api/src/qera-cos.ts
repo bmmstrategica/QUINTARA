@@ -238,10 +238,13 @@ export async function getDashboard(db: Db, ctx: RequestContext): Promise<ChiefDa
 
   // Opportunities: chosen from what the member asked QÉRA to remember; the reason is shown.
   const exps = cat.experiences.filter((e) => upcoming(e, now) && experienceStatus(e, true) === 'bookable' && !bookings.some((b) => b.experienceId === e.id && b.status !== 'cancelled'));
-  const scored = exps.map((e) => ({ e, reason: why(`${e.title} ${e.category} ${e.summary}`, prefs.likes) })).sort((a, b) => Number(Boolean(b.reason)) - Number(Boolean(a.reason)));
-  const opportunities: CosCard[] = scored.slice(0, 2).map(({ e, reason }) => experienceCard(e, true, reason ?? 'Seats are open, and it is coming up soon'));
+  // Up to four experiences: those matching what the member likes first, then the soonest.
+  const scored = exps.map((e) => ({ e, reason: why(`${e.title} ${e.category} ${e.summary}`, prefs.likes) }))
+    .sort((a, b) => Number(Boolean(b.reason)) - Number(Boolean(a.reason)) || Date.parse(a.e.startsAt ?? '') - Date.parse(b.e.startsAt ?? ''));
+  const opportunities: CosCard[] = scored.slice(0, 4).map(({ e, reason }) => experienceCard(e, true, reason ?? 'Seats are open, and it is coming up soon'));
+  // A privilege completes the row only when there are fewer than four experiences to suggest.
   const perkPartner = cat.partners.find((p) => p.privileges.some((v) => v.available));
-  if (perkPartner) opportunities.push(partnerCard(perkPartner, 'A member privilege you have not used yet'));
+  if (perkPartner && opportunities.length < 4) opportunities.push(partnerCard(perkPartner, 'A member privilege you have not used yet'));
 
   const meetingsN = meetings.length, attentionN = attention.length;
   const firstMeeting = brief.agenda.find((a) => a.source === 'calendar' && a.time);
@@ -970,3 +973,10 @@ export async function setRate(db: Db, ctx: RequestContext, body: unknown): Promi
 }
 
 export { QERA_BRAND, DELEGATION_KIND_LABEL };
+
+/** Up to four upcoming experiences open to a guest (not a member), soonest first: QÉRA's opportunities on Today. */
+export async function guestOpportunities(db: Db, ctx: RequestContext, max = 4): Promise<CosCard[]> {
+  const cat = await catalogue(db, ctx);
+  return cat.experiences.filter((e) => upcoming(e, cat.now)).sort((a, b) => Date.parse(a.startsAt ?? '') - Date.parse(b.startsAt ?? ''))
+    .slice(0, max).map((e) => experienceCard(e, false, e.admission === 'open' ? 'Open to guests, and coming up soon' : 'For members: a reason to apply'));
+}

@@ -8,14 +8,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { scenePath, sceneFor } from '@quintara/design-tokens';
+import { sceneFor } from '@quintara/design-tokens';
 import { useAction, useResource, useSession } from '@quintara/app-core';
 import { QERA_BRAND, QERA_NAV } from '@quintara/domain';
 import type { CosCard, CosStatus, LensResult } from '@quintara/domain';
-import { Photo, mediaUrl } from './media';
+import { FadeImg, Photo, mediaUrl } from './media';
 import { QeraMark } from './qera-lodestar';
 import { useQeraFeatures } from './qera-features';
-import { focusStyle } from './scene';
+import { focusStyle, Scene } from './scene';
 
 /* ---------- Icons ---------- */
 const P: Record<string, ReactNode> = {
@@ -68,8 +68,8 @@ export function CardPicture({ card, tall = false }: { card: CosCard; tall?: bool
   return (
     <div className={`cos-ph${tall ? ' tall' : ''}`}>
       {card.photo ? <Photo path={card.photo.src} alt="" sizes="(max-width: 700px) 92vw, 30vw" style={focusStyle(card.photo)} />
-        : card.imagePath ? <img src={mediaUrl(card.imagePath)} alt="" loading="lazy" decoding="async" />
-          : <img src={scenePath(scene, 800)} alt="" loading="lazy" decoding="async" />}
+        : card.imagePath ? <FadeImg src={mediaUrl(card.imagePath)} alt="" loading="lazy" />
+          : <Scene name={scene} sizes="(max-width: 700px) 92vw, 30vw" />}
       {card.status === 'bookable' && card.kind === 'experience' ? <span className="cos-badge">Seats open</span> : card.status === 'on_request' ? <span className="cos-badge">On request</span> : null}
     </div>
   );

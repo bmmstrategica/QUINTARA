@@ -130,6 +130,17 @@ describe('the launch settings', () => {
 });
 
 describe('the Daily Brief, Assignments, Gmail and Calendar', () => {
+  test('the briefing downloads as a branded PDF for its owner only', async () => {
+    assert.equal((await server.app.inject({ method: 'GET', url: '/v1/qera/chief.pdf' })).statusCode, 401);
+    const signIn = await server.app.inject({ method: 'POST', url: '/v1/session', payload: { email: 'thandi@example.com' } });
+    const cookie = signIn.cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+    const res = await server.app.inject({ method: 'GET', url: '/v1/qera/chief.pdf', headers: { cookie } });
+    assert.equal(res.statusCode, 200);
+    assert.match(String(res.headers['content-type']), /application\/pdf/);
+    assert.match(String(res.headers['content-disposition']), /QERA_.+-briefing_\d{4}-\d{2}-\d{2}\.pdf/);
+    assert.equal(res.rawPayload.subarray(0, 5).toString(), '%PDF-');
+  });
+
   test('a non-member has a Daily Brief and Assignments', async () => {
     const g = await guest('brief.guest@example.com');
     const brief = await g.qera<{ greeting: string; features: Record<string, boolean>; communications: { connected: boolean } | null }>('GET', '/chief');

@@ -68,7 +68,7 @@ export function CosToday() {
           {d.opportunities.length ? (
             <section className="td-opps" aria-labelledby="td-opps-t">
               <div className="td-h"><h2 id="td-opps-t">I’ve identified a few opportunities for you</h2><p>Chosen from what you have asked me to remember. You can always see why.</p></div>
-              <div className="cos-grid three">{d.opportunities.map((c) => <Card key={`${c.kind}${c.id}`} card={c} />)}</div>
+              <div className={`cos-grid ${d.opportunities.length >= 4 ? 'four' : 'three'}`}>{d.opportunities.slice(0, 4).map((c) => <Card key={`${c.kind}${c.id}`} card={c} />)}</div>
             </section>
           ) : null}
 
@@ -78,6 +78,29 @@ export function CosToday() {
       {lens ? <LensSheet onClose={() => setLens(false)} /> : null}
       {toast ? <div className="td-toast" role="status"><QeraMark size={22} /><span>{toast}</span></div> : null}
     </div>
+  );
+}
+
+/* ---------- The briefing as a branded document ---------- */
+
+function BriefingPdf({ word }: { word: string }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  const download = async () => {
+    setBusy(true); setErr(false);
+    try {
+      const r = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? ''}/v1/qera/chief.pdf`, { credentials: 'include' });
+      if (!r.ok) throw new Error(String(r.status));
+      const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1] ?? `QERA-${word}-briefing.pdf`;
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch { setErr(true); } finally { setBusy(false); }
+  };
+  return (
+    <button type="button" className="td-listen td-pdf" onClick={() => void download()} disabled={busy} title={err ? 'The document could not be prepared. Try again.' : `Your ${word} briefing as a QÉRA document`}>
+      <Ic name="doc" size={16} />{busy ? 'Preparing' : err ? 'Try again' : 'Download PDF'}
+    </button>
   );
 }
 
@@ -100,9 +123,12 @@ function Sky({ d, onLens }: { d: ChiefDashboard; onLens: (() => void) | null }) 
       <div className="td-orbit" aria-hidden="true" />
       <div className="td-sky-top">
         <p className="td-when"><span>{d.dateLabel}</span><span className="dot hide-ph" /><span className="hide-ph">{d.city}</span><span className="dot" /><time>{d.time}</time></p>
+        <span className="td-sky-acts">
         <button type="button" className={`td-listen${speaking ? ' on' : ''}`} onClick={() => { if (speaking) { window.speechSynthesis?.cancel(); setSpeaking(false); return; } setSpeaking(true); speak(`${d.greeting} Your ${part.word} briefing. ${d.briefing} ${d.briefingMore ?? ''}`, () => setSpeaking(false)); }} aria-pressed={speaking}>
           <span className="bars" aria-hidden="true"><i /><i /><i /></span>{speaking ? 'Stop' : 'Listen to your briefing'}
         </button>
+        <BriefingPdf word={part.word} />
+        </span>
       </div>
       <h1 id="td-hello">{d.greeting}</h1>
       <div className="td-brief">

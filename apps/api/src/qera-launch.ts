@@ -14,7 +14,7 @@ import type { Db } from './db.ts';
 import { myFeatures } from './features.ts';
 import * as google from './google.ts';
 import { person } from './platform.ts';
-import { getDashboard } from './qera-cos.ts';
+import { getDashboard, guestOpportunities } from './qera-cos.ts';
 import { localNow, marketNow } from './time.ts';
 
 const hm = (iso: string, zone: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).format(new Date(iso));
@@ -123,7 +123,7 @@ async function nonMemberDashboard(db: Db, ctx: RequestContext, zone: string): Pr
     attention: [], priorities: [], meetings, calendarConnected: events.length > 0,
     handling: cases.map((c) => ({ id: c.id, title: c.title, detail: 'Being resolved', status: 'awaiting_partner', href: '/qera/resolve' })),
     completed: done.map((d) => ({ id: d.id, title: d.title, detail: 'Done', status: 'confirmed', href: '/qera/assignments' })),
-    opportunities: [], plan: null, personalisationPaused: false,
+    opportunities: await guestOpportunities(db, ctx).catch(() => []), plan: null, personalisationPaused: false,
   };
 }
 

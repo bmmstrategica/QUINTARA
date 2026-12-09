@@ -4,6 +4,7 @@ import type { Db } from './db.ts';
 import * as features from './features.ts';
 import * as google from './google.ts';
 import { dailyBrief, assignments } from './qera-launch.ts';
+import { briefingPdf } from './qera-brief-pdf.ts';
 import type { LlmProvider, ProviderName } from './qera-gateway/providers.ts';
 import { marketNow } from './time.ts';
 
@@ -21,6 +22,14 @@ export function registerQeraLaunchRoutes(app: FastifyInstance, db: Db, cfg: { go
   // Today: the Daily Brief; Assignments.
   app.get('/v1/qera/chief', (r) => dailyBrief(db, r.ctx, g));
   app.get('/v1/qera/assignments', (r) => assignments(db, r.ctx));
+  // The briefing as a branded document (QÉRA in the Quintara house style).
+  app.get('/v1/qera/chief.pdf', async (r, reply) => {
+    const brief = await dailyBrief(db, r.ctx, g);
+    const { userId } = (await import('./platform.ts')).person(r.ctx);
+    const who = (await db.query<{ n: string | null }>(`SELECT coalesce(p.full_name, gu.full_name) AS n FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN guest_accounts gu ON gu.user_id = u.id WHERE u.id = $1`, [userId]))[0]?.n ?? '';
+    const f = await briefingPdf(brief, who);
+    return reply.type('application/pdf').header('content-disposition', `attachment; filename="${f.name}"`).header('cache-control', 'no-store').send(f.pdf);
+  });
 
   // Google: connecting, with consent, and disconnecting.
   app.get('/v1/qera/google', (r) => google.status(db, r.ctx, g));
