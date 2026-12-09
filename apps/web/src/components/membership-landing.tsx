@@ -63,23 +63,32 @@ export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
         <a className="btn" href="#choose">Choose your membership</a>
       </header>
 
-      <section id="choose" className="mx-choose" aria-labelledby="choose-t">
-        <h2 id="choose-t">Choose your membership</h2>
-        <p className="mx-choose-lede">Four ways to belong. Visiting for a season is Private Residency; belonging for good is Quintara Private.</p>
-        <div className="mx-kinds">{KINDS.map((k) => (
-          <article key={k.cls} className={`mx-kind ${k.cls}`}>
-            <span className="mx-badge">{k.badge}</span>
-            <p className="mx-kicker">{k.kicker}</p>
-            <h3>{k.title}</h3>
-            <p className="mx-line">{k.line}</p>
-            <ul>{k.points.map((x) => <li key={x}>{x}</li>)}</ul>
-            <p className="mx-from">{k.cat === 'private' ? 'From R 30 000 a year · by application' : k.cat === 'private_residency' ? `${from(k.cat)} · after approval` : from(k.cat)}</p>
-            <Link className="mx-cta" href={k.href}>{k.cta}</Link>
-          </article>
-        ))}</div>
-        <div className="mx-access">
-          <div><p className="mx-kicker">Quintara Access · complimentary</p><h3>Discover the ecosystem.</h3><p>Discovery, public events, Maison Quintara, selected reservations, essential QÉRA and city intelligence. Safety information is always free.</p></div>
-          <Link className="btn" href="/join">Create a free account</Link>
+      <section id="choose" className="mx-choose mxi" aria-labelledby="choose-t">
+        <header className="mxi-head">
+          <p className="mxi-eyebrow"><span>Membership</span><span>04 ways to belong</span></p>
+          <h2 id="choose-t">Choose your membership</h2>
+          <p className="mxi-lede">Visiting for a season is Private Residency. Belonging for good is Quintara Private.</p>
+        </header>
+        <div className="mxi-grid">{KINDS.map((k, i) => {
+          const [amount, ...terms] = (k.cat === 'private' ? 'From R 30 000 a year · by application' : k.cat === 'private_residency' ? `${from(k.cat)} · after approval` : from(k.cat)).split(' · ');
+          return (
+            <article key={k.cls} className={`mxi-card ${k.cls}`}>
+              <div className="mxi-top"><span className="mxi-no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><span className="mxi-meta">{k.badge.split(' · ').map((m) => <span key={m}>{m}</span>)}</span></div>
+              <p className="mxi-name">{k.kicker}</p>
+              <h3>{k.title}</h3>
+              <p className="mxi-line">{k.line}</p>
+              <ul>{k.points.map((x) => <li key={x}>{x}</li>)}</ul>
+              <div className="mxi-foot">
+                <p className="mxi-price"><strong>{amount}</strong>{terms.length ? <span>{terms.join(' · ')}</span> : null}</p>
+                <Link className="mxi-cta" href={k.href}><span>{k.cta}</span><span className="mxi-arrow" aria-hidden="true">→</span></Link>
+              </div>
+            </article>
+          );
+        })}</div>
+        <div className="mxi-access">
+          <span className="mxi-no" aria-hidden="true">00</span>
+          <div><p className="mxi-name">Quintara Access · complimentary</p><h3>Discover the ecosystem.</h3><p>Discovery, public events, Maison Quintara, selected reservations, essential QÉRA and city intelligence. Safety information is always free.</p></div>
+          <Link className="mxi-cta" href="/join"><span>Create a free account</span><span className="mxi-arrow" aria-hidden="true">→</span></Link>
         </div>
         <p className="mx-corp">Bringing a team or visiting executives? <Link href="/membership/corporate">Quintara Corporate</Link></p>
       </section>

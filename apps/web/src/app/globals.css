@@ -1711,3 +1711,77 @@ hr { align-self: stretch; width: 100%; height: 0; margin: 1.2rem 0; border: 0; b
 /* The Residency column: a warm tint that keeps its ticks legible in both themes. */
 .mx-compare tbody td.c-residency { background: rgba(201, 164, 106, .14); }
 :root[data-theme="light"] .mx-compare tbody td.c-residency { background: #FBF3E3; }
+
+/* ---------- Membership: the index (minimal, editorial) ----------
+   One panel of four columns on hairline rules. Monochrome; champagne is the only accent. Quintara Private is the
+   single inverted block. Square edges, big numerals, no gradients or shadows. */
+.mxi { --mxi-rule: var(--q-line-strong); --mxi-gold: #C9A25F; margin: clamp(48px, 7vw, 96px) 0 clamp(40px, 6vw, 72px); }
+.mxi-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 48px; align-items: end; padding-bottom: clamp(22px, 3vw, 36px); border-bottom: 1px solid var(--q-ink); }
+.mxi-eyebrow { grid-column: 1 / -1; display: flex; justify-content: space-between; margin: 0 0 clamp(18px, 3vw, 34px); font-size: 11px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--q-muted); }
+.mxi-head h2 { margin: 0; font-size: clamp(2.6rem, 6vw, 5.4rem); line-height: .95; letter-spacing: -.02em; max-width: 11ch; }
+.mxi-lede { margin: 0; max-width: 34ch; justify-self: end; font-size: 1.02rem; line-height: 1.55; color: var(--q-muted); }
+
+.mxi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--mxi-rule); }
+.mxi-card { position: relative; display: flex; flex-direction: column; gap: 14px; padding: clamp(22px, 2.4vw, 34px) clamp(18px, 2vw, 28px) clamp(22px, 2.4vw, 30px); min-height: 560px; border-left: 1px solid var(--mxi-rule); transition: background .35s var(--ease); }
+.mxi-card:first-child { border-left: 0; padding-left: 0; }
+.mxi-card::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--q-ink); transform: scaleX(0); transform-origin: left; transition: transform .45s var(--ease); }
+.mxi-card:hover::before { transform: scaleX(1); }
+.mxi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: clamp(20px, 3vw, 40px); }
+.mxi-no { font-family: inherit; font-weight: 200; font-size: clamp(3rem, 4.6vw, 4.6rem); line-height: .8; letter-spacing: -.05em; font-variant-numeric: lining-nums tabular-nums; color: var(--q-line-strong); transition: color .35s var(--ease); }
+.mxi-card:hover .mxi-no { color: var(--q-ink); }
+.mxi-meta { display: grid; justify-items: end; gap: 3px; text-align: right; font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--q-muted); }
+.mxi-name { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--q-ink); }
+.mxi-card h3, .mxi-access h3 { margin: 0; font-size: clamp(1.7rem, 2.3vw, 2.15rem); font-weight: 400; line-height: 1.05; letter-spacing: -.01em; color: var(--q-ink); }
+.mxi-line { margin: 0; color: var(--q-muted); font-size: .97rem; line-height: 1.5; }
+.mxi-card ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; border-top: 1px solid var(--q-line); }
+.mxi-card li { padding: 10px 0; border-bottom: 1px solid var(--q-line); font-size: .93rem; line-height: 1.4; color: var(--q-ink); }
+.mxi-foot { margin-top: auto; display: grid; gap: 16px; padding-top: 18px; }
+.mxi-price { margin: 0; display: grid; gap: 2px; }
+.mxi-price strong { font-family: var(--display); font-weight: 400; font-size: 1.55rem; letter-spacing: -.01em; color: var(--q-ink); }
+.mxi-price span { font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--q-muted); }
+.mxi-cta { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border: 1px solid var(--q-ink); color: var(--q-ink); text-decoration: none; font-size: .76rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; background: linear-gradient(var(--q-ink), var(--q-ink)) no-repeat left / 0% 100%; transition: background-size .4s var(--ease), color .3s var(--ease); }
+.mxi-cta:hover, .mxi-cta:focus-visible { background-size: 100% 100%; color: var(--q-bg); }
+.mxi-arrow { font-size: 1.1rem; letter-spacing: 0; transition: transform .3s var(--ease); }
+.mxi-cta:hover .mxi-arrow { transform: translateX(4px); }
+
+/* Residency: by approval, marked by a single champagne rule. */
+.mxi-card.residency::before { background: var(--mxi-gold); }
+
+/* Private: the one inverted block. */
+.mxi-card.private { background: #070708; border-left-color: #070708; --q-ink: #F4F0E6; --q-muted: rgba(244, 240, 230, .62); --q-line: rgba(244, 240, 230, .14); --q-bg: #070708; padding-left: clamp(18px, 2vw, 28px); }
+.mxi-card.private::before { background: var(--mxi-gold); transform: scaleX(1); }
+.mxi-card.private .mxi-name { color: var(--mxi-gold); }
+.mxi-card.private .mxi-no { color: color-mix(in srgb, var(--mxi-gold) 55%, transparent); }
+.mxi-card.private:hover .mxi-no { color: var(--mxi-gold); }
+.mxi-card.private .mxi-cta { border-color: var(--mxi-gold); color: #070708; background: var(--mxi-gold); }
+.mxi-card.private .mxi-cta:hover, .mxi-card.private .mxi-cta:focus-visible { background: transparent; color: var(--mxi-gold); }
+:root:not([data-theme="light"]) .mxi-card.private { background: #F4F0E6; border-left-color: #F4F0E6; --q-ink: #0B0B0C; --q-muted: rgba(11, 11, 12, .62); --q-line: rgba(11, 11, 12, .14); --q-bg: #F4F0E6; }
+:root:not([data-theme="light"]) .mxi-card.private .mxi-name { color: #8A6A2E; }
+:root:not([data-theme="light"]) .mxi-card.private .mxi-no { color: rgba(11, 11, 12, .28); }
+:root:not([data-theme="light"]) .mxi-card.private:hover .mxi-no { color: #0B0B0C; }
+:root:not([data-theme="light"]) .mxi-card.private .mxi-cta { background: #0B0B0C; border-color: #0B0B0C; color: #F4F0E6; }
+:root:not([data-theme="light"]) .mxi-card.private .mxi-cta:hover { background: transparent; color: #0B0B0C; }
+
+/* Access: the complimentary way in, as row 00. */
+.mxi-access { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(220px, 280px); gap: clamp(18px, 3vw, 44px); align-items: center; padding: clamp(22px, 3vw, 34px) 0; border-bottom: 1px solid var(--mxi-rule); }
+.mxi-access .mxi-no { font-size: clamp(2.6rem, 3.6vw, 3.4rem); }
+.mxi-access:hover .mxi-no { color: var(--q-ink); }
+.mxi-access > div { display: grid; gap: 8px; }
+.mxi-access p:not(.mxi-name) { margin: 0; color: var(--q-muted); max-width: 70ch; }
+.mxi .mx-corp { margin-top: 18px; color: var(--q-muted); }
+
+@media (max-width: 1100px) {
+  .mxi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mxi-card:nth-child(3) { border-left: 0; padding-left: 0; }
+  .mxi-card:nth-child(n + 3) { border-top: 1px solid var(--mxi-rule); }
+  .mxi-card.private { padding-left: clamp(18px, 2vw, 28px); }
+}
+@media (max-width: 680px) {
+  .mxi-head { grid-template-columns: 1fr; }
+  .mxi-lede { justify-self: start; }
+  .mxi-grid { grid-template-columns: 1fr; }
+  .mxi-card, .mxi-card:nth-child(3) { border-left: 0; padding-left: 0; padding-right: 0; min-height: 0; }
+  .mxi-card + .mxi-card { border-top: 1px solid var(--mxi-rule); }
+  .mxi-card.private { padding: 28px 20px; margin: 0 -4px; }
+  .mxi-access { grid-template-columns: 1fr; }
+}
