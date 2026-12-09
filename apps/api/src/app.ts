@@ -3,6 +3,10 @@
  * Routes stay thin: they build the request context, call a module function, and shape the reply.
  */
 import cookie from '@fastify/cookie';
+import { setSocialConfigForTools } from './qera.ts';
+import { registerSocialRoutes } from './social/routes.ts';
+import { runSocialJobs } from './social/publisher.ts';
+import type { SocialDeps } from './social/service.ts';
 import cors from '@fastify/cors';
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -113,6 +117,10 @@ export interface AppConfig {
   llmProviders?: Partial<Record<ProviderName, LlmProvider>>;
   /** Gmail and Google Calendar for QÉRA (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET); without it, connecting says it is coming soon. */
   google?: import('./google.ts').GoogleConfig | null;
+  /** QÉRA Social Studio: token key, public addresses and each platform's app credentials (see social/connectors.ts). */
+  social?: import('./social/connectors.ts').SocialConfig | null;
+  /** Publish at once when someone presses Publish (off in tests, which run the queue themselves). */
+  socialAutoPublish?: boolean;
   /** How QÉRA searches the internet for things beyond Quintara. None: QÉRA keeps to what Quintara offers. */
   webSearch?: WebSearch | null;
   /** Messages to QÉRA allowed per member per minute. */
@@ -899,6 +907,13 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   registerQeraCosRoutes(app, db, config.llmProviders ?? {}, { email: config.email, webUrl: config.webUrl });
   registerPlatformRoutes(app, db);
   registerQeraLaunchRoutes(app, db, { google: config.google ?? null, providers: config.llmProviders ?? {}, webUrl: config.webUrl ?? 'http://localhost:3000' });
+  // QÉRA Social Studio: planning, creating, scheduling and publishing across social platforms.
+  {
+    const socialDeps: SocialDeps = { config: config.social ?? null, objects: config.objects ?? null, providers: config.llmProviders ?? {} };
+    if (config.socialAutoPublish !== false) socialDeps.kick = () => { setTimeout(() => { void runSocialJobs(db, socialDeps).catch((error) => app.log.error(error)); }, 50); };
+    registerSocialRoutes(app, db, socialDeps);
+    setSocialConfigForTools(config.social ?? null);
+  }
   registerPartnershipRoutes(app, db, { key: config.financeKey ?? 'development-only-finance-document-key-do-not-use', providers: config.llmProviders ?? {} });
   registerMembershipRoutes(app, db, config.payments, config.webUrl);
   app.get('/admin/v1/insights/export', async (request, reply) => {

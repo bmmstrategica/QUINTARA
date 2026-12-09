@@ -1745,4 +1745,5 @@ export * from './membership-ecosystem.ts';
 export * from './operations-team.ts';
 export * from './qera-launch.ts';
 export * from './valuation.ts';
+export * from './social.ts';
 export * from './partnership-network.ts';

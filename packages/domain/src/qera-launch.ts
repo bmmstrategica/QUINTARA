@@ -72,12 +72,25 @@ export const QERA_CAPABILITIES: readonly QeraCapability[] = [
   { key: 'city_intel', label: 'QÉRA City Intelligence', group: 'surface', pillar: 'knows', launch: 'live', phase: 1, tools: ['city_intel'], routes: ['/v1/city'], jobs: ['City sources (weather, notices, load-shedding)'],
     description: 'Verified city records: weather and wind, municipal and load-shedding notices, transport, providers, workspaces and safety.' },
 
+  { key: 'social_studio', label: 'QÉRA Social Studio', group: 'surface', pillar: 'delivers', launch: 'beta', phase: 1, tools: ['social_prepare', 'social_moodboard'], routes: ['/v1/qera/social'], jobs: ['Social publishing queue', 'Platform confirmations', 'Account health and metrics'],
+    description: 'Social media management and publishing: brands, connected accounts, a content calendar, the studio, approvals, scheduled and automated publishing, analytics and Pinterest mood boards.', dependsOn: 'Developer apps approved by Meta (Instagram, Facebook), TikTok, LinkedIn, X and Pinterest' },
+
   /* ---------- Kept live behind the core ---------- */
   { key: 'life_manager', label: 'Assignments: tasks and responsibilities', group: 'supporting', pillar: 'manages', launch: 'live', phase: 1, routes: ['/v1/qera/life'], description: 'The tasks, renewals and appointments behind Assignments (part of Delegate).' },
   { key: 'command', label: 'Assignments: multi-step instructions', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 1, routes: ['/v1/qera/commands'], description: 'An instruction turned into steps, each approved before it runs (part of Delegate).' },
   { key: 'resolve', label: 'Assignments: problems to resolve', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 1, routes: ['/v1/qera/resolve'], description: 'Household and life problems handed to QÉRA and the desk, with quotes for approval (part of Delegate and Concierge).' },
   { key: 'onboarding', label: 'Onboarding', group: 'supporting', pillar: 'knows', launch: 'live', phase: 1, routes: ['/v1/qera/persona'], description: 'Resident, visitor or digital nomad, chosen once; QÉRA adapts.' },
   { key: 'visitor_pass', label: 'QÉRA visitor passes', group: 'supporting', pillar: 'delivers', launch: 'off', phase: 2, description: 'Short-stay passes for visitors (a sales channel), on sale once management approves the product.' },
+
+  { key: 'social_instagram', label: 'Social Studio · Instagram', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 1, description: 'Publishing to Instagram professional accounts (posts, carousels, Reels, Stories).', dependsOn: 'Meta App Review, Advanced Access and Business Verification' },
+  { key: 'social_facebook', label: 'Social Studio · Facebook', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 1, description: 'Publishing to Facebook Pages.', dependsOn: 'Meta App Review for pages_manage_posts' },
+  { key: 'social_linkedin', label: 'Social Studio · LinkedIn', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 1, description: 'Publishing to LinkedIn as the member (Pages with the Community Management API).', dependsOn: 'LinkedIn “Share on LinkedIn” product; Community Management API for Pages' },
+  { key: 'social_x', label: 'Social Studio · X', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 1, description: 'Publishing posts and threads to X.', dependsOn: 'X developer app with pay-per-use credits' },
+  { key: 'social_tiktok', label: 'Social Studio · TikTok', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 1, description: 'Publishing video and photo posts to TikTok.', dependsOn: 'TikTok app review and the Content Posting API audit (private posts until then)' },
+  { key: 'social_pinterest', label: 'Social Studio · Pinterest', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 2, description: 'Pins and event mood boards built from the user’s own Pinterest.', dependsOn: 'Pinterest Standard access (trial access creates sandbox boards only)' },
+  { key: 'social_autonomous', label: 'Social Studio · Level 3 autonomous management', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 3, jobs: ['Autonomous planner'], description: 'QÉRA prepares, schedules and publishes within the user’s explicit, revocable authorisation.' },
+  { key: 'social_proactive', label: 'Social Studio · proactive assistance', group: 'supporting', pillar: 'knows', launch: 'live', phase: 3, jobs: ['Social proactive assistant'], description: 'Reminders, calendar gaps, key dates, meetings and launches, failed publications and underperforming campaigns.' },
+  { key: 'social_sandbox', label: 'Social Studio · sandbox accounts', group: 'supporting', pillar: 'delivers', launch: 'live', phase: 1, description: 'Simulated accounts for testing; nothing is ever published to a platform.' },
 
   /* ---------- Paused for launch (kept in full) ---------- */
   { key: 'documents', label: 'Advanced document generation (itineraries and plans)', group: 'paused', pillar: 'delivers', launch: 'off', phase: 3, tools: ['create_itinerary', 'book_plan'], routes: ['POST /v1/qera/plans', '/v1/qera/documents'],
@@ -99,6 +112,7 @@ export const QERA_CAPABILITIES: readonly QeraCapability[] = [
   { key: 'work_anywhere', label: 'Work Anywhere (workspaces)', group: 'paused', pillar: 'delivers', launch: 'off', phase: 2, description: 'Workspaces for digital nomads (from City Intelligence).' },
 
   /* ---------- Not built: refused by policy ---------- */
+  { key: 'social_media_generation', label: 'Social Studio · AI image and video generation', group: 'paused', pillar: 'delivers', launch: 'off', phase: 4, description: 'Generating images and video for posts through an approved AI provider. Off until a provider is approved.', dependsOn: 'An approved image and video generation provider' },
   { key: 'image_video_generation', label: 'Image and video generation', group: 'not_built', pillar: 'delivers', launch: 'off', phase: 4, description: 'Not part of QÉRA; QÉRA declines and explains what it does instead.' },
   { key: 'coding_assistance', label: 'Coding assistance', group: 'not_built', pillar: 'knows', launch: 'off', phase: 4, description: 'Not part of QÉRA; QÉRA declines and explains what it does instead.' },
   { key: 'browser_automation', label: 'Advanced browser automation', group: 'not_built', pillar: 'delivers', launch: 'off', phase: 4, description: 'Not part of QÉRA. External actions go through Quintara’s partners and approved integrations only.' },
@@ -130,6 +144,7 @@ export function routeCapability(method: string, path: string): string | null {
 export const QERA_NAV: readonly { href: string; label: string; icon: string; feature: string | null }[] = [
   { href: '/qera', label: 'Today', icon: 'today', feature: 'daily' },
   { href: '/qera/assignments', label: 'Assignments', icon: 'check', feature: 'delegate' },
+  { href: '/qera/social', label: 'Social Studio', icon: 'social', feature: 'social_studio' },
   { href: '/qera/ask', label: 'Ask QÉRA', icon: 'chat', feature: null },
   { href: '/qera/discover', label: 'Lifestyle', icon: 'compass', feature: 'lifestyle' },
   { href: '/qera/people', label: 'Find My People', icon: 'users', feature: 'find_my_people' },

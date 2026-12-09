@@ -37,11 +37,15 @@ const NEEDS: Record<QeraToolName, Permission> = {
   book_experience: 'experiences.book', cancel_booking: 'experiences.book', create_concierge_request: 'concierge.request', request_connection: 'connections.request',
   about_quintara: 'qera.use', list_services: 'qera.use', recommend: 'qera.use', list_partner_bookings: 'privileges.use', create_itinerary: 'qera.use', book_partner: 'privileges.use', request_service: 'concierge.request',
   list_memory: 'qera.use', remember: 'profile.edit', forget: 'profile.edit', set_reminder: 'qera.use', weekly_brief: 'qera.use', book_plan: 'experiences.book',
-  search_knowledge: 'qera.use', search_web: 'qera.use', city_intel: 'qera.use', membership_info: 'qera.use',
+  search_knowledge: 'qera.use', search_web: 'qera.use', city_intel: 'qera.use', membership_info: 'qera.use', social_prepare: 'qera.use', social_moodboard: 'qera.use',
 };
 
 /** What a guest may ask QÉRA to look up. No actions, no member data, and nothing a visitor could not see. */
 const GUEST_TOOLS: QeraToolName[] = ['about_quintara', 'list_services', 'list_experiences', 'recommend', 'search', 'search_knowledge', 'search_web', 'city_intel', 'membership_info'];
+
+/** Social Studio's configuration, for the mood-board tool (it reads the user's Pinterest). Set once when the app starts. */
+let socialConfigForTools: import('./social/connectors.ts').SocialConfig | null = null;
+export function setSocialConfigForTools(c: import('./social/connectors.ts').SocialConfig | null) { socialConfigForTools = c; }
 
 /** How QÉRA reaches the internet. Set once when the app starts; without one, QÉRA keeps to Quintara. */
 let webSearch: WebSearch | null = null;
@@ -215,6 +219,29 @@ function toolbox(db: Db, ctx: RequestContext, payments: PaymentProvider, marketI
       run: async (args: { text: string; date: string; time: string }) => { const r = await createReminder(db, ctx, args, 'qera'); return { text: `Done. I will remind you on ${reminderWhen(r.remindAt, (await marketNow(db, ctx.session?.marketId ?? marketId)).zone)}.` }; },
     },
     weekly_brief: { run: async () => ({ data: await getWeeklyBrief(db, ctx) }) },
+    // QÉRA Social Studio: prepared posts wait for approval (or follow the user's Level 3 authorisation).
+    social_prepare: {
+      summarise: async ({ instruction }: { instruction: string }) => {
+        const { parseSocialInstruction, platformLabel } = await import('@quintara/domain');
+        const i = parseSocialInstruction(instruction, new Date().toISOString().slice(0, 10));
+        const where = i.platforms === 'all' ? 'your connected platforms' : i.platforms.map(platformLabel).join(', ');
+        return `I can prepare ${i.count === 1 ? 'a post' : `${i.count} posts`} for ${where}${i.days > 1 ? ` over ${i.days} days` : i.date ? ` for ${i.date}${i.time ? ` at ${i.time}` : ''}` : ''}${i.topic ? ` about ${i.topic}` : ''}, in your brand's voice and adapted to each platform. ${i.kind === 'publish_now' ? 'Confirming publishes it now.' : 'They will wait for your approval in Social Studio unless you have authorised me to publish on my own.'}`;
+      },
+      run: async ({ instruction }: { instruction: string }) => {
+        const { prepare } = await import('./social/service.ts');
+        const r = await prepare(db, ctx, { config: null, providers: {} }, { instruction, approve: /\b(publish|post) (this|it|now)\b|\bright now\b|\bimmediately\b/i.test(instruction) });
+        return { text: `${r.summary} Open Social Studio to review them.` };
+      },
+    },
+    social_moodboard: {
+      summarise: async ({ event, saveToPinterest }: { event: string; saveToPinterest: boolean }) => `I can build a mood board for “${event}” from the ideas you have saved on Pinterest: the themes you return to, your colours, the pins that fit best and styling directions.${saveToPinterest ? ' I will also save it to your Pinterest as a secret board.' : ''}`,
+      run: async ({ event, date, saveToPinterest }: { event: string; date: string | null; saveToPinterest: boolean }) => {
+        const { createMoodBoard } = await import('./social/service.ts');
+        const r = await createMoodBoard(db, ctx, { config: socialConfigForTools, providers: {} }, { event, date, saveToPinterest });
+        const b = r.board;
+        return { text: `${b.summary} Leading themes: ${b.themes.map((t) => t.name.toLowerCase()).join(', ') || 'not settled yet'}. Palette: ${b.palette.map((c) => c.name.toLowerCase()).join(', ') || 'open'}.${r.pinterest ? ' Saved to your Pinterest as a secret board.' : ''}${r.sandbox ? ' (These are sample pins from a sandbox account.)' : ''} Open Social Studio, Mood boards, to see it.` };
+      },
+    },
     search_knowledge: { run: async ({ query }: { query: string }) => ({ data: await searchKnowledge(db, guest ? 'guest' : 'member', marketId, query) }) },
     // The Cape Town Intelligence Engine: verified records only, each with its source and freshness.
     membership_info: { run: async () => ({ data: await membershipInfoFor(db, ctx) }) },

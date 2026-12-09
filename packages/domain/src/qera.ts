@@ -50,6 +50,8 @@ export const QERA_TOOLS = {
   search_knowledge: { kind: 'read', description: "Search Quintara's approved knowledge base: membership policies, booking, cancellation and refund rules, service catalogues and frequently asked questions." },
   membership_info: { kind: 'read', description: "The person's Quintara membership: category, tier, what it includes, lifestyle credits, when it ends, and the memberships that would suit them. Information only: QÉRA never grants privileges, takes payment or overrides approval." },
   city_intel: { kind: 'read', description: 'The Cape Town Intelligence Engine: verified city records (weather and wind, municipal and load-shedding notices, transport, verified household providers, workspaces, safety), each with its source and when it was last checked.' },
+  social_prepare: { kind: 'action', description: 'QÉRA Social Studio: prepare social media posts from an instruction (which platforms, when, how often, about what), written in the brand’s voice and adapted to each platform. They wait for approval unless the user has authorised QÉRA to publish on its own.' },
+  social_moodboard: { kind: 'action', description: 'Create a mood board for an event from the ideas the user has saved on their own Pinterest: themes, colours, the best-fitting pins and styling directions.' },
   search_web: { kind: 'read', description: 'Search the internet for activities, places and events beyond Quintara. Results are from the web, not Quintara: QÉRA cannot book them, holds no contacts for them, and must always present them apart from what Quintara offers.' },
 } as const satisfies Record<string, { kind: 'read' | 'action'; description: string }>;
 export type QeraToolName = keyof typeof QERA_TOOLS;
@@ -81,6 +83,8 @@ export const QERA_ARGS = {
   book_plan: z.object({ documentId: z.string().min(1).max(80), partySize: z.number().int().min(1).max(20) }),
   search_knowledge: z.object({ query: z.string().trim().min(2).max(200) }),
   search_web: z.object({ query: z.string().trim().min(2).max(200) }),
+  social_prepare: z.object({ instruction: z.string().trim().min(3).max(1000) }),
+  social_moodboard: z.object({ event: z.string().trim().min(3).max(200), date: z.iso.date().nullable().default(null), saveToPinterest: z.boolean().default(false) }),
   membership_info: z.object({}),
   city_intel: z.object({ query: z.string().trim().max(200).default(''), topic: z.enum(['weather', 'notices', 'providers', 'workspaces', 'safety', 'any']).default('any') }),
 } satisfies Record<QeraToolName, z.ZodType>;
@@ -486,6 +490,13 @@ ${webLines(web)}` : 'I found nothing on the web for that just now.',
         : /\bi (like|love|enjoy|prefer)\b|\bwe (like|love|enjoy|prefer)\b/.test(t) ? 'likes' : 'note';
       const label = (kind === 'dietary' ? raw.replace(/^(i am|i'm|we are|we're)\s+/i, '') : kind === 'date' ? raw.replace(/\s+(is\s+|falls\s+)?(on\s+)?(the\s+)?\d{1,2}(st|nd|rd|th)?\s+\w+.*$/i, '').replace(/\s+(is|falls)\s+on\s+.*$/i, '') : kind === 'likes' ? raw.replace(/^(i|we)\s+(like|love|enjoy|prefer)\s+/i, '') : raw).slice(0, 120);
       return call('remember', { kind, label: label[0]!.toUpperCase() + label.slice(1), detail: '', date: kind === 'date' ? date : null });
+    }
+    if (can('social_moodboard') && /\bmood ?board|inspiration board\b/.test(text)) {
+      const ev = message.replace(/^.*?\bmood ?board\s*(for|of)?\s*/i, '').replace(/\s*(using|from|with|based on)\b.*$/i, '').replace(/[.!?]+$/, '').trim() || 'my event';
+      return call('social_moodboard', { event: ev.charAt(0).toUpperCase() + ev.slice(1), date: dateIn(message, this.today()), saveToPinterest: /\b(save|add|put) (it )?(to|on) (my )?pinterest\b/.test(text) });
+    }
+    if (can('social_prepare') && /\b(linked ?in|instagram|insta|tik ?tok|twitter|tweets?|facebook|pinterest|social media|socials|content (calendar|strategy|plan)|campaign)\b/.test(text) && /\b(prepare|create|schedule|publish|post|draft|plan|develop|write|make)\b/.test(text)) {
+      return call('social_prepare', { instruction: message.trim().slice(0, 1000) });
     }
     if (can('set_reminder') && /\bremind me\b/.test(text)) {
       const what = message.replace(/^.*?\bremind me\s+(to\s+|about\s+|that\s+)?/i, '').replace(/\s+(on|at|by|tomorrow|today|tonight|this|next)\b.*$/i, '').replace(/[.!?]+$/, '').trim();

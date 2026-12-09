@@ -4,6 +4,8 @@
  *   DATABASE_URL unset -> an in-memory database, migrated and filled with sample data on start
  */
 import { webSearchFromEnv } from './web-search.ts';
+import { socialConfigFromEnv } from './social/connectors.ts';
+import { runSocialJobs } from './social/publisher.ts';
 import { buildApp } from './app.ts';
 import { createMemoryDb, createPostgresDb } from './db.ts';
 import { migrate } from './migrate.ts';
@@ -154,6 +156,9 @@ const auditCopies = auditObjectStore(env0);
 const auditRetentionDays = Math.max(1, Number(env0('AUDIT_RETENTION_DAYS')) || 2555);
 if (production && !auditCopies) console.warn('Audit log: no copies outside the database. Set AUDIT_S3_BUCKET (a bucket with Object Lock).');
 
+const llmProviders = providersFromEnv(process.env);
+const socialConfig = socialConfigFromEnv(process.env);
+if (production && socialConfig && !Object.keys(socialConfig.apps).some((k) => socialConfig.apps[k as keyof typeof socialConfig.apps])) console.warn('Social Studio: no platform app credentials set; only sandbox accounts can be connected.');
 const app = await buildApp(db, {
   rateLimiter,
   objects,
@@ -166,7 +171,7 @@ const app = await buildApp(db, {
   push,
   // QÉRA's hosted models: ANTHROPIC_API_KEY, OPENAI_API_KEY and/or GEMINI_API_KEY. They are used only once an
   // administrator turns hosted models on in the QÉRA Control Centre; until then QÉRA runs on its built-in rules.
-  llmProviders: providersFromEnv(process.env),
+  llmProviders,
   webSearch: webSearchFromEnv(process.env),
   // Replace with the real mail service's adapter (see email.ts). The stand-in sends nothing.
   email,
@@ -177,6 +182,8 @@ const app = await buildApp(db, {
     ? { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, secret: process.env.CALENDAR_SECRET,
       redirectUri: `${(process.env.API_URL ?? 'http://localhost:4000').replace(/\/$/, '')}/v1/qera/google/callback`, webUrl: (process.env.WEB_URL ?? 'http://localhost:3000').replace(/\/$/, '') }
     : null,
+  // QÉRA Social Studio: SOCIAL_TOKEN_KEY (or CALENDAR_SECRET) and each platform's app credentials; without them only sandbox accounts can be connected.
+  social: socialConfig,
   calendar: { secret: process.env.CALENDAR_SECRET && process.env.CALENDAR_SECRET.length >= 32 ? process.env.CALENDAR_SECRET : production ? null : 'development-only-calendar-secret-do-not-use' },
   // Supporting documents in the Finance Centre are encrypted with FINANCE_DOCUMENT_KEY, or a key derived from the two-factor key.
   financeKey: env0('FINANCE_DOCUMENT_KEY').length >= 32 ? env0('FINANCE_DOCUMENT_KEY') : `finance|${mfaKey}`,
@@ -216,6 +223,8 @@ const housekeeping = setInterval(() => {
   if (objects) void purgeDeletedMedia(db, objects).then((n) => { if (n) app.log.info(`Removed the files of ${n} deleted photograph(s).`); }).catch((error) => app.log.error(error));
   // QÉRA as Chief of Staff: due reminders, the Monday brief, dates coming up and tomorrow's bookings.
   void runChiefOfStaff(db).catch((error) => app.log.error(error));
+  // QÉRA Social Studio: the publishing queue, platform confirmations, account health, metrics, proactive help and Level 3.
+  void runSocialJobs(db, { config: socialConfig, objects: objects ?? null, providers: llmProviders }).catch((error) => app.log.error(error));
   // QÉRA Radar (what members asked QÉRA to watch) and Autopilot (what they delegated): checked each minute, each
   // watch at most every ten minutes, each delegation when it is due.
   // Paused capabilities cost nothing: their background work runs only while they are on for someone.
