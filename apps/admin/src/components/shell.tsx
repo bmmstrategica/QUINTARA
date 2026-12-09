@@ -240,9 +240,11 @@ export function Shell({ api, session, markets, market, setMarket, signOut, child
           <button type="button" className="sb-search" onClick={() => setPalette(true)}><Icon name="search" /><span>Search or jump to</span><kbd>⌘K</kbd></button>
         </div>
         <nav className="sb-nav" aria-label="Admin">
-          {nav.map(([group, items]) => (
-            <div className={`grp${shut[group] ? ' shut' : ''}`} key={group}>
-              <button type="button" className="grp-h" aria-expanded={!shut[group]} onClick={() => toggleGroup(group)}><span>{group}</span><Icon name="chev" /></button>
+          {nav.map(([group, items], gi) => (
+            <div className={`grp${shut[group] ? ' shut' : ''}${here?.group === group ? ' on' : ''}`} key={group}>
+              <button type="button" className="grp-h" aria-expanded={!shut[group]} onClick={() => toggleGroup(group)}>
+                <em aria-hidden="true">{String(gi + 1).padStart(2, '0')}</em><span>{group}</span><small aria-label={`${items.length} pages`}>{items.length}</small><Icon name="chev" />
+              </button>
               <div className="grp-b">
                 {items.map((item) => {
                   const n = badge(item.badge);
