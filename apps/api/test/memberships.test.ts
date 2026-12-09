@@ -36,7 +36,12 @@ describe('the catalogue', () => {
     assert.equal(byKey('passport-explorer').priceMinor, 75000);
     assert.equal(byKey('passport-nomad').creditsMinor, 35000);
     assert.equal(byKey('plus-monthly').priceMinor, 49900);
-    assert.equal(byKey('private-obsidian').admission, 'invitation');
+    // Quintara Private: the same privileges for every member; Emerald, Platinum and Obsidian differ only by term.
+    assert.deepEqual(['private-emerald', 'private-platinum', 'private-obsidian'].map((k) => [byKey(k).priceMinor, byKey(k).durationDays, byKey(k).admission]), [[1000000, 91, 'application'], [1700000, 182, 'application'], [3000000, 365, 'application']]);
+    assert.deepEqual(byKey('private-emerald').benefits, byKey('private-obsidian').benefits);
+    assert.deepEqual(byKey('private-emerald').entitlements, byKey('private-obsidian').entitlements);
+    const terms = await server.db.query<{ name: string; term_months: number; billing_period: string }>(`SELECT DISTINCT name, term_months, billing_period FROM membership_tiers WHERE name IN ('Quintara Emerald', 'Quintara Platinum', 'Quintara Obsidian') ORDER BY term_months`);
+    assert.deepEqual(terms.map((t) => [t.name, t.term_months, t.billing_period]), [['Quintara Emerald', 3, 'once'], ['Quintara Platinum', 6, 'once'], ['Quintara Obsidian', 12, 'once']]);
     assert.equal(byKey('residency-quarterly').priceMinor, 1500000);
     const visitor = server.client();
     const cat = await visitor.call<{ products: MembershipProduct[] }>('GET', '/v1/memberships/catalogue');

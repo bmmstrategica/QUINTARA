@@ -9,7 +9,7 @@
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
-  CATEGORY_QERA_PLAN, CATEGORY_RANK, CREDIT_TERMS, discoverySchema, ENTITLEMENT_LABEL, groupPrice, MEMBERSHIP_CATEGORY_COPY, PRIVATE_TIER_NAME, membershipProductInputSchema,
+  CATEGORY_QERA_PLAN, CATEGORY_RANK, CREDIT_TERMS, discoverySchema, ENTITLEMENT_LABEL, groupPrice, MEMBERSHIP_CATEGORY_COPY, PRIVATE_TERM_MONTHS, PRIVATE_TIER_NAME, membershipProductInputSchema,
   PROPOSED_PRODUCTS, quoteInputSchema, recommendMembership,
 } from '@quintara/domain';
 import type {
@@ -56,9 +56,10 @@ export async function ensureCatalogue(db: Queryable): Promise<void> {
       let tierId: string | null = null;
       if (p.category === 'private' && p.tier) {
         // The club tier the approval process offers. Inactive until management activates the product.
-        tierId = (await db.query<{ id: string }>(`INSERT INTO membership_tiers (market_id, name, price_minor, currency_code, billing_period, is_active, description, benefits)
-          VALUES ($1, $2, $3, $4, 'year', false, $5, $6) ON CONFLICT (market_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
-        [m.id, PRIVATE_TIER_NAME[p.tier], currency === 'ZAR' ? p.priceMinor ?? 0 : 0, currency, p.description, p.benefits]))[0]?.id ?? null;
+        // A fixed term (3, 6 or 12 months), paid once after approval; the term sets the membership's end date.
+        tierId = (await db.query<{ id: string }>(`INSERT INTO membership_tiers (market_id, name, price_minor, currency_code, billing_period, term_months, is_active, description, benefits)
+          VALUES ($1, $2, $3, $4, 'once', $5, false, $6, $7) ON CONFLICT (market_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [m.id, PRIVATE_TIER_NAME[p.tier], currency === 'ZAR' ? p.priceMinor ?? 0 : 0, currency, PRIVATE_TERM_MONTHS[p.tier], p.description, p.benefits]))[0]?.id ?? null;
       }
       await db.query(`INSERT INTO membership_products (market_id, key, category, tier, name, line, description, billing, duration_days, price_minor, currency_code, credits_minor, credit_days, admission, group_rules, benefits, entitlements, status, position, tier_id)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17::jsonb, $18, $19, $20) ON CONFLICT (market_id, key) DO NOTHING`,
@@ -125,7 +126,10 @@ export async function updateProduct(db: Db, ctx: RequestContext, id: string, bod
         group_rules = $11::jsonb, benefits = $12, entitlements = $13::jsonb, effective_from = $14, version = version + 1, updated_by = $15, updated_at = now(),
         status = CASE WHEN $16::boolean THEN status ELSE 'draft' END, approved_at = CASE WHEN $16::boolean THEN approved_at ELSE NULL END, approved_by = CASE WHEN $16::boolean THEN approved_by ELSE NULL END
       WHERE id = $1 RETURNING id`, [id, p.name, p.line, p.description, p.billing, p.durationDays, p.priceMinor, p.creditsMinor, p.creditDays, p.admission, p.group ? JSON.stringify(p.group) : null, p.benefits, JSON.stringify(p.entitlements), p.effectiveFrom, staffId, keepStatus]))[0];
-    if (before.tierId && p.priceMinor !== null) await tx.query('UPDATE membership_tiers SET price_minor = $2, description = $3, benefits = $4 WHERE id = $1', [before.tierId, p.priceMinor, p.description, p.benefits]);
+    // The club tier follows: price, words and, for a fixed term, its length in months (which sets the end date on approval).
+    if (before.tierId && p.priceMinor !== null) await tx.query(`UPDATE membership_tiers SET price_minor = $2, description = $3, benefits = $4,
+      term_months = CASE WHEN $5::text = 'prepaid' AND $6::int IS NOT NULL THEN greatest(1, round($6::int / 30.4)::int) ELSE term_months END,
+      billing_period = CASE WHEN $5::text = 'prepaid' AND $6::int IS NOT NULL THEN 'once' ELSE billing_period END WHERE id = $1`, [before.tierId, p.priceMinor, p.description, p.benefits, p.billing, p.durationDays]);
     await audit(tx, staffId, 'membership.product_updated', 'membership_product', id, { version: before.version + 1, priceMinor: p.priceMinor, from: before.priceMinor, note: p.note });
     return r;
   });

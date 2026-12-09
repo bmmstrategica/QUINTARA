@@ -44,7 +44,7 @@ const KINDS = [
   { cls: 'plus', cat: 'plus', kicker: 'Quintara Plus', badge: 'Everyday · Monthly or annual', title: 'Elevate your everyday life.', line: 'For residents and professionals in the city.', points: ['Enhanced QÉRA, your Chief of Staff', 'Preferential partner benefits', 'Human concierge and priority reservations'], cta: 'Choose Plus', href: '/membership/plus' },
   { cls: 'passport', cat: 'passport', kicker: 'Quintara Passport', badge: 'Visiting · 7 to 180 days', title: 'Belong wherever life takes you.', line: 'For visitors, digital nomads and expatriates.', points: ['Arrival help and airport transfers', 'Itineraries, reservations and coworking', 'Lifestyle credits included'], cta: 'Choose your Passport', href: '/membership/passport' },
   { cls: 'residency', cat: 'private_residency', kicker: 'Quintara Private Residency', badge: 'Temporary stay · 14 to 180 days · By approval', title: 'Extraordinary living, for your stay.', line: 'Selected private privileges for executives and seasonal residents. Not the permanent club.', points: ['Personal concierge and advanced QÉRA', 'Executive hospitality', 'Selected Signature Experiences'], cta: 'Apply for Residency', href: '/membership/residency' },
-  { cls: 'private', cat: 'private', kicker: 'Quintara Private', badge: 'Permanent · Annual · The Club', title: 'Belong to something extraordinary.', line: 'The private members’ club: Emerald, Platinum and Obsidian.', points: ['The private members’ community', 'Signature Experiences and introductions', 'Advanced QÉRA and personal concierge'], cta: 'Apply to the Club', href: '/membership/private' },
+  { cls: 'private', cat: 'private', kicker: 'Quintara Private', badge: 'The Club · 3, 6 or 12 months', title: 'Belong to something extraordinary.', line: 'The private members’ club. The same privileges for every member: Emerald for 3 months, Platinum for 6, Obsidian for 12.', points: ['The private members’ community', 'Signature Experiences and introductions', 'Advanced QÉRA and personal concierge'], cta: 'Apply to the Club', href: '/membership/private' },
 ] as const;
 
 export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
@@ -70,7 +70,7 @@ export function MembershipLanding({ catalogue }: { catalogue: Catalogue }) {
           <p className="mxi-lede">Visiting for a season is Private Residency. Belonging for good is Quintara Private.</p>
         </header>
         <div className="mxi-grid">{KINDS.map((k, i) => {
-          const [amount, ...terms] = (k.cat === 'private' ? 'From R 30 000 a year · by application' : k.cat === 'private_residency' ? `${from(k.cat)} · after approval` : from(k.cat)).split(' · ');
+          const [amount, ...terms] = (k.cat === 'private' ? `${from(k.cat)} · 3, 6 or 12 months · by application` : k.cat === 'private_residency' ? `${from(k.cat)} · after approval` : from(k.cat)).split(' · ');
           return (
             <article key={k.cls} className={`mxi-card ${k.cls}`}>
               <div className="mxi-top"><span className="mxi-no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><span className="mxi-meta">{k.badge.split(' · ').map((m) => <span key={m}>{m}</span>)}</span></div>
