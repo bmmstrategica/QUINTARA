@@ -33,6 +33,8 @@ export const NOTIFICATION_ROUTE: Record<NonNullable<AppNotification['link']>['ty
   conversation: (id) => `/messages/${id}`,
   order: () => '/boutique',
   qera: () => '/qera',
+  // The Partner Portal lives on the web; in the app, the notification itself.
+  partnership: () => '/notifications',
 };
 
 type Permission = 'granted' | 'denied' | 'undetermined' | 'unavailable';

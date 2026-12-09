@@ -47,7 +47,9 @@ export default function SignInPage() {
         }
         await signIn(email.trim(), authMethod === 'code' ? code.trim() : undefined);
       }
-      router.push('/');
+      // Back to where the person came from (a page on this site only), or home.
+      const next = new URLSearchParams(window.location.search).get('next');
+      router.push(next && /^\/[A-Za-z0-9/_?=&.-]*$/.test(next) && !next.startsWith('//') ? next : '/');
     } catch (caught) {
       const message = caught instanceof ApiError
         ? (caught.code === 'unauthenticated' && !caught.message ? 'The email address or password is not correct, or there is no account with this email address.' : caught.message)

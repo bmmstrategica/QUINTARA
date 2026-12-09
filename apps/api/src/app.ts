@@ -72,6 +72,7 @@ import { registerQeraCosRoutes } from './qera-cos-routes.ts';
 import { registerPlatformRoutes } from './platform-routes.ts';
 import { registerFeatureGate } from './features.ts';
 import { registerQeraLaunchRoutes } from './qera-launch-routes.ts';
+import { registerPartnershipRoutes } from './partnerships-routes.ts';
 import { registerMembershipRoutes } from './membership-routes.ts';
 import * as calendar from './calendar.ts';
 import type { CalendarConfig } from './calendar.ts';
@@ -898,6 +899,7 @@ export async function buildApp(db: Db, config: AppConfig): Promise<FastifyInstan
   registerQeraCosRoutes(app, db, config.llmProviders ?? {}, { email: config.email, webUrl: config.webUrl });
   registerPlatformRoutes(app, db);
   registerQeraLaunchRoutes(app, db, { google: config.google ?? null, providers: config.llmProviders ?? {}, webUrl: config.webUrl ?? 'http://localhost:3000' });
+  registerPartnershipRoutes(app, db, { key: config.financeKey ?? 'development-only-finance-document-key-do-not-use', providers: config.llmProviders ?? {} });
   registerMembershipRoutes(app, db, config.payments, config.webUrl);
   app.get('/admin/v1/insights/export', async (request, reply) => {
     const csv = await insights.insightsCsv(db, request.ctx, request.query);

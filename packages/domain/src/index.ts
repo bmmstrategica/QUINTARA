@@ -153,6 +153,12 @@ export const STAFF_PERMISSIONS = [
   'admin.tech.manage',
   // Experience planning: budgets, suppliers, checklists, seating, guest relations and feedback.
   'admin.events.plan',
+  // The Partnership Network: applications, the partner database, the pipeline, analytics and reports (read only).
+  'admin.partnerships.view',
+  // Running partnerships: assessing, due diligence, notes, meetings, messages, requests for information, terms and agreements.
+  'admin.partnerships.manage',
+  // Management approval: approving or declining a partnership at the management approval stage.
+  'admin.partnerships.approve',
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
@@ -161,7 +167,7 @@ export const STAFF_ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly StaffPe
   // Super Administrator: everything, including staff accounts, cities and the full audit log.
   admin: [...STAFF_PERMISSIONS],
   // Executive Administrator: runs the club day to day and sees the whole picture; does not manage staff or cities.
-  executive_admin: ['admin.ops.view', 'admin.insights.view', 'admin.audit.view', 'admin.applications.review', 'admin.members.manage', 'admin.finance.manage', 'admin.business.manage', 'admin.experiences.manage', 'admin.bookings.manage', 'admin.finance.view', 'admin.finance.investor', 'admin.hr.view', 'admin.legal.view', 'admin.dataroom.view'],
+  executive_admin: ['admin.partnerships.view', 'admin.ops.view', 'admin.insights.view', 'admin.audit.view', 'admin.applications.review', 'admin.members.manage', 'admin.finance.manage', 'admin.business.manage', 'admin.experiences.manage', 'admin.bookings.manage', 'admin.finance.view', 'admin.finance.investor', 'admin.hr.view', 'admin.legal.view', 'admin.dataroom.view'],
   // Membership Manager: applications, the application form, members and their roles.
   membership: ['admin.applications.review', 'admin.members.manage'],
   // Experiences Manager: experiences, pricing and availability, guest lists, reservations and check-in.
@@ -170,7 +176,7 @@ export const STAFF_ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly StaffPe
   // ...and sees the QÉRA Control Centre (its dashboard, escalations and knowledge base), as the desk picks up what QÉRA escalates.
   concierge: ['admin.concierge.manage', 'admin.providers.manage', 'admin.bookings.manage', 'admin.experiences.manage', 'admin.qera.view'],
   // Finance Manager: tiers and fees, the payments ledger, renewals, and the figures.
-  finance: ['admin.finance.manage', 'admin.insights.view', 'admin.finance.view', 'admin.finance.post'],
+  finance: ['admin.partnerships.view', 'admin.finance.manage', 'admin.insights.view', 'admin.finance.view', 'admin.finance.post'],
   // Content Manager: what members read and see: TV, the home page, descriptions, partners and services, Maison Quintara.
   content: ['admin.content.manage', 'admin.providers.manage', 'admin.boutique.manage'],
   // Support Administrator: helps members with requests and at the door.
@@ -178,9 +184,9 @@ export const STAFF_ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly StaffPe
   // Board member: the Finance Centre and investor reporting, read only, with the business figures.
   board: ['admin.finance.view', 'admin.finance.investor', 'admin.insights.view', 'admin.dataroom.view'],
   // Chief Executive: the figures and the Finance Centre, and approves (a second pair of eyes on the CFO's books).
-  ceo: ['admin.ops.view', 'admin.ops.approve', 'admin.payroll.authorise', 'admin.finance.view', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view', 'admin.hr.view', 'admin.hr.manage', 'admin.legal.view', 'admin.dataroom.view'],
+  ceo: ['admin.partnerships.view', 'admin.partnerships.approve', 'admin.ops.view', 'admin.ops.approve', 'admin.payroll.authorise', 'admin.finance.view', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view', 'admin.hr.view', 'admin.hr.manage', 'admin.legal.view', 'admin.dataroom.view'],
   // Chief Financial Officer: the whole Finance Centre, payments, tiers and renewals.
-  cfo: ['admin.ops.view', 'admin.ops.approve', 'admin.payroll.prepare', 'admin.payroll.authorise', 'admin.finance.manage', 'admin.finance.view', 'admin.finance.post', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view', 'admin.hr.view', 'admin.legal.view', 'admin.dataroom.view'],
+  cfo: ['admin.partnerships.view', 'admin.ops.view', 'admin.ops.approve', 'admin.payroll.prepare', 'admin.payroll.authorise', 'admin.finance.manage', 'admin.finance.view', 'admin.finance.post', 'admin.finance.approve', 'admin.finance.investor', 'admin.insights.view', 'admin.audit.view', 'admin.hr.view', 'admin.legal.view', 'admin.dataroom.view'],
   // Accountant: keeps the books (journals as drafts, banking, bills, payroll, budgets); cannot approve their own work.
   accountant: ['admin.finance.view', 'admin.finance.post', 'admin.payroll.prepare'],
   // External auditor: reads everything in the Finance Centre and the audit log, and signs reports off as audited.
@@ -193,9 +199,9 @@ export const STAFF_ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly StaffPe
   legal: ['admin.legal.view', 'admin.legal.manage', 'admin.dataroom.view', 'admin.dataroom.manage', 'admin.hr.view'],
   // Head of Operations & Administration (The Operator): daily operations across every division, prepares payroll, oversees
   // Experiences' finances and Maison Quintara; approvals of money stay with executive management.
-  operations: ['admin.ops.view', 'admin.ops.manage', 'admin.payroll.prepare', 'admin.hr.view', 'admin.hr.manage', 'admin.finance.view', 'admin.finance.post', 'admin.events.plan', 'admin.experiences.manage', 'admin.bookings.manage', 'admin.boutique.manage', 'admin.insights.view', 'admin.legal.view', 'admin.dataroom.view'],
+  operations: ['admin.partnerships.view', 'admin.ops.view', 'admin.ops.manage', 'admin.payroll.prepare', 'admin.hr.view', 'admin.hr.manage', 'admin.finance.view', 'admin.finance.post', 'admin.events.plan', 'admin.experiences.manage', 'admin.bookings.manage', 'admin.boutique.manage', 'admin.insights.view', 'admin.legal.view', 'admin.dataroom.view'],
   // Head of Partnerships & Business Development (The Dealmaker): partners and privileges, the commercial pipeline, sponsorships and corporate memberships.
-  partnerships: ['admin.ops.view', 'admin.commercial.manage', 'admin.providers.manage', 'admin.business.manage', 'admin.insights.view', 'admin.legal.view'],
+  partnerships: ['admin.partnerships.view', 'admin.partnerships.manage', 'admin.ops.view', 'admin.commercial.manage', 'admin.providers.manage', 'admin.business.manage', 'admin.insights.view', 'admin.legal.view'],
   // Membership & Experiences Manager (The Host): the member journey and every experience, from planning to the post-event report.
   member_experiences: ['admin.ops.view', 'admin.events.plan', 'admin.applications.review', 'admin.members.manage', 'admin.experiences.manage', 'admin.bookings.manage', 'admin.concierge.manage', 'admin.qera.view'],
   // Technology & Product Manager (The Innovator): the apps, the console, QÉRA, infrastructure, security and payments technology.
@@ -215,11 +221,11 @@ export const STAFF_ROLE_NOTES: Readonly<Record<StaffRole, string>> = {
   membership: 'Applications, the application questions, members, their roles and member reports.',
   experiences: 'Experiences, pricing and availability, guest lists, reservations and check-in.',
   concierge: 'Concierge requests, service requests, partner bookings, partners and services, experiences, guest lists and check-in, and the QÉRA Control Centre (view).',
-  finance: 'Membership tiers and fees, the payments ledger, renewals, the dashboard and Insights.',
+  finance: 'Membership tiers and fees, the payments ledger, renewals, the dashboard and Insights. Reads the Partnership Network and records partner revenue and settlements.',
   content: 'Quintara TV, the home page, descriptions, partners and services, and Maison Quintara with its orders.',
   support: 'Concierge and service requests, guest lists and check-in.',
   board: 'The Finance Centre and investor reporting, read only, with the dashboard and Insights.',
-  ceo: 'The Finance Centre with approvals (journals, periods, reports), investor reporting, Insights and the audit log.',
+  ceo: 'The Finance Centre with approvals (journals, periods, reports), investor reporting, Insights and the audit log. Gives management approval to partnerships.',
   cfo: 'The whole Finance Centre: books, approvals, periods, reports, cap table and settings; tiers, payments and renewals.',
   accountant: 'Bookkeeping in the Finance Centre: journals for approval, banking, bills and invoices, payroll and budgets.',
   auditor: 'Reads the whole Finance Centre and the audit log, and signs approved reports off as audited.',
@@ -227,7 +233,7 @@ export const STAFF_ROLE_NOTES: Readonly<Record<StaffRole, string>> = {
   hr: 'Admin & HR: people, job descriptions, salaries, recruitment, tasks and KPIs, and staff contracts on hiring. Reads contracts and the data room.',
   legal: 'Legal Affairs: contracts, templates and the company data room. Reads Admin & HR (not salaries).',
   operations: 'The Operator: daily operations, the operations dashboard, people, payroll preparation, bookkeeping drafts, Experiences\' finances and Maison Quintara. Approvals of money stay with executive management.',
-  partnerships: 'The Dealmaker: the commercial pipeline, partners and privileges, sponsorships, corporate memberships, commissions and Business.',
+  partnerships: 'The Dealmaker: the Partnership Network (applications, pipeline, due diligence, terms), the commercial pipeline, partners and privileges, sponsorships, corporate memberships, commissions and Business.',
   member_experiences: 'The Host: applications, members, concierge, experiences and their planning (budgets, suppliers, RSVPs, seating, checklists, guest relations, feedback).',
   technology: 'The Innovator: application health, incidents, releases, the roadmap, vendors, QÉRA configuration and the audit log.',
 };
@@ -1452,6 +1458,7 @@ export const NOTIFICATION_CATEGORIES = [
   'membership_update',
   'partner_privilege',
   'order',
+  'partnership',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
@@ -1462,7 +1469,7 @@ export interface AppNotification {
   createdAt: string;
   readAt: string | null;
   /** Where "Open" should take the member. */
-  link: { type: 'experience' | 'booking' | 'member' | 'request' | 'conversation' | 'order' | 'qera'; id: string } | null;
+  link: { type: 'experience' | 'booking' | 'member' | 'request' | 'conversation' | 'order' | 'qera' | 'partnership'; id: string } | null;
 }
 
 /* ---------- Push notifications ---------- */
@@ -1478,6 +1485,7 @@ export const NOTIFICATION_CATEGORY_LABEL: Record<NotificationCategory, [label: s
   membership_update: ['Membership and account', 'There is news about your membership.'],
   partner_privilege: ['Partner privileges', 'There is news about a privilege.'],
   order: ['Maison Quintara orders', 'There is news about your order.'],
+  partnership: ['Partnership Network', 'There is news about your partnership.'],
 };
 
 /** A phone registered for push notifications. The push token itself is never sent back. */
@@ -1736,3 +1744,4 @@ export * from './qera-platform.ts';
 export * from './membership-ecosystem.ts';
 export * from './operations-team.ts';
 export * from './qera-launch.ts';
+export * from './partnership-network.ts';

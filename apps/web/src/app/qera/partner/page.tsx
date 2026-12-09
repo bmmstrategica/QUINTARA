@@ -32,7 +32,8 @@ export default function PartnerPortalPage() {
   const signedIn = Boolean(session || guest);
   const mine = useResource((api) => (signedIn ? api.qera<{ partners: { id: string; name: string; category: string }[] }>('GET', '/partner') : Promise.resolve({ partners: [] })), [signedIn]);
   const [id, setId] = useState<string | null>(null);
-  useEffect(() => { if (!id && mine.data?.partners[0]) setId(mine.data.partners[0].id); }, [id, mine.data]);
+  // A partner named in the address (?id=, from the Partner Portal) first; otherwise the first one.
+  useEffect(() => { if (id || !mine.data?.partners[0]) return; const want = new URLSearchParams(window.location.search).get('id'); setId(mine.data.partners.find((p) => p.id === want)?.id ?? mine.data.partners[0].id); }, [id, mine.data]);
   if (status === 'ready' && !signedIn) return <div className="cos-page"><Sh kick="Quintara Partner Portal" title="QÉRA for partners." /><p className="cos-sm muted">Sign in with the account Quintara invited. <Link href="/sign-in">Sign in</Link></p></div>;
   return (
     <div className="cos-page">

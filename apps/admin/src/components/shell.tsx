@@ -112,6 +112,12 @@ export const NAV: [group: string, items: NavItem[]][] = [
     { href: '/payments', label: 'Payments', icon: 'card', perms: ['admin.finance.manage'] },
     { href: '/renewals', label: 'Renewals', icon: 'refresh', perms: ['admin.finance.manage'], badge: 'renewals' },
   ]],
+  ['Partnership Network', [
+    { href: '/partnerships', label: 'Partnerships dashboard', icon: 'chart', perms: ['admin.partnerships.view', 'admin.partnerships.manage', 'admin.partnerships.approve'] },
+    { href: '/partnerships/pipeline', label: 'Applications and pipeline', icon: 'brief', perms: ['admin.partnerships.view', 'admin.partnerships.manage', 'admin.partnerships.approve'] },
+    { href: '/partnerships/partners', label: 'Partner database', icon: 'building', perms: ['admin.partnerships.view', 'admin.partnerships.manage', 'admin.partnerships.approve'] },
+    { href: '/partnerships/settings', label: 'Categories and assessment', icon: 'key', perms: ['admin.partnerships.view', 'admin.partnerships.manage', 'admin.partnerships.approve'] },
+  ]],
   ['Operations Team', [
     { href: '/me', label: 'My workspace', icon: 'home', perms: [] },
     { href: '/ops', label: 'The team and organigram', icon: 'users', perms: ['admin.ops.view', 'admin.hr.view'] },

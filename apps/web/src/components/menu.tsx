@@ -61,6 +61,16 @@ function groups(experienceTypes: string[], productTypes: string[], executive = f
       owns: ['/lifestyle', '/concierge', '/bookings', '/partner-booking'],
     },
     {
+      title: 'Partnerships', summary: 'The Quintara Partnership Network',
+      items: [
+        { label: 'Quintara Partnership Network', path: '/partnerships' },
+        { label: 'Become a Partner', path: '/partnerships/apply' },
+        { label: 'Partner Portal', path: '/partnerships/portal' },
+      ],
+      filters: [],
+      owns: ['/partnerships'],
+    },
+    {
       title: 'Media', summary: 'Quintara TV: films from inside the club',
       items: [{ label: 'Quintara TV', path: '/tv' }],
       filters: [{ title: 'Episodes', items: [

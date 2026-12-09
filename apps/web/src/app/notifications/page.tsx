@@ -8,7 +8,7 @@ import { useSection } from '@/components/section-copy';
 import { YouHeader } from '@/components/you-header';
 
 const hrefFor = (link: NonNullable<AppNotification['link']>) =>
-  link.type === 'experience' ? `/experiences/${link.id}` : link.type === 'member' ? `/members/${link.id}` : link.type === 'request' ? `/concierge/${link.id}` : link.type === 'conversation' ? `/messages/${link.id}` : link.type === 'qera' ? (link.id === 'people' ? '/qera/people' : '/qera') : '/bookings';
+  link.type === 'experience' ? `/experiences/${link.id}` : link.type === 'member' ? `/members/${link.id}` : link.type === 'request' ? `/concierge/${link.id}` : link.type === 'conversation' ? `/messages/${link.id}` : link.type === 'qera' ? (link.id === 'people' ? '/qera/people' : '/qera') : link.type === 'partnership' ? '/partnerships/portal' : '/bookings';
 
 export default function NotificationsPage() {
   const api = useApi();
