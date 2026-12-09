@@ -369,7 +369,13 @@ test('the committee admits an applicant as a Quintara Charter Member: no fee, a 
   await expect(visitor.getByText(/Your membership fee is waived until/)).toBeVisible();
 });
 
-test('QÉRA plans a weekend as a document, and books a seat once the member says yes', async ({ page }) => {
+test('QÉRA plans a weekend as a document, and books a seat once the member says yes', async ({ page, playwright }) => {
+  // Itineraries are paused for launch: switched on for this test (as an administrator would) and off again after.
+  const console_ = await playwright.request.newContext({ baseURL: 'http://localhost:4000', extraHTTPHeaders: { origin: 'http://localhost:3001' } });
+  await console_.post('/admin/v1/session', { data: { email: 'admin@example.com' } });
+  expect((await console_.patch('/admin/v1/qera/controls/documents', { data: { stage: 'live' } })).ok()).toBe(true);
+  await new Promise((r) => setTimeout(r, 10_500));   // the feature cache holds for ten seconds
+  try {
   page.on('dialog', (dialog) => void dialog.accept());
   await webSignIn(page, 'sipho@example.com');
   await page.goto(`${WEB}/qera/ask`);
@@ -400,6 +406,10 @@ test('QÉRA plans a weekend as a document, and books a seat once the member says
   await expect(page.getByRole('group', { name: 'Waiting for your answer' })).toHaveCount(0);
   await page.goto(`${WEB}/bookings`);
   await expect(page.locator('article.item-row').filter({ hasText: 'The Executive Yacht Club' })).toContainText('2 seats');
+  } finally {
+    await console_.patch('/admin/v1/qera/controls/documents', { data: { stage: 'off' } });
+    await console_.dispose();
+  }
 });
 
 test('finance refund part of a payment from the ledger; the member is told, and the booking stands', async ({ browser }) => {

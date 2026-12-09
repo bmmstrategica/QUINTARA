@@ -38,7 +38,7 @@ function NewTask({ focus, onDone }: { focus: boolean; onDone: () => void }) {
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
   return (
-    <form className="cos-card cos-row wrap" onSubmit={async (e) => { e.preventDefault(); if (title.trim().length < 2) return; if (await add.run({ title: title.trim(), dueAt: due ? new Date(due).toISOString() : null })) { setTitle(''); setDue(''); onDone(); } }}>
+    <form className="cos-card as-new" onSubmit={async (e) => { e.preventDefault(); if (title.trim().length < 2) return; if (await add.run({ title: title.trim(), dueAt: due ? new Date(due).toISOString() : null })) { setTitle(''); setDue(''); onDone(); } }}>
       <Ic name="check" />
       <label className="vh" htmlFor="as-new">Delegate something</label>
       <input id="as-new" autoFocus={focus} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="Renew my car licence; send the board pack; book the dentist" style={{ flex: 1, minWidth: 220 }} />

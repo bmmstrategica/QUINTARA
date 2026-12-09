@@ -63,7 +63,7 @@ export async function planFor(db: Queryable, ctx: RequestContext): Promise<PlanK
   let viaMembership: PlanKey = 'essential';
   if (ctx.session) {
     const tier = ((await db.query<{ name: string }>('SELECT t.name FROM members m JOIN membership_tiers t ON t.id = m.tier_id WHERE m.id = $1', [ctx.session.memberId]))[0]?.name ?? '').toLowerCase();
-    viaMembership = /private|charter|international|resident|elite|obsidian|platinum|emerald/.test(tier) ? 'elite' : /plus/.test(tier) ? 'plus' : 'plus';
+    viaMembership = /private|charter|founding|founder|international|resident|elite|obsidian|platinum|emerald/.test(tier) ? 'elite' : /plus/.test(tier) ? 'plus' : 'plus';
   } else {
     const held = await db.query<{ category: string }>(`SELECT p.category FROM memberships m JOIN membership_products p ON p.id = m.product_id
       LEFT JOIN membership_holders h ON h.membership_id = m.id LEFT JOIN users u ON lower(u.email) = lower(h.email)
