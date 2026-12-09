@@ -140,7 +140,7 @@ export function PeriodPicker({ period, label = 'Period' }: { period: ReturnType<
 
 const TABS: [href: string, label: string, icon: IconName, need: 'view' | 'investor'][] = [
   ['/finance', 'Dashboard', 'chart', 'view'], ['/finance/reports', 'Reports', 'doc', 'investor'], ['/finance/ledger', 'Ledger', 'list', 'view'], ['/finance/banking', 'Banking', 'card', 'view'],
-  ['/finance/payables', 'Invoices, bills and payroll', 'brief', 'view'], ['/finance/planning', 'Planning', 'act', 'view'], ['/finance/governance', 'Governance', 'shield', 'view'],
+  ['/finance/payables', 'Invoices, bills and payroll', 'brief', 'view'], ['/finance/planning', 'Planning', 'act', 'view'], ['/finance/valuation', 'Valuation', 'trend', 'investor'], ['/finance/governance', 'Governance', 'shield', 'view'],
 ];
 
 export function FinanceHeader({ title, lede, actions }: { title: string; lede: string; actions?: ReactNode }) {

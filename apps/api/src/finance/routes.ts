@@ -7,6 +7,8 @@ import { HttpError } from '../errors.ts';
 import { fileBase, packZip, reportCsv, reportPdf, reportsXlsx, strToU8 } from './render.ts';
 import type { Report } from './reports.ts';
 import * as f from './service.ts';
+import * as v from './valuation.ts';
+import { valuationPdf } from './valuation-pdf.ts';
 
 type Id = { Params: { id: string } };
 const FORMATS = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv; charset=utf-8', zip: 'application/zip' } as const;
@@ -139,5 +141,30 @@ export function registerFinanceRoutes(app: FastifyInstance, db: Db, documentKey:
     const zip = await packZip(groups, extra);
     await audit(db, request.ctx.userId, 'finance.data_room.downloaded', 'finance', null, { from: q.from, to: q.to, documents: withDocuments, files: Object.keys(extra).length });
     return reply.type(FORMATS.zip).header('content-disposition', `attachment; filename="Quintara_Data_Room_${q.from}_${q.to}.zip"`).header('cache-control', 'no-store').send(Buffer.from(zip));
+  });
+
+  /* ---------- Company valuation ---------- */
+  app.get(`${P}/valuation`, (request) => v.overview(db, request.ctx, request.query));
+  app.put<{ Params: { key: string } }>(`${P}/valuation/scenarios/:key`, (request) => v.saveScenario(db, request.ctx, request.params.key, request.body));
+  app.post<{ Params: { key: string } }>(`${P}/valuation/scenarios/:key/reset`, (request) => v.resetScenario(db, request.ctx, request.params.key, request.body));
+  app.post(`${P}/valuation/snapshots`, (request) => v.createSnapshot(db, request.ctx, request.body));
+  app.get<Id>(`${P}/valuation/snapshots/:id`, (request) => v.getSnapshot(db, request.ctx, request.params.id));
+  app.post<Id>(`${P}/valuation/snapshots/:id/submit`, (request) => v.decideSnapshot(db, request.ctx, request.params.id, 'submit', request.body));
+  app.post<Id>(`${P}/valuation/snapshots/:id/approve`, (request) => v.decideSnapshot(db, request.ctx, request.params.id, 'approve', request.body));
+  app.post<Id>(`${P}/valuation/snapshots/:id/return`, (request) => v.decideSnapshot(db, request.ctx, request.params.id, 'return', request.body));
+  app.post<Id>(`${P}/valuation/snapshots/:id/verify`, (request) => v.verifySnapshot(db, request.ctx, request.params.id, request.body));
+  app.post(`${P}/valuation/qera`, (request) => v.intelligence(db, request.ctx, request.body));
+  app.get(`${P}/valuation/report`, async (request, reply) => {
+    const input = await v.reportInput(db, request.ctx, request.query);
+    const day = new Date().toISOString().slice(0, 10);
+    const name = `Quintara_Valuation_${input.snapshot ? input.snapshot.label.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'Live-estimate'}_${day}`;
+    await audit(db, request.ctx.userId, 'finance.valuation.report_downloaded', 'fin_valuation_snapshot', input.snapshot?.id ?? null, { format: input.format, source: input.baseline.source });
+    reply.header('cache-control', 'no-store');
+    if (input.format === 'xlsx') {
+      const reports = v.valuationReports({ title: input.title, baseline: input.baseline, assumptions: input.assumptions, scenarios: input.scenarios, status: input.status, log: input.log, snapshots: input.snapshots, verified: input.verified, entity: input.entity });
+      return reply.type(FORMATS.xlsx).header('content-disposition', `attachment; filename="${name}.xlsx"`).send(Buffer.from(reportsXlsx(reports)));
+    }
+    const pdf = await valuationPdf({ title: input.title, entity: input.entity, status: input.status, baseline: input.baseline, assumptions: input.assumptions, snapshot: input.snapshot, verified: input.verified });
+    return reply.type(FORMATS.pdf).header('content-disposition', `attachment; filename="${name}.pdf"`).send(pdf);
   });
 }

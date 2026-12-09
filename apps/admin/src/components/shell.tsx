@@ -103,6 +103,7 @@ export const NAV: [group: string, items: NavItem[]][] = [
     { href: '/finance/banking', label: 'Banking', icon: 'bank', perms: ['admin.finance.view'] },
     { href: '/finance/payables', label: 'Invoices and payroll', icon: 'brief', perms: ['admin.finance.view'] },
     { href: '/finance/planning', label: 'Planning', icon: 'act', perms: ['admin.finance.view'] },
+    { href: '/finance/valuation', label: 'Company valuation', icon: 'trend', perms: ['admin.finance.view', 'admin.finance.investor'] },
     { href: '/finance/governance', label: 'Governance', icon: 'shield', perms: ['admin.finance.view'] },
     { href: '/tiers', label: 'Tiers', icon: 'star', perms: ['admin.finance.manage'] },
     { href: '/payments', label: 'Payments', icon: 'card', perms: ['admin.finance.manage'] },
