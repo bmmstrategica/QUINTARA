@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { themeBootScript, themeStylesheet } from '@quintara/design-tokens';
 import { Header } from '@/components/header';
 import { Providers } from './providers';
-import { Motion } from '@/components/motion';
 import './globals.css';
 import { Footer } from '@/components/footer-line';
 import { SecondStepGate } from '@/components/two-factor';
@@ -42,7 +41,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Providers>
           <Header />
           <main id="main"><SecondStepGate><LapsedGate>{children}</LapsedGate></SecondStepGate></main>
-          <Motion />
           <Footer />
         </Providers>
       </body>
