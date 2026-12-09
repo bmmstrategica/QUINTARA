@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { toDataURL } from 'qrcode';
 import { useAction, useResource, useSession } from '@quintara/app-core';
-import { formatMoney, HELD_STATUS_LABEL } from '@quintara/domain';
+import { formatMoney, HELD_STATUS_LABEL, chargeText } from '@quintara/domain';
 import type { GroupKind, MembershipCard, MembershipCategory, MembershipProduct, Quote } from '@quintara/domain';
 import { ActionError } from '@/components/states';
 
@@ -88,7 +88,7 @@ export function Buy({ product, defaults, extendsId, upgradeFromId }: { product: 
           {q.creditsMinor ? <p className="small">Includes {formatMoney(q.creditsMinor, q.currency)} in lifestyle credits (promotional, not cash).</p> : null}
           <p className="small muted">{new Date(q.startsAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}{q.endsAt ? ` to ${new Date(q.endsAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}. Charged in {q.currency}.</p>
           {q.notes.map((n) => <p key={n} className="small muted">{n}</p>)}
-          <button type="button" className="btn" disabled={buy.pending} onClick={() => void buy.run()}>{buy.pending ? 'One moment' : `Pay ${formatMoney(q.totalMinor, q.currency, 'en-ZA', { exact: true })}`}</button>
+          <button type="button" className="btn" disabled={buy.pending} onClick={() => void buy.run()}>{buy.pending ? 'One moment' : `Pay ${chargeText(q.totalMinor, q.currency)}`}</button>
           <button type="button" className="link" onClick={() => setQ(null)}>Change</button>
         </div>
       )}

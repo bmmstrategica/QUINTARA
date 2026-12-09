@@ -1715,6 +1715,16 @@ export function formatMoney(minor: number, currency: string, locale = 'en-ZA', o
   return fmt(minor, currency, currency === 'ZAR' ? locale : undefined);
 }
 
+/**
+ * An amount to be paid: in the chosen display currency with what is actually charged beside it, e.g.
+ * "≈ $ 72 (R 1 234 charged)". Without a display currency (or the same one), just the exact amount.
+ */
+export function chargeText(minor: number, currency: string, locale = 'en-ZA'): string {
+  const exact = formatMoney(minor, currency, locale, { exact: true });
+  const shown = formatMoney(minor, currency, locale);
+  return shown === exact ? exact : `${shown} (${exact} charged)`;
+}
+
 /** Formats an instant in the time zone of the place it happens, not the viewer's. */
 export function formatDateTime(iso: string, timezone: string, locale = 'en-ZA'): { day: string; month: string; long: string; time: string } {
   const date = new Date(iso);

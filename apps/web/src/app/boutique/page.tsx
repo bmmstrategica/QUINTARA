@@ -5,7 +5,7 @@ import { FilterChips, useQueryFilter } from '@/components/filter-chips';
 import Link from 'next/link';
 import { payThrough, useAction, usePermission, useResource } from '@quintara/app-core';
 import { follow, paymentReturnUrl } from '@/components/pay';
-import { deliveryFee, formatMoney, maisonCategoryOrder, SECTION_DEFAULTS, ORDER_STAGE_LABEL, ORDER_STAGES, ORDER_STATUS_LABEL, orderInputSchema, orderStageIndex } from '@quintara/domain';
+import { chargeText, deliveryFee, formatMoney, maisonCategoryOrder, SECTION_DEFAULTS, ORDER_STAGE_LABEL, ORDER_STAGES, ORDER_STATUS_LABEL, orderInputSchema, orderStageIndex } from '@quintara/domain';
 import type { Order, OrderInput, Product } from '@quintara/domain';
 import { ActionError, ResourceView } from '@/components/states';
 import { Photo } from '@/components/media';
@@ -185,7 +185,7 @@ function Bag({ bag, setBag, isMember, onOrdered }: { bag: BagLine[]; setBag: (up
     if (!parsed.success) { setProblem(parsed.error.issues[0]?.message ?? 'Check your order'); return; }
     if (!isMember && (guest.fullName.trim().length < 2 || !guest.email.includes('@'))) { setProblem('Enter your name and email address'); return; }
     setProblem('');
-    if (!window.confirm(`Place this order and pay ${formatMoney(total, currency)}?`)) return;
+    if (!window.confirm(`Place this order and pay ${chargeText(total, currency)}?`)) return;
     const created = await create.run(input);
     if (!created) return;
     setBag(() => []);
@@ -227,7 +227,7 @@ function Bag({ bag, setBag, isMember, onOrdered }: { bag: BagLine[]; setBag: (up
           <label>Delivery address<textarea value={address} maxLength={500} onChange={(event) => setAddress(event.target.value)} placeholder="Street, suburb, city and postal code" /></label>
           {problem ? <span className="field-error" role="alert">{problem}</span> : null}
           <ActionError error={create.error ?? pay.error} />
-          <div><button className="btn" disabled={create.pending || pay.pending} onClick={order}>{create.pending || pay.pending ? 'Placing your order' : `Order and pay ${formatMoney(total, currency)}`}</button></div>
+          <div><button className="btn" disabled={create.pending || pay.pending} onClick={order}>{create.pending || pay.pending ? 'Placing your order' : `Order and pay ${chargeText(total, currency)}`}</button></div>
           <p className="muted" style={{ fontSize: '0.9rem' }}>You can cancel for a full refund until the order is being prepared.</p>
         </>
       )}
@@ -261,7 +261,7 @@ function OrderItem({ order: o, onChanged }: { order: Order; onChanged: () => voi
       </div>
       <div className="row">
         {step < 0 || o.status === 'awaiting_payment' ? <span className={`tag ${o.status === 'awaiting_payment' ? 'accent' : ''}`}>{ORDER_STATUS_LABEL[o.status]}</span> : null}
-        {o.status === 'awaiting_payment' ? <button className="btn small" disabled={pay.pending} onClick={async () => { if (window.confirm(`Pay ${formatMoney(o.totalMinor, o.currency, 'en-ZA', { exact: true })}?`) && follow(await pay.run())) onChanged(); }}>Pay</button> : null}
+        {o.status === 'awaiting_payment' ? <button className="btn small" disabled={pay.pending} onClick={async () => { if (window.confirm(`Pay ${chargeText(o.totalMinor, o.currency)}?`) && follow(await pay.run())) onChanged(); }}>Pay</button> : null}
         {o.status === 'awaiting_payment' || o.status === 'paid' ? <button className="btn quiet small" disabled={cancel.pending} onClick={async () => { if (window.confirm(`Cancel order ${o.orderNumber}?`) && (await cancel.run())) onChanged(); }}>Cancel</button> : null}
       </div>
     </div>

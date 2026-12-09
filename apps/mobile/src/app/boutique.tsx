@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { payThrough, useAction, usePermission, useResource } from '@quintara/app-core';
 import { followPayment, paymentReturnUrl } from '../web-link';
-import { deliveryFee, formatMoney, ORDER_STAGE_LABEL, ORDER_STAGES, ORDER_STATUS_LABEL, orderInputSchema, orderStageIndex } from '@quintara/domain';
+import { chargeText, deliveryFee, formatMoney, ORDER_STAGE_LABEL, ORDER_STAGES, ORDER_STATUS_LABEL, orderInputSchema, orderStageIndex } from '@quintara/domain';
 import type { Order, OrderInput, Product } from '@quintara/domain';
 import { ActionError, Body, Button, Chips, Choice, confirmThen, Divider, Field, Heading, Muted, ResourceView, Row, Screen, Tag, Title } from '@/components/ui';
 import { useTheme } from '@/theme';
@@ -89,7 +89,7 @@ function Bag({ isMember, bag, clear, remove, onOrdered }: { isMember: boolean; b
     const parsed = orderInputSchema.safeParse(input);
     if (!parsed.success) { setProblem(parsed.error.issues[0]?.message ?? 'Check your order'); return; }
     setProblem(undefined);
-    confirmThen(`Pay ${formatMoney(total, currency)}?`, 'Your order is placed and paid in one step.', 'Order and pay', async () => {
+    confirmThen(`Pay ${chargeText(total, currency)}?`, 'Your order is placed and paid in one step.', 'Order and pay', async () => {
       const created = await create.run(input);
       if (!created) return;
       clear();
@@ -111,7 +111,7 @@ function Bag({ isMember, bag, clear, remove, onOrdered }: { isMember: boolean; b
       <Field label="Delivery address" multiline value={address} onChangeText={setAddress} placeholder="Street, suburb, city and postal code" error={problem} maxLength={500} />
       <Body>Total {formatMoney(total, currency)}</Body>
       <ActionError error={create.error ?? pay.error} />
-      <Button label={`Order and pay ${formatMoney(total, currency)}`} busy={create.pending || pay.pending} onPress={order} />
+      <Button label={`Order and pay ${chargeText(total, currency)}`} busy={create.pending || pay.pending} onPress={order} />
       <Muted>You can cancel for a full refund until the order is being prepared.</Muted>
       <Divider />
     </>
@@ -154,7 +154,7 @@ function OrderCard({ order: o, onChanged }: { order: Order; onChanged: () => voi
       {message ? <Muted>{message.note}</Muted> : null}
       {o.status === 'cancelled' && o.refundedMinor ? <Muted>Refunded {formatMoney(o.refundedMinor, o.currency)}.</Muted> : null}
       <ActionError error={pay.error ?? cancel.error} />
-      {o.status === 'awaiting_payment' ? <Button label={`Pay ${formatMoney(o.totalMinor, o.currency)}`} busy={pay.pending} onPress={() => confirmThen(`Pay ${formatMoney(o.totalMinor, o.currency)}?`, `Order ${o.orderNumber}`, 'Pay', async () => { if (followPayment(await pay.run())) onChanged(); })} /> : null}
+      {o.status === 'awaiting_payment' ? <Button label={`Pay ${chargeText(o.totalMinor, o.currency)}`} busy={pay.pending} onPress={() => confirmThen(`Pay ${chargeText(o.totalMinor, o.currency)}?`, `Order ${o.orderNumber}`, 'Pay', async () => { if (followPayment(await pay.run())) onChanged(); })} /> : null}
       {o.status === 'awaiting_payment' || o.status === 'paid' ? <Button quiet label="Cancel order" busy={cancel.pending} onPress={() => confirmThen('Cancel this order?', o.status === 'paid' ? 'You will be refunded in full.' : 'Nothing has been charged.', 'Cancel order', async () => { if (await cancel.run()) onChanged(); }, true)} /> : null}
       <Divider />
     </View>
