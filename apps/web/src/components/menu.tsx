@@ -28,7 +28,7 @@ function groups(experienceTypes: string[], productTypes: string[], executive = f
   return [
     {
       title: 'Discover', summary: 'Experiences, QÉRA, partnerships and everything new',
-      items: [{ label: 'Home', path: '/' }, { label: 'Experiences', path: '/experiences' }, { label: 'QÉRA', path: '/qera' }, { label: 'Partnerships', path: '/partnerships' }, { label: 'Partner Portal', path: '/partnerships/portal' }, { label: 'Search', path: '/search' }],
+      items: [{ label: 'Home', path: '/' }, { label: 'Experiences', path: '/experiences' }, { label: 'QÉRA', path: '/qera/about' }, { label: 'Partnerships', path: '/partnerships' }, { label: 'Partner Portal', path: '/partnerships/portal' }, { label: 'Search', path: '/search' }],
       filters: experienceTypes.length ? [{ title: 'Experiences by type', items: experienceTypes.map((t) => ({ label: t, path: '/experiences', query: { category: t } })) }] : [],
       owns: ['/experiences', '/qera', '/search', '/partnerships'],
     },
