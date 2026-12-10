@@ -132,7 +132,14 @@ export function QeraHome() {
         <div className="qx-light" aria-hidden="true" />
         <div className="qx-stars" aria-hidden="true" />
         <div className="qx-hero-in">
-          <p className="qx-lock"><span className="qx-live" /><b>QÉRA</b><i>by</i><b>QUINTARA</b></p>
+          <div className="qx-lockwrap">
+            <p className="qx-lock" aria-label="QÉRA by Quintara">
+              <span className="qx-lock-mark" aria-hidden="true"><QeraMark bare size={24} /></span>
+              <b className="qx-lock-q" aria-hidden="true">QÉRA</b>
+              <span className="qx-lock-sep" aria-hidden="true" />
+              <span className="qx-lock-by" aria-hidden="true"><i>by</i><b>QUINTARA</b></span>
+            </p>
+          </div>
           <p className="qx-over">Most AI gives you answers. <em>QÉRA gets things done.</em></p>
           <h1 id="qx-title"><span className="l1">Your</span> <span className="l2">Chief of Staff.</span></h1>
           <p className="qx-triad"><b>It knows.</b><b>It anticipates.</b><b>It executes.</b></p>
