@@ -130,38 +130,53 @@ export function QeraHome() {
       {/* ---------- The opening ---------- */}
       <section ref={hero} className="qx-hero" aria-labelledby="qx-title" onPointerMove={move}>
         <div className="qx-light" aria-hidden="true" />
-        <div className="qx-giant" aria-hidden="true">QÉRA</div>
+        <div className="qx-stars" aria-hidden="true" />
         <div className="qx-hero-in">
-          <div className="qx-copy">
-            <p className="qx-kick"><span className="qx-live" />QÉRA · by Quintara</p>
-            <p className="qx-over">Most AI gives you answers. <em>QÉRA gets things done.</em></p>
-            <h1 id="qx-title"><span className="l1">Not an assistant.</span><span className="l2">Your Chief of Staff.</span></h1>
-            <p className="qx-triad"><b>It knows.</b><b>It anticipates.</b><b>It executes.</b></p>
-            <p className="qx-lede">QÉRA is a new class of personal and professional intelligence designed to manage the moving parts of your world.</p>
-            <Link href={signedIn ? '/qera/ask' : '/join'} className="qx-prompt" aria-label={signedIn ? 'Ask QÉRA' : 'Ask QÉRA: start free'}>
-              <Ic name="chat" size={17} />
-              <span className="qx-typed">{typed || ' '}<i aria-hidden="true" /></span>
-              <b>Ask <span aria-hidden="true">→</span></b>
-            </Link>
-            <div className="qx-cta">
-              <Link className="qx-btn" href={start.href}>{start.label}<span aria-hidden="true">→</span></Link>
-              {!member ? <a className="qx-btn ghost" href="#qsx-plans">See the plans</a> : <Link className="qx-btn ghost" href="/qera/ask">Ask QÉRA</Link>}
-            </div>
-            {!signedIn ? <p className="qx-assure"><span>Free to start</span><span>No card needed</span><span>Ready in a minute</span></p> : null}
+          <p className="qx-lock"><span className="qx-live" /><b>QÉRA</b><i>by</i><b>QUINTARA</b></p>
+          <p className="qx-over">Most AI gives you answers. <em>QÉRA gets things done.</em></p>
+          <h1 id="qx-title"><span className="l1">Your</span> <span className="l2">Chief of Staff.</span></h1>
+          <p className="qx-triad"><b>It knows.</b><b>It anticipates.</b><b>It executes.</b></p>
+          <p className="qx-lede">QÉRA is a new class of personal and professional intelligence designed to manage the moving parts of your world.</p>
+          <Link href={signedIn ? '/qera/ask' : '/join'} className="qx-prompt" aria-label={signedIn ? 'Ask QÉRA' : 'Ask QÉRA: start free'}>
+            <Ic name="chat" size={17} />
+            <span className="qx-typed">{typed || ' '}<i aria-hidden="true" /></span>
+            <b>Ask <span aria-hidden="true">→</span></b>
+          </Link>
+          <div className="qx-cta center">
+            <Link className="qx-btn" href={start.href}>{start.label}<span aria-hidden="true">→</span></Link>
+            {!member ? <a className="qx-btn ghost" href="#qsx-plans">See the plans</a> : <Link className="qx-btn ghost" href="/qera/ask">Ask QÉRA</Link>}
           </div>
-          <div className="qx-orbit" aria-hidden="true">
-            <span className="qx-ring a" /><span className="qx-ring b" /><span className="qx-ring c" />
-            <div className="qx-core"><span className="qx-halo" /><QeraMark size={132} /></div>
-            <div className="qx-spin">
-              {orbit.map((c, k) => (
-                <span key={c.id} className="qx-sat" style={{ ['--a' as string]: `${(360 / Math.max(orbit.length, 1)) * k}deg` }}>
-                  <span className="qx-chip"><Ic name={c.icon} size={13} />{c.short}</span>
+          {!signedIn ? <p className="qx-assure"><span>Free to start</span><span>No card needed</span><span>Ready in a minute</span></p> : null}
+        </div>
+        {/* The horizon: QÉRA rising at the centre, its live capabilities along the arc */}
+        <div className="qx-horizon" aria-hidden="true">
+          <svg className="qx-arcs" viewBox="0 0 1200 430" preserveAspectRatio="xMidYMax meet">
+            <defs>
+              <linearGradient id="qx-arc-g" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stopColor="currentColor" stopOpacity="0" />
+                <stop offset=".5" stopColor="currentColor" stopOpacity=".9" />
+                <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <circle className="r1" cx="600" cy="640" r="580" />
+            <circle className="r2" cx="600" cy="640" r="480" />
+            <circle className="r3" cx="600" cy="640" r="380" />
+            <circle className="r4" cx="600" cy="640" r="580" stroke="url(#qx-arc-g)" />
+          </svg>
+          <div className="qx-sun"><span className="qx-halo" /><QeraMark size={96} /></div>
+          <div className="qx-sats">
+            {orbit.map((c, k) => {
+              const n = orbit.length; const t = n === 1 ? 0 : -64 + (128 / (n - 1)) * k; const rad = (t * Math.PI) / 180;
+              const x = 600 + 580 * Math.sin(rad); const y = 640 - 580 * Math.cos(rad);
+              return (
+                <span key={c.id} className="qx-chip" style={{ left: `${(x / 1200) * 100}%`, top: `${(y / 430) * 100}%`, ['--d' as string]: `${k * 90}ms` }}>
+                  <Ic name={c.icon} size={13} />{c.short}
                 </span>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
-        {flags.data ? (
+              {flags.data ? (
           <dl className="qx-facts">
             <div><dt>Live capabilities</dt><dd>{String(caps.length).padStart(2, '0')}</dd></div>
             {f('social_studio') && platforms.length ? <div><dt>Social platforms</dt><dd>{String(platforms.length).padStart(2, '0')}</dd></div> : null}
