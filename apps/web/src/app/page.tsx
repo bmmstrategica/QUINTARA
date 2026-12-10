@@ -19,6 +19,7 @@ import { isEdited, useSection } from '@/components/section-copy';
 import { askQeraElsewhere } from '@/components/qera-lodestar';
 import { openQeraMessenger } from '@/components/qera-messenger';
 import { Announcements } from '@/components/announcements';
+import { QeraLanding } from '@/components/qera-landing';
 
 /** The home page: a cinematic welcome, then QÉRA's briefing (members), the season's experiences and each part of the house. */
 export default function HomePage() {
@@ -61,6 +62,7 @@ function Home({ isMember }: { isMember: boolean }) {
     <div className="view">
       <Welcome isMember={isMember} signedIn={Boolean(session || guest)} firstName={session?.fullName.split(' ')[0] ?? guest?.fullName.split(' ')[0]} next={upcoming[0]} picks={data ? picks : 0} />
       <Announcements />
+      {!isMember ? <QeraLanding embedded /> : null}
       {isMember && data ? <Briefing bookings={live} invitations={experiences.filter((e) => e.invited && !booked.has(e.id))} unread={data.notifications.filter((n) => !n.readAt).length} /> : null}
       {chosen.length ? <Season list={chosen.slice(0, 3)} isMember={isMember} statusOf={statusOf} interests={data?.interests ?? []} /> : null}
       {data?.collections.length ? <Curated collections={data.collections} /> : experiences.length ? <Collections experiences={experiences} /> : null}

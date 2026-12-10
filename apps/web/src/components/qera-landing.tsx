@@ -8,6 +8,7 @@ import type { BriefLink, QeraMemory, QeraReminder, QeraThread, QeraUsage, Weekly
 import { ActionError, ResourceView } from '@/components/states';
 import { QeraText } from '@/components/qera-text';
 import { useRouter } from 'next/navigation';
+import { QeraSubscriptions } from '@/components/qera-showcase';
 import { askQera, Capabilities, Connections, InConversation, LIcon, LodestarHero, QeraMark, TheSymbol, Trust } from '@/components/qera-lodestar';
 
 const GUEST_IDEAS = ['What is Quintara?', 'What experiences are open to guests?', 'What services are there?', 'How does membership work?'];
@@ -18,7 +19,7 @@ const IDEAS = ['What does my week look like?', 'Remember that I am vegetarian', 
  * brief, reminders, the day and memory beside it), what QÉRA does, an example conversation, the connections, the
  * symbol, and trust with recent activity.
  */
-export function QeraLanding() {
+export function QeraLanding({ embedded = false }: { embedded?: boolean } = {}) {
   const { session, guest, status } = useSession();
   const { market } = useMarket();
   const loaded = useResource((api) => (session || guest ? api.getQeraThread() : Promise.resolve(null)), [Boolean(session || guest)]);
@@ -32,6 +33,7 @@ export function QeraLanding() {
   return (
     <>
       <LodestarHero
+        embedded={embedded}
         tries={tries}
         onTry={onTry}
         actions={visitor ? (
@@ -43,7 +45,7 @@ export function QeraLanding() {
         note={visitor ? <>A free guest account lets you ask QÉRA about Quintara for up to five hours a day. Members talk to QÉRA without a daily limit, and QÉRA books and plans for them. <Link href="/apply">Apply for membership</Link></>
           : guest && !member ? 'As a guest you can ask QÉRA about Quintara, its experiences, services, Maison Quintara and TV, for up to five hours a day. Booking, plans and introductions are for members.' : null}
       />
-      {signedIn ? (
+      {signedIn && !embedded ? (
         <section id="qera-chat" className="qera-chat" aria-labelledby="qera-chat-title">
           <div className="lsx-sh"><p className="kick">{member ? 'Your Chief of Staff' : 'The Quintara Intelligence'}</p><h2 id="qera-chat-title">Your conversation</h2></div>
           {member ? <ChiefOfStaff loaded={loaded} /> : <ResourceView resource={loaded}>{(thread) => (thread ? <Chat initial={thread} guest /> : null)}</ResourceView>}
@@ -52,6 +54,7 @@ export function QeraLanding() {
       <Capabilities onTry={onTry} />
       <InConversation />
       <Connections signedIn={signedIn} member={member} />
+      {!member ? <QeraSubscriptions signedIn={signedIn} /> : null}
       <TheSymbol />
       <Trust>{member ? <RecentActivity /> : null}</Trust>
     </>

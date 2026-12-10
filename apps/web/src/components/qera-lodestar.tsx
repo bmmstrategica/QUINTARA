@@ -78,17 +78,17 @@ export function LIcon({ name, size = 20 }: { name: LodestarIconName; size?: numb
 const DEFAULT_LEDE = 'QÉRA is your Chief of Staff: one private conversation that knows the season’s experiences, our partners, Maison Quintara and what you’ve asked it to remember. It recommends, plans and books, and always asks before acting.';
 
 /** The opening. `actions` are the buttons for who is looking (members, guests, visitors). */
-export function LodestarHero({ actions, tries, onTry, note }: { actions: React.ReactNode; tries: string[]; onTry: (q: string) => void; note?: React.ReactNode }) {
+export function LodestarHero({ actions, tries, onTry, note, embedded = false }: { actions: React.ReactNode; tries: string[]; onTry: (q: string) => void; note?: React.ReactNode; embedded?: boolean }) {
   // Staff can rewrite QÉRA's description in the console (Section wording); until they do, the mockup's line is shown.
   const copy = useSection('qera');
   const lede = copy.updatedAt && copy.description !== SECTION_DEFAULTS.qera.description ? copy.description : DEFAULT_LEDE;
   return (
-    <section className="lsx-hero bleed top-hero" aria-labelledby="qera-title">
+    <section className={`lsx-hero bleed${embedded ? ' lsx-embedded' : ' top-hero'}`} aria-labelledby="qera-title">
       <div className="lsx-stars" aria-hidden="true" />
       <div className="lsx-in">
         <div className="lsx-sym" aria-hidden="true"><span className="halo h1" /><span className="halo h2" /><span className="halo h3" /><QeraMark size={168} /></div>
         <p className="kick">QÉRA</p>
-        <h1 id="qera-title">Your Chief of Staff,<br />in Quintara.</h1>
+        {embedded ? <h2 id="qera-title" className="lsx-h">Your Chief of Staff,<br />in Quintara.</h2> : <h1 id="qera-title">Your Chief of Staff,<br />in Quintara.</h1>}
         <p className="lede">{lede}</p>
         <div className="row lsx-cta">{actions}</div>
         <div className="lsx-try" role="group" aria-label="Try asking">{tries.map((q) => <button key={q} type="button" onClick={() => onTry(q)}>“{q}”</button>)}</div>

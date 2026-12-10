@@ -14,6 +14,8 @@ const noContent = async (work: Promise<unknown>, reply: FastifyReply) => { await
 export function registerQeraCosRoutes(app: FastifyInstance, db: Db, providers: Partial<Record<ProviderName, LlmProvider>>, portal: { email: EmailProvider; webUrl: string }): void {
   // GET /v1/qera/chief (the Daily Brief) is in qera-launch-routes.ts, for members and non-members alike.
   app.post('/v1/qera/plans', (r) => cos.createPlan(db, r.ctx, r.body));
+  // The QÉRA subscriptions, for everyone (visitors included): only plans management has approved, never internal limits.
+  app.get('/v1/qera/subscriptions', async () => ({ plans: (await cos.listPlans(db)).filter((x) => x.status === 'approved' || x.status === 'active').map(({ key, name, priceMinor, period, features, includedWith }) => ({ key, name, priceMinor, currency: 'ZAR', period, features, includedWith })) }));
   app.get('/v1/qera/pulse', (r) => cos.getPulse(db, r.ctx));
   app.get<{ Params: { key: string }; Querystring: { budget?: string; occasion?: string } }>('/v1/qera/moments/:key', (r) => cos.getMoment(db, r.ctx, r.params.key, r.query));
 
