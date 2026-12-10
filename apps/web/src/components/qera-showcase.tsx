@@ -56,8 +56,10 @@ export function QeraSubscriptions({ signedIn }: { signedIn: boolean }) {
                 <article key={p.key} className={`qsx-plan ${p.key}${top ? ' top' : ''}`}>
                   {top ? <span className="tag gold">The complete Chief of Staff</span> : null}
                   <h3>{p.name}</h3>
-                  <p className="qsx-price"><b>{data.status === 'loading' ? '…' : price(p)}</b>{p.priceMinor ? <span> a {p.period}</span> : null}</p>
-                  <p className="qsx-with">{p.key === 'essential' ? 'Free, for everyone with an account' : `Included with ${p.includedWith}`}</p>
+                  {p.key === 'elite'
+                    ? <p className="qsx-price"><b>Complimentary</b><span> for members</span></p>
+                    : <p className="qsx-price"><b>{data.status === 'loading' ? '…' : price(p)}</b>{p.priceMinor ? <span> a {p.period}</span> : null}</p>}
+                  <p className="qsx-with">{p.key === 'essential' ? 'Free, for everyone with an account' : p.key === 'elite' ? `Included with ${p.includedWith}, at no extra cost` : `Included with ${p.includedWith}`}</p>
                   <ul className="ticks">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
                   <Link className={`btn${top ? ' gold' : p.key === 'essential' ? '' : ' quiet'}`} href={c.href}>{c.label}</Link>
                 </article>
@@ -76,7 +78,7 @@ export function QeraSubscriptions({ signedIn }: { signedIn: boolean }) {
               <span className="kick">{m.key === 'private' ? 'By application' : m.key === 'access' ? 'Free' : 'Membership'}</span>
               <h3>{m.name}</h3>
               <p>{m.line}</p>
-              <b className="qsx-from">{data.status === 'loading' ? '…' : m.key === 'private' && !m.list.length ? 'By application' : from(m.list)}</b>
+              <b className="qsx-from">{m.key === 'private' ? 'By application · QÉRA Executive complimentary' : data.status === 'loading' ? '…' : from(m.list)}</b>
               <span className="qsx-go">{m.action} <span aria-hidden="true">→</span></span>
             </Link>
           ))}
