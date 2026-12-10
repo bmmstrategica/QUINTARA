@@ -133,11 +133,11 @@ export function QeraHome() {
         <div className="qx-giant" aria-hidden="true">QÉRA</div>
         <div className="qx-hero-in">
           <div className="qx-copy">
-            <p className="qx-kick"><span className="qx-live" />Chief of Staff · by Quintara</p>
-            <h1 id="qx-title"><span className="l1">Not an assistant.</span><span className="l2">A Chief of Staff.</span></h1>
-            <p className="qx-triad"><b>It knows.</b><b>It manages.</b><b>It delivers.</b></p>
-            <p className="qx-lede">It already knows the city, the house and, when you allow it, your diary. Each morning it tells you what matters. All day it gets things done: your social media run, the right people found, a single sentence turned into a confirmed plan.</p>
-            <p className="qx-command">You stay in command. Nothing moves without your yes.</p>
+            <p className="qx-kick"><span className="qx-live" />QÉRA · by Quintara</p>
+            <p className="qx-over">Most AI gives you answers. <em>QÉRA gets things done.</em></p>
+            <h1 id="qx-title"><span className="l1">Not an assistant.</span><span className="l2">Your Chief of Staff.</span></h1>
+            <p className="qx-triad"><b>It knows.</b><b>It anticipates.</b><b>It executes.</b></p>
+            <p className="qx-lede">QÉRA is a new class of personal and professional intelligence designed to manage the moving parts of your world.</p>
             <Link href={signedIn ? '/qera/ask' : '/join'} className="qx-prompt" aria-label={signedIn ? 'Ask QÉRA' : 'Ask QÉRA: start free'}>
               <Ic name="chat" size={17} />
               <span className="qx-typed">{typed || ' '}<i aria-hidden="true" /></span>
@@ -169,6 +169,23 @@ export function QeraHome() {
             <div><dt>Actions without your yes</dt><dd>00</dd></div>
           </dl>
         ) : null}
+      </section>
+
+      {/* ---------- The manifesto ---------- */}
+      <section className="qx-manifesto" aria-label="What QÉRA is">
+        <div className="qx-man-in">
+          <p className="qx-kick">The intelligence</p>
+          <div className="qx-man-body">
+            <p className="qx-man-lead">It doesn’t simply respond to instructions. It understands your ambitions, learns your preferences, anticipates your needs and proactively works towards your objectives.</p>
+            <p>From briefing you each morning and orchestrating your schedule to managing your digital presence, discovering opportunities, cultivating meaningful connections and executing complex tasks, QÉRA transforms intention into action.</p>
+          </div>
+          <div className="qx-man-pillars">
+            <div><b>One intelligence.</b><b>One point of command.</b><span>Seamlessly connecting your personal, professional and social worlds.</span></div>
+            <div><span>Always thinking ahead. Always working towards your priorities. Acting on your behalf, with your permission.</span></div>
+          </div>
+          <p className="qx-man-close">You set the ambition.<br /><em>QÉRA drives the execution.</em></p>
+          <p className="qx-man-sign"><QeraMark size={30} /><span><b>QÉRA.</b> Your Chief of Staff.</span></p>
+        </div>
       </section>
 
       {/* ---------- The band ---------- */}
@@ -222,12 +239,47 @@ export function QeraHome() {
 
       {/* ---------- The close ---------- */}
       <section className="qx-close" aria-labelledby="qx-close-title">
-        <div className="qx-close-mark" aria-hidden="true"><QeraMark size={72} /></div>
-        <h2 id="qx-close-title">Your Chief of Staff<br /><em>is ready when you are.</em></h2>
-        <p>{signedIn ? 'Ask for anything. QÉRA takes it from there.' : 'Create your free account in a minute. Your first Daily Brief arrives tomorrow morning.'}</p>
-        <div className="qx-cta center">
-          <Link className="qx-btn" href={start.href}>{start.label}<span aria-hidden="true">→</span></Link>
-          {!signedIn ? <Link className="qx-btn ghost" href="/apply">Apply for membership</Link> : null}
+        <svg className="qx-close-arcs" viewBox="0 0 1200 700" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+          {Array.from({ length: 16 }, (_, k) => <circle key={k} cx="1260" cy="820" r={160 + k * 58} />)}
+          <circle className="gold" cx="1260" cy="820" r="560" />
+          <circle className="ivory" cx="1260" cy="820" r="584" />
+        </svg>
+        <div className="qx-close-in">
+          <div className="qx-close-copy">
+            <p className="qx-close-kick"><QeraMark size={26} /><span>Begin</span></p>
+            <h2 id="qx-close-title">Your Chief of Staff<br /><em>is ready when you are.</em></h2>
+            <p className="qx-close-lede">{signedIn ? 'Ask for anything. QÉRA takes it from there.' : 'Create your free account in a minute. Your first Daily Brief arrives tomorrow morning.'}</p>
+            {!signedIn ? (
+              <ol className="qx-close-steps">
+                <li><b>01</b><span>Create your free account</span></li>
+                <li><b>02</b><span>Tell QÉRA what matters</span></li>
+                <li><b>03</b><span>Wake up to your first brief</span></li>
+              </ol>
+            ) : null}
+            <div className="qx-cta">
+              <Link className="qx-btn" href={start.href}>{start.label}<span aria-hidden="true">→</span></Link>
+              {!signedIn ? <Link className="qx-btn ghost" href="/apply">Apply for membership</Link> : null}
+            </div>
+            {!signedIn ? <p className="qx-close-assure">Free to start · No card needed · Ready in a minute</p> : null}
+          </div>
+          <div className="qx-close-preview" aria-hidden="true">
+            <div className="qx-note">
+              <span className="qx-note-mark"><QeraMark size={22} /></span>
+              <div><b>QÉRA</b><small>Needs your yes</small><p>Lunch for two in the Winelands, Friday 13:00. Shall I book it?</p></div>
+              <span className="qx-note-btns"><i>Not now</i><i className="y">Approve</i></span>
+            </div>
+            <div className="qx-letter">
+              <div className="qx-letter-h"><QeraMark size={20} /><span>The Daily Brief</span><small>Tomorrow · 07:00</small></div>
+              <h3>Good morning.</h3>
+              <p>Here is your day, in order, before it begins.</p>
+              <ul>
+                <li><time>09:30</time><span>Board call, briefed</span><em>In calendar</em></li>
+                <li><time>13:00</time><span>Lunch in the Winelands</span><em>Confirmed</em></li>
+                <li><time>18:00</time><span>The wind drops on the Atlantic</span><em>Worth it</em></li>
+              </ul>
+              <p className="qx-letter-sign">Yours, QÉRA</p>
+            </div>
+          </div>
         </div>
       </section>
 
